@@ -97,6 +97,12 @@ const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Trave
 const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "Excel Upload", "REST API"];
 const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
 const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
+const PRODUCT_TEMPLATE_META = {
+  "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
+  "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
+  "Edu Protect": { code: "EDU-01", note: "Perlindungan aktivitas pendidikan dengan skema polis induk.", icon: BadgeCheck },
+  "Travel Safe": { code: "79401", note: "Travel domestik atau internasional dengan wording travel.", icon: Car },
+};
 
 const BLANK_FORM = {
   partnerName: "",
@@ -579,12 +585,25 @@ export default function AddPartnerMenu() {
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
               {PRODUCT_PICKER_TITLES.map((title) => {
                 const product = productByTitle(title);
+                const meta = PRODUCT_TEMPLATE_META[title] || { code: "-", note: "Gunakan template konfigurasi produk rekanan.", icon: Shield };
+                const ProductIcon = meta.icon;
                 return (
-                  <button key={title} type="button" onClick={() => openFormForProduct(title)} className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-white p-3 text-left hover:border-[#004B78] hover:bg-[#F8FAFC]">
-                    {product.image ? <img src={product.image} alt="" className="h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
+                  <button key={title} type="button" onClick={() => openFormForProduct(title)} className="group flex min-h-[150px] flex-col justify-between rounded-xl border border-[#D9E1EA] bg-white p-4 text-left transition hover:border-[#004B78] hover:bg-[#F8FAFC]">
                     <span>
-                      <span className="block text-[14px] font-black text-[#041E42]">{title}</span>
-                      <span className="mt-1 block text-[12px] leading-5 text-[#5F7A99]">{product.desc || "Gunakan template konfigurasi produk rekanan."}</span>
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#EEF5FA] text-[#004B78] transition group-hover:bg-[#004B78] group-hover:text-white">
+                          <ProductIcon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#5F7A99]">
+                          {meta.code}
+                        </span>
+                      </span>
+                      <span className="mt-3 block text-[15px] font-black text-[#041E42]">{title}</span>
+                      <span className="mt-1 block text-[12px] font-bold text-[#004B78]">{product.category}</span>
+                      <span className="mt-2 block text-[12px] leading-5 text-[#5F7A99]">{meta.note}</span>
+                    </span>
+                    <span className="mt-4 inline-flex h-8 w-fit items-center rounded-lg bg-[#EEF5FA] px-3 text-[11px] font-black text-[#004B78] group-hover:bg-[#004B78] group-hover:text-white">
+                      Mulai Konfigurasi
                     </span>
                   </button>
                 );
