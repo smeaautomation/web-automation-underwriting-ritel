@@ -100,6 +100,16 @@ const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "E
 const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
 const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
 const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
+const ROLE_ACTION_LABEL = {
+  Maker: "Kirim Review",
+  Checker: "Kirim Approval",
+  Approver: "Setujui Rekanan",
+};
+const ROLE_NOTE = {
+  Maker: "Menyiapkan konfigurasi dan T&C rekanan.",
+  Checker: "Memeriksa kelengkapan sebelum approval.",
+  Approver: "Memberikan persetujuan final konfigurasi.",
+};
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
   "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
@@ -262,13 +272,33 @@ function DetailItem({ label, value }) {
 function TestActionBar({ roleView, onAutofill, onSwitchRole }) {
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <span className="hidden rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-black text-[#5F7A99] sm:inline-flex">View as {roleView}</span>
+      <span className="hidden rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#5F7A99] sm:inline-flex">Test</span>
+      <span className="rounded-full border border-[#D9E1EA] bg-white px-3 py-1.5 text-[11px] font-black text-[#004B78]">{roleView}</span>
       <button type="button" onClick={onAutofill} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
         <Wand2 className="h-4 w-4" aria-hidden="true" />
       </button>
       <button type="button" onClick={onSwitchRole} title={`Ganti role: ${roleView}`} aria-label={`Ganti role: ${roleView}`} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
         <UserCog className="h-4 w-4" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+function RoleContextStrip({ roleView, productTitle, statusLabel, simulationActive }) {
+  return (
+    <div className="grid gap-2 rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-2 md:grid-cols-3">
+      <div className="rounded-lg bg-white px-3 py-2">
+        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Produk</div>
+        <div className="mt-1 text-[13px] font-black text-[#041E42]">{productTitle || "-"}</div>
+      </div>
+      <div className="rounded-lg bg-white px-3 py-2">
+        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">View As</div>
+        <div className="mt-1 flex items-center gap-2 text-[13px] font-black text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" />{roleView}</div>
+      </div>
+      <div className="rounded-lg bg-white px-3 py-2">
+        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Status</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2"><StaffBadge>{statusLabel}</StaffBadge>{simulationActive ? <StaffBadge>Mode Simulasi</StaffBadge> : null}<span className="text-[11px] font-semibold text-[#5F7A99]">{ROLE_NOTE[roleView]}</span></div>
+      </div>
     </div>
   );
 }
@@ -286,8 +316,8 @@ export default function AddPartnerMenu() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [form, setForm] = useState(BLANK_FORM);
-  const [attemptedStep, setAttemptedStep] = useState(null);
   const [roleView, setRoleView] = useState("Maker");
+  const [simulationActive, setSimulationActive] = useState(false);
 
   const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
   const statusFilters = [
@@ -295,6 +325,12 @@ export default function AddPartnerMenu() {
     { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
     { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
     { label: "Review", count: rows.filter((row) => row.status === "Review").length },
+  ];
+  const listSummary = [
+    { label: "Total Rekanan", value: rows.length },
+    { label: "Aktif", value: rows.filter((row) => row.status === "Aktif").length },
+    { label: "Dalam Review", value: rows.filter((row) => row.status === "Review").length },
+    { label: "Draf", value: rows.filter((row) => row.status === "Draf").length },
   ];
   const categoryFilters = [
     { label: "Semua", icon: categoryIcon("Semua") },
@@ -336,6 +372,7 @@ export default function AddPartnerMenu() {
   const currentStepErrors = stepValidationMessages[stepIndex] || [];
 
   function patchForm(key, value) {
+    setSimulationActive(false);
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -345,7 +382,7 @@ export default function AddPartnerMenu() {
     setSelectedProduct(product);
     setEditingRow(null);
     setForm(makeSimulationForm(productTitle));
-    setAttemptedStep(null);
+    setSimulationActive(true);
     setMode("form");
   }
 
@@ -355,6 +392,7 @@ export default function AddPartnerMenu() {
 
   function openCreatePicker() {
     setEditingRow(null);
+    setSimulationActive(false);
     setModalOpen(true);
   }
 
@@ -363,7 +401,7 @@ export default function AddPartnerMenu() {
     setSelectedProduct(product);
     setForm(makeInitialForm(productTitle));
     setStepIndex(0);
-    setAttemptedStep(null);
+    setSimulationActive(false);
     setModalOpen(false);
     setMode("form");
   }
@@ -374,7 +412,7 @@ export default function AddPartnerMenu() {
     setSelectedProduct(product);
     setForm(makeInitialForm(row.product, row));
     setStepIndex(0);
-    setAttemptedStep(null);
+    setSimulationActive(false);
     setOpenActionId(null);
     setMode("form");
   }
@@ -387,31 +425,26 @@ export default function AddPartnerMenu() {
   function returnToList() {
     setMode("list");
     setStepIndex(0);
-    setAttemptedStep(null);
     setEditingRow(null);
     setSelectedProduct(null);
+    setSimulationActive(false);
   }
 
   function goToNextStep() {
     if (currentStepErrors.length) {
-      setAttemptedStep(stepIndex);
       return;
     }
-    setAttemptedStep(null);
     setStepIndex((current) => current + 1);
   }
 
   function goToStep(targetIndex) {
     if (targetIndex <= stepIndex) {
-      setAttemptedStep(null);
       setStepIndex(targetIndex);
       return;
     }
     if (currentStepErrors.length) {
-      setAttemptedStep(stepIndex);
       return;
     }
-    setAttemptedStep(null);
     setStepIndex(Math.min(targetIndex, stepIndex + 1));
   }
 
@@ -499,24 +532,32 @@ export default function AddPartnerMenu() {
           description="Lengkapi konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk. Realisasi transaksi tetap dilakukan melalui proses terkait."
           action={<div className="flex flex-wrap items-center gap-2">{testActions}<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button></div>}
         />
+        <RoleContextStrip roleView={roleView} productTitle={form.product || selectedProduct?.title} statusLabel={editingRow?.status || "Draf"} simulationActive={simulationActive} />
         <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-2 shadow-sm">
           <div className="flex gap-1 overflow-x-auto">
-            {FORM_STEPS.map((step, index) => (
-              <button
-                key={step}
-                type="button"
-                onClick={() => goToStep(index)}
-                className={cls(
-                  "relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-black transition",
-                  stepIndex === index ? "bg-[#EEF5FA] text-[#004B78]" : "text-[#5F7A99] hover:bg-[#F8FAFC] hover:text-[#304B68]",
-                )}
-              >
-                <span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-[#0F8A5F]" : stepIndex === index ? "bg-[#004B78]" : "bg-[#C8D4E2]")} />
-                <span className="min-w-0 truncate">{step}</span>
-                {index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-[#0F8A5F]" aria-hidden="true" /> : null}
-                {stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#004B78]" /> : null}
-              </button>
-            ))}
+            {FORM_STEPS.map((step, index) => {
+              const isLocked = index > stepIndex && (currentStepErrors.length > 0 || index > stepIndex + 1);
+              return (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => {
+                    if (!isLocked) goToStep(index);
+                  }}
+                  aria-disabled={isLocked}
+                  className={cls(
+                    "relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-black transition",
+                    stepIndex === index ? "bg-[#EEF5FA] text-[#004B78]" : "text-[#5F7A99] hover:bg-[#F8FAFC] hover:text-[#304B68]",
+                    isLocked && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-[#5F7A99]",
+                  )}
+                >
+                  <span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-[#0F8A5F]" : stepIndex === index ? "bg-[#004B78]" : "bg-[#C8D4E2]")} />
+                  <span className="min-w-0 truncate">{step}</span>
+                  {index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-[#0F8A5F]" aria-hidden="true" /> : null}
+                  {stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#004B78]" /> : null}
+                </button>
+              );
+            })}
           </div>
         </section>
         <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
@@ -527,13 +568,15 @@ export default function AddPartnerMenu() {
                 <div className="mt-1 text-[12px] text-[#5F7A99]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <StaffBadge>View as {roleView}</StaffBadge>
                 <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
               </div>
             </div>
-            {attemptedStep === stepIndex && currentStepErrors.length ? (
-              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
-                {currentStepErrors[0]}
+            {currentStepErrors.length ? (
+              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
+                <div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">
+                  {currentStepErrors.map((message) => <li key={message}>{message}</li>)}
+                </ul>
               </div>
             ) : null}
             {renderStepContent()}
@@ -544,9 +587,9 @@ export default function AddPartnerMenu() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Simpan Draf</button>
                 {stepIndex < FORM_STEPS.length - 1 ? (
-                  <button type="button" onClick={goToNextStep} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Lanjut</button>
+                  <button type="button" onClick={goToNextStep} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65] disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Lanjut</button>
                 ) : (
-                  <button type="button" onClick={returnToList} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Kirim Review</button>
+                  <button type="button" onClick={returnToList} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">{ROLE_ACTION_LABEL[roleView]}</button>
                 )}
               </div>
             </div>
@@ -560,7 +603,15 @@ export default function AddPartnerMenu() {
     <div className="space-y-4">
       <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." action={<TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />} />
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {listSummary.map((item) => (
+            <div key={item.label} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-2">
+              <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{item.label}</div>
+              <div className="mt-1 text-[20px] font-black leading-none text-[#041E42]">{item.value}</div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-3 border-t border-[#E7EDF4] pt-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {statusFilters.map((item) => (
