@@ -1,47 +1,547 @@
-import React from "react";
-import { Building2, Car, ChevronDown, Shield } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import {
+  BadgeCheck,
+  Building2,
+  Car,
+  ChevronDown,
+  CreditCard,
+  Eye,
+  FileText,
+  Pencil,
+  Power,
+  Search,
+  Shield,
+  User,
+  X,
+} from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
-import { ProductCategoryIcon } from "../menuShared.jsx";
+import { PageIntro, StaffBadge } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 
-function AddPartnerProductCard({ product, tag }) {
+const REKANAN_ROWS = [
+  {
+    id: "rkn-momo-lg",
+    partnerName: "PT Momotrip Axia Indonesia",
+    partnerCode: "MOMO",
+    product: "Life Guard",
+    category: "Personal",
+    policyNo: "P-MOMO-2026-001",
+    pksNo: "PKS-MOMO-2026-001",
+    channel: "Partner Portal",
+    status: "Aktif",
+    period: "01-01-2026 - 31-12-2026",
+    updatedAt: "18 Mei 2026",
+    pic: "ROM Life Guard",
+  },
+  {
+    id: "rkn-momo-trip",
+    partnerName: "PT Momotrip Axia Indonesia",
+    partnerCode: "MOMO",
+    product: "Trip Guard",
+    category: "Personal",
+    policyNo: "PKS-TRIP-2026-014",
+    pksNo: "PKS-TRIP-2026-014",
+    channel: "Internal Assisted",
+    status: "Review",
+    period: "10-04-2026 - 09-04-2027",
+    updatedAt: "20 Mei 2026",
+    pic: "ROM Trip Guard",
+  },
+  {
+    id: "rkn-momo-travel",
+    partnerName: "PT Momotrip Axia Indonesia",
+    partnerCode: "MOMO",
+    product: "Travel Safe",
+    category: "Personal",
+    policyNo: "P-MOMO-2026-001",
+    pksNo: "PKS-MOMO-2026-001",
+    channel: "Partner Portal",
+    status: "Draf",
+    period: "12-04-2026 - 11-04-2027",
+    updatedAt: "21 Mei 2026",
+    pic: "ROM Travel Safe",
+  },
+  {
+    id: "rkn-edulink",
+    partnerName: "PT Edukasi Link Nusantara",
+    partnerCode: "EDU",
+    product: "Edu Protect",
+    category: "Personal",
+    policyNo: "PKS-EDU-2026-003",
+    pksNo: "PKS-EDU-2026-003",
+    channel: "CSV Upload",
+    status: "Aktif",
+    period: "01-06-2026 - 31-05-2027",
+    updatedAt: "22 Mei 2026",
+    pic: "RO Edu Protect",
+  },
+  {
+    id: "rkn-gns-par",
+    partnerName: "PT Garasi Niaga Sentosa",
+    partnerCode: "GNS",
+    product: "Property All Risk",
+    category: "Properti",
+    policyNo: "PKS-GNS-2026-002",
+    pksNo: "PKS-GNS-2026-002",
+    channel: "Partner Portal",
+    status: "Review",
+    period: "15-05-2026 - 14-05-2027",
+    updatedAt: "23 Mei 2026",
+    pic: "RO Property",
+  },
+];
+
+const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
+const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "Excel Upload", "REST API"];
+const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
+const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
+
+const BLANK_FORM = {
+  partnerName: "",
+  partnerCode: "",
+  pksNo: "",
+  period: "",
+  channel: "Partner Portal",
+  picEmail: "",
+  product: "",
+  policyNo: "",
+  productCode: "",
+  plan: "",
+  rate: "",
+  policyFee: "",
+  adminFee: "",
+  stampDuty: "",
+  benefitSummary: "",
+  wording: "Wording Standar",
+  clauses: ["Klausula Pembayaran Premi"],
+  specialTerms: "",
+  underwritingNote: "",
+};
+
+function productByTitle(title) {
+  return PRODUCTS.find((product) => product.title === title) || { title, category: "Personal", desc: "Konfigurasi produk rekanan.", image: "" };
+}
+
+function categoryIcon(label) {
+  if (label === "Properti") return Building2;
+  if (label === "Kendaraan") return Car;
+  if (label === "Personal") return User;
+  if (label === "Lainnya") return FileText;
+  return CreditCard;
+}
+
+function makeInitialForm(productTitle, row = null) {
+  const product = productByTitle(productTitle);
+  if (row) {
+    return {
+      ...BLANK_FORM,
+      partnerName: row.partnerName,
+      partnerCode: row.partnerCode,
+      pksNo: row.pksNo,
+      period: row.period,
+      channel: row.channel,
+      picEmail: row.pic,
+      product: row.product,
+      policyNo: row.policyNo,
+      productCode: row.product === "Life Guard" ? "705" : row.product === "Trip Guard" ? "72801" : row.product === "Travel Safe" ? "79401" : "EDU-01",
+      plan: row.product === "Travel Safe" ? "Domestic" : "Basic",
+      rate: row.product === "Property All Risk" ? "0.250%" : "0.100%",
+      policyFee: "25000",
+      adminFee: "10000",
+      stampDuty: "10000",
+      benefitSummary: product.desc || `Konfigurasi manfaat ${row.product} mengikuti polis induk.`,
+      specialTerms: "Ketentuan khusus mengikuti PKS dan wording yang disetujui underwriting.",
+      underwritingNote: "Siap digunakan sebagai acuan realisasi pada proses terkait.",
+    };
+  }
+  return {
+    ...BLANK_FORM,
+    product: productTitle,
+    productCode: productTitle === "Life Guard" ? "705" : productTitle === "Trip Guard" ? "72801" : productTitle === "Travel Safe" ? "79401" : "EDU-01",
+    benefitSummary: product.desc || `Konfigurasi manfaat ${productTitle} mengikuti polis induk.`,
+  };
+}
+
+function FormInput({ label, value, onChange, placeholder = "", type = "text", readOnly = false }) {
   return (
-    <button type="button" className="production-product-card block" aria-label={product.title}>
-      <img src={product.image} alt="" width="640" height="720" loading="lazy" decoding="async" className="production-product-card__image" />
-      <span className="production-product-card__shade" />
-      <span className="production-product-card__tag"><ProductCategoryIcon category={product.category} /><span>{tag || product.category}</span></span>
-      <span className="production-product-card__title">{product.title}</span>
-    </button>
+    <label className="block">
+      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
+      <input
+        type={type}
+        value={value}
+        readOnly={readOnly}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-bold text-[#041E42] outline-none placeholder:text-[#9AAAC0] read-only:bg-[#F8FAFC] read-only:text-[#5F7A99]"
+      />
+    </label>
   );
 }
 
-function AddPartnerProductSection({ icon, title, subtitle, products, tag }) {
-  const Icon = icon;
+function FormSelect({ label, value, onChange, options }) {
   return (
-    <section className="production-product-section">
-      <div className="production-product-section__header">
-        <div className="production-product-section__icon" aria-hidden="true"><Icon size={35} strokeWidth={2.25} /></div>
-        <div className="production-product-section__copy"><h2>{title}</h2><p>{subtitle}</p></div>
-        <ChevronDown className="production-product-section__chevron" aria-hidden="true" />
-      </div>
-      <div className={cls("production-product-grid", products.length === 3 && "is-three-column")}>
-        {products.map((product) => <AddPartnerProductCard key={product.title} product={product} tag={tag} />)}
-      </div>
-    </section>
+    <label className="block">
+      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-bold text-[#041E42] outline-none"
+      >
+        {options.map((option) => <option key={option}>{option}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function FormTextarea({ label, value, onChange, placeholder = "" }) {
+  return (
+    <label className="block">
+      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        rows={4}
+        className="mt-1 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[13px] font-semibold leading-5 text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
+      />
+    </label>
+  );
+}
+
+function DetailItem({ label, value }) {
+  return (
+    <div className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-2">
+      <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</div>
+      <div className="mt-1 text-[13px] font-bold text-[#041E42]">{value || "-"}</div>
+    </div>
   );
 }
 
 export default function AddPartnerMenu() {
-  const personalProducts = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"].map((title) => PRODUCTS.find((product) => product.title === title)).filter(Boolean);
-  const propertyProducts = PRODUCTS.filter((product) => product.category === "Harta Benda");
-  const vehicleProducts = PRODUCTS.filter((product) => product.category === "Kendaraan");
+  const [mode, setMode] = useState("list");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [detailRow, setDetailRow] = useState(null);
+  const [editingRow, setEditingRow] = useState(null);
+  const [openActionId, setOpenActionId] = useState(null);
+  const [statusOverrides, setStatusOverrides] = useState({});
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("Semua");
+  const [category, setCategory] = useState("Semua Produk");
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [form, setForm] = useState(BLANK_FORM);
+
+  const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
+  const statusFilters = [
+    { label: "Semua", count: rows.length },
+    { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
+    { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
+    { label: "Review", count: rows.filter((row) => row.status === "Review").length },
+  ];
+  const categoryFilters = [
+    { label: "Semua Produk", icon: categoryIcon("Semua Produk") },
+    { label: "Personal", icon: categoryIcon("Personal") },
+    { label: "Properti", icon: categoryIcon("Properti") },
+    { label: "Kendaraan", icon: categoryIcon("Kendaraan") },
+    { label: "Lainnya", icon: categoryIcon("Lainnya") },
+  ];
+  const filteredRows = rows.filter((row) => {
+    const keyword = search.trim().toLowerCase();
+    const matchesStatus = status === "Semua" || row.status === status;
+    const matchesCategory = category === "Semua Produk" || row.category === category;
+    const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
+    return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
+  });
+
+  function patchForm(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function openCreatePicker() {
+    setEditingRow(null);
+    setModalOpen(true);
+  }
+
+  function openFormForProduct(productTitle) {
+    const product = productByTitle(productTitle);
+    setSelectedProduct(product);
+    setForm(makeInitialForm(productTitle));
+    setStepIndex(0);
+    setModalOpen(false);
+    setMode("form");
+  }
+
+  function openEditForm(row) {
+    const product = productByTitle(row.product);
+    setEditingRow(row);
+    setSelectedProduct(product);
+    setForm(makeInitialForm(row.product, row));
+    setStepIndex(0);
+    setOpenActionId(null);
+    setMode("form");
+  }
+
+  function toggleRowStatus(row) {
+    setStatusOverrides((current) => ({ ...current, [row.id]: row.status === "Aktif" ? "Draf" : "Aktif" }));
+    setOpenActionId(null);
+  }
+
+  function returnToList() {
+    setMode("list");
+    setStepIndex(0);
+    setEditingRow(null);
+    setSelectedProduct(null);
+  }
+
+  function renderStepContent() {
+    if (stepIndex === 0) {
+      return (
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormInput label="Nama Rekanan" value={form.partnerName} onChange={(value) => patchForm("partnerName", value)} placeholder="Contoh: PT Momotrip Axia Indonesia" />
+          <FormInput label="Kode Rekanan" value={form.partnerCode} onChange={(value) => patchForm("partnerCode", value)} placeholder="Contoh: MOMO" />
+          <FormInput label="Nomor PKS" value={form.pksNo} onChange={(value) => patchForm("pksNo", value)} placeholder="Contoh: PKS-MOMO-2026-001" />
+          <FormInput label="Periode Kerja Sama" value={form.period} onChange={(value) => patchForm("period", value)} placeholder="01-01-2026 - 31-12-2026" />
+          <FormSelect label="Channel" value={form.channel} onChange={(value) => patchForm("channel", value)} options={CHANNEL_OPTIONS} />
+          <FormInput label="PIC / Email" value={form.picEmail} onChange={(value) => patchForm("picEmail", value)} placeholder="Nama PIC atau email" />
+        </div>
+      );
+    }
+    if (stepIndex === 1) {
+      return (
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormInput label="Produk" value={form.product} onChange={(value) => patchForm("product", value)} readOnly />
+          <FormInput label="Nomor Polis Induk / PKS" value={form.policyNo} onChange={(value) => patchForm("policyNo", value)} placeholder="Masukkan nomor polis induk atau PKS" />
+          <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} placeholder="Contoh: 705" />
+          <FormInput label="Plan" value={form.plan} onChange={(value) => patchForm("plan", value)} placeholder="Contoh: Basic" />
+          <FormInput label="Rate" value={form.rate} onChange={(value) => patchForm("rate", value)} placeholder="Contoh: 0.100%" />
+          <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value)} placeholder="25000" />
+          <FormInput label="Biaya Admin" value={form.adminFee} onChange={(value) => patchForm("adminFee", value)} placeholder="10000" />
+          <FormInput label="Biaya Meterai" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} placeholder="10000" />
+          <div className="md:col-span-2">
+            <FormTextarea label="Ringkasan Manfaat" value={form.benefitSummary} onChange={(value) => patchForm("benefitSummary", value)} placeholder="Ringkasan manfaat yang berlaku dari polis induk." />
+          </div>
+        </div>
+      );
+    }
+    if (stepIndex === 2) {
+      return (
+        <div className="grid gap-4">
+          <FormSelect label="Wording" value={form.wording} onChange={(value) => patchForm("wording", value)} options={["Wording Standar", "PSAKDI", "PSAKDI Bilingual", "Wording Standar Travel Jasindo"]} />
+          <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
+            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Klausula Standar</div>
+            <div className="mt-3 grid gap-2 md:grid-cols-2">
+              {CLAUSE_OPTIONS.map((clause) => (
+                <label key={clause} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2 hover:bg-[#F8FAFC]">
+                  <input
+                    type="checkbox"
+                    checked={form.clauses.includes(clause)}
+                    onChange={() => {
+                      const nextClauses = form.clauses.includes(clause)
+                        ? form.clauses.filter((item) => item !== clause)
+                        : [...form.clauses, clause];
+                      patchForm("clauses", nextClauses);
+                    }}
+                    className="mt-1 h-4 w-4 accent-[#004B78]"
+                  />
+                  <span className="text-[12px] font-bold leading-5 text-[#041E42]">{clause}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} placeholder="Tuliskan ketentuan khusus yang berlaku untuk rekanan ini." />
+          <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} placeholder="Catatan internal untuk proses review." />
+        </div>
+      );
+    }
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        <DetailItem label="Nama Rekanan" value={form.partnerName} />
+        <DetailItem label="Produk" value={form.product} />
+        <DetailItem label="Polis Induk / PKS" value={form.policyNo || form.pksNo} />
+        <DetailItem label="Channel" value={form.channel} />
+        <DetailItem label="Periode" value={form.period} />
+        <DetailItem label="Wording" value={form.wording} />
+        <div className="md:col-span-2"><DetailItem label="Klausula" value={form.clauses.join(", ")} /></div>
+        <div className="md:col-span-2"><DetailItem label="T&C Khusus" value={form.specialTerms || "Belum diisi"} /></div>
+      </div>
+    );
+  }
+
+  if (mode === "form") {
+    const formTitle = editingRow ? `Edit Rekanan - ${form.product}` : `Tambah Rekanan - ${selectedProduct?.title || form.product}`;
+    return (
+      <div className="space-y-4">
+        <PageIntro
+          title={formTitle}
+          description="Lengkapi konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk. Realisasi transaksi tetap dilakukan melalui proses terkait."
+          action={<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button>}
+        />
+        <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
+          <div className="grid gap-2 md:grid-cols-4">
+            {FORM_STEPS.map((step, index) => (
+              <button
+                key={step}
+                type="button"
+                onClick={() => setStepIndex(index)}
+                className={cls(
+                  "flex min-h-[72px] items-center gap-3 rounded-lg border px-3 py-3 text-left transition",
+                  stepIndex === index ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]",
+                )}
+              >
+                <span className={cls("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[12px] font-black", stepIndex === index ? "bg-white text-[#004B78]" : "bg-[#EEF5FA] text-[#004B78]")}>{index + 1}</span>
+                <span className="min-w-0 text-[12px] font-black leading-4">{step}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
+          <div className="rounded-xl border border-[#D9E1EA] bg-white p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7EDF4] pb-3">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><Shield className="h-4 w-4 text-[#004B78]" />{FORM_STEPS[stepIndex]}</div>
+                <div className="mt-1 text-[12px] text-[#5F7A99]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
+              </div>
+              <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
+            </div>
+            {renderStepContent()}
+            <div className="mt-5 flex flex-col gap-2 border-t border-[#E7EDF4] pt-4 sm:flex-row sm:justify-between">
+              <button type="button" onClick={stepIndex === 0 ? returnToList : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
+                {stepIndex === 0 ? "Kembali" : "Sebelumnya"}
+              </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Simpan Draf</button>
+                {stepIndex < FORM_STEPS.length - 1 ? (
+                  <button type="button" onClick={() => setStepIndex((current) => current + 1)} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Lanjut</button>
+                ) : (
+                  <button type="button" onClick={returnToList} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Kirim Review</button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-center text-[17px] font-black leading-6 text-[#041E42] md:text-[20px]">Pilihan Produk Asuransi Jasindo</h1>
-      <AddPartnerProductSection icon={Shield} title="Asuransi Kecelakaan Diri" subtitle="Perlindungan biaya pengobatan akibat kecelakaan" products={personalProducts} tag="Kecelakaan Diri" />
-      <AddPartnerProductSection icon={Building2} title="Asuransi Harta Benda" subtitle="Perlindungan bangunan dan isi properti dengan simulasi premi dan penawaran digital." products={propertyProducts} tag="Harta Benda" />
-      <AddPartnerProductSection icon={Car} title="Asuransi Kendaraan" subtitle="Perlindungan motor dan mobil dengan simulasi premi dan penawaran digital." products={vehicleProducts} tag="Kendaraan Bermotor" />
+    <div className="space-y-4">
+      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." />
+      <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {statusFilters.map((item) => (
+                <button key={item.label} type="button" onClick={() => setStatus(item.label)} className={cls("inline-flex h-10 items-center rounded-full border px-4 text-[12px] font-black", status === item.label ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>{item.label} ({item.count})</button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {categoryFilters.map((item) => (
+                <button key={item.label} type="button" onClick={() => setCategory(item.label)} className={cls("inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[12px] font-black", category === item.label ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row xl:items-end">
+            <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[360px]">
+              <Search className="h-4 w-4 text-[#9AAAC0]" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari rekanan, produk, polis induk, PKS" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] font-bold text-[#041E42] outline-none placeholder:text-[#9AAAC0]" />
+            </label>
+            <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white shadow-sm hover:bg-[#003F65]">+ Tambah Rekanan</button>
+          </div>
+        </div>
+      </section>
+      <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
+        <div className="overflow-auto rounded-xl border border-[#D9E1EA] bg-white">
+          <table className="w-full min-w-[920px] text-left text-[12px]">
+            <thead className="bg-[#EEF5FA] text-[#004B78]">
+              <tr>{["Nama Rekanan", "Produk", "Polis Induk/PKS", "Channel", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-4 py-3 font-medium">{item}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
+              {filteredRows.map((row) => (
+                <tr key={row.id} className="hover:bg-[#F8FAFC]">
+                  <td className="px-4 py-4">
+                    <div className="font-bold">{row.partnerName}</div>
+                    <div className="mt-1 text-[11px] font-semibold text-[#5F7A99]">{row.partnerCode} • {row.pic}</div>
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="font-bold text-[#304B68]">{row.product}</div>
+                    <div className="mt-1 text-[11px] text-[#5F7A99]">{row.category}</div>
+                  </td>
+                  <td className="px-4 py-4 font-semibold">{row.policyNo}</td>
+                  <td className="px-4 py-4">{row.channel}</td>
+                  <td className="px-4 py-4"><StaffBadge>{row.status}</StaffBadge></td>
+                  <td className="px-4 py-4">
+                    <div>{row.period}</div>
+                    <div className="mt-1 text-[11px] text-[#5F7A99]">Update {row.updatedAt}</div>
+                  </td>
+                  <td className="relative px-4 py-4">
+                    <button type="button" onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))} aria-expanded={openActionId === row.id} aria-haspopup="menu" aria-label={`Kelola rekanan ${row.partnerName}`} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] hover:bg-[#EEF5FA]">
+                      Kelola
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                    {openActionId === row.id ? (
+                      <div role="menu" className="absolute right-4 top-12 z-20 w-44 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
+                        <button type="button" role="menuitem" onClick={() => { setDetailRow(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
+                        <button type="button" role="menuitem" onClick={() => openEditForm(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
+                        <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div className="flex flex-col gap-2 text-[12px] text-[#5F7A99] md:flex-row md:items-center md:justify-between">
+        <p>Showing Page 1 of 1</p>
+        <div className="flex gap-2"><button type="button" className="h-8 rounded-lg border border-[#D9E1EA] bg-white px-3 font-bold text-[#9AAAC0]">Prev</button><button type="button" className="h-8 rounded-lg bg-[#004B78] px-3 font-bold text-white">Next</button></div>
+      </div>
+      {modalOpen ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#041E42]/35 px-4 py-6">
+          <div className="max-h-[calc(100vh-48px)] w-full max-w-[680px] overflow-auto rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E7EDF4] px-4 py-3">
+              <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><BadgeCheck className="h-4 w-4 text-[#004B78]" />Pilih Produk Rekanan</div>
+              <button type="button" onClick={() => setModalOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup pilih produk"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
+              {PRODUCT_PICKER_TITLES.map((title) => {
+                const product = productByTitle(title);
+                return (
+                  <button key={title} type="button" onClick={() => openFormForProduct(title)} className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-white p-3 text-left hover:border-[#004B78] hover:bg-[#F8FAFC]">
+                    {product.image ? <img src={product.image} alt="" className="h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
+                    <span>
+                      <span className="block text-[14px] font-black text-[#041E42]">{title}</span>
+                      <span className="mt-1 block text-[12px] leading-5 text-[#5F7A99]">{product.desc || "Gunakan template konfigurasi produk rekanan."}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {detailRow ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#041E42]/35 px-4 py-6">
+          <div className="max-h-[calc(100vh-48px)] w-full max-w-[620px] overflow-auto rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E7EDF4] px-4 py-3">
+              <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><Eye className="h-4 w-4 text-[#004B78]" />Detail Rekanan</div>
+              <button type="button" onClick={() => setDetailRow(null)} className="h-8 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]">Tutup</button>
+            </div>
+            <div className="grid gap-3 px-4 py-4 md:grid-cols-2">
+              <DetailItem label="Nama Rekanan" value={detailRow.partnerName} />
+              <DetailItem label="Produk" value={detailRow.product} />
+              <DetailItem label="Polis Induk / PKS" value={detailRow.policyNo} />
+              <DetailItem label="Channel" value={detailRow.channel} />
+              <DetailItem label="Status" value={detailRow.status} />
+              <DetailItem label="Periode" value={detailRow.period} />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

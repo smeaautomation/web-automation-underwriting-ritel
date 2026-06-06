@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { portalMenuUrlFromUrl, readPortalMenuFromUrl } from "../staffWorkspaceNavigation.js";
+import { STAFF_NAV_ITEMS, portalMenuUrlFromUrl, readPortalMenuFromUrl } from "../staffWorkspaceNavigation.js";
 
 test("workspace entry ignores stale menu path and opens dashboard", () => {
   const menu = readPortalMenuFromUrl("http://localhost/promotion?journey=internal-workspace&role=internal", "dashboard");
@@ -21,4 +21,11 @@ test("workspace menu url stores internal menu without changing the entry path", 
   assert.equal(url.pathname, "/dashboard");
   assert.equal(url.searchParams.get("menu"), "promotion");
   assert.equal(url.searchParams.get("journey"), "internal-workspace");
+});
+
+test("partner menu is labeled Rekanan while keeping add-partner route key", () => {
+  const item = STAFF_NAV_ITEMS.find((navItem) => navItem.key === "add-partner");
+
+  assert.equal(item.label, "Rekanan");
+  assert.equal(item.slug, "add-partner");
 });
