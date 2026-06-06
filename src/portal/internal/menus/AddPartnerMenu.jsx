@@ -440,20 +440,22 @@ export default function AddPartnerMenu() {
           description="Lengkapi konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk. Realisasi transaksi tetap dilakukan melalui proses terkait."
           action={<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button>}
         />
-        <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-          <div className="grid gap-2 md:grid-cols-4">
+        <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-2 shadow-sm">
+          <div className="flex gap-1 overflow-x-auto">
             {FORM_STEPS.map((step, index) => (
               <button
                 key={step}
                 type="button"
                 onClick={() => goToStep(index)}
                 className={cls(
-                  "flex min-h-[72px] items-center gap-3 rounded-lg border px-3 py-3 text-left transition",
-                  stepIndex === index ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]",
+                  "relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-black transition",
+                  stepIndex === index ? "bg-[#EEF5FA] text-[#004B78]" : "text-[#5F7A99] hover:bg-[#F8FAFC] hover:text-[#304B68]",
                 )}
               >
-                <span className={cls("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[12px] font-black", stepIndex === index ? "bg-white text-[#004B78]" : "bg-[#EEF5FA] text-[#004B78]")}>{index + 1}</span>
-                <span className="min-w-0 text-[12px] font-black leading-4">{step}</span>
+                <span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-[#0F8A5F]" : stepIndex === index ? "bg-[#004B78]" : "bg-[#C8D4E2]")} />
+                <span className="min-w-0 truncate">{step}</span>
+                {index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-[#0F8A5F]" aria-hidden="true" /> : null}
+                {stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#004B78]" /> : null}
               </button>
             ))}
           </div>
