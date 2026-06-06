@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.venv-paddle-ocr/
 dist
 dist-review
 dist-ssr
@@ -26,9 +27,13 @@ dist-ssr
 
 .vercel
 output/
+models/**/*.pt
+models/**/*.pth
+models/**/.cache/
 scripts/openclaw-codex-vision-service.mjs
 scripts/openclaw-vision-frontend-server.mjs
 scripts/vision-*.mjs
+scripts/__pycache__/
 test-results
 tmp-*.png
 tmp-*.mjs
