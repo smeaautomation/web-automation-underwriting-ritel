@@ -326,12 +326,6 @@ export default function AddPartnerMenu() {
     { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
     { label: "Review", count: rows.filter((row) => row.status === "Review").length },
   ];
-  const listSummary = [
-    { label: "Total Rekanan", value: rows.length },
-    { label: "Aktif", value: rows.filter((row) => row.status === "Aktif").length },
-    { label: "Dalam Review", value: rows.filter((row) => row.status === "Review").length },
-    { label: "Draf", value: rows.filter((row) => row.status === "Draf").length },
-  ];
   const categoryFilters = [
     { label: "Semua", icon: categoryIcon("Semua") },
     { label: "Properti", icon: categoryIcon("Properti") },
@@ -603,15 +597,7 @@ export default function AddPartnerMenu() {
     <div className="space-y-4">
       <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." action={<TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />} />
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-        <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {listSummary.map((item) => (
-            <div key={item.label} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-2">
-              <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{item.label}</div>
-              <div className="mt-1 text-[20px] font-black leading-none text-[#041E42]">{item.value}</div>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-col gap-3 border-t border-[#E7EDF4] pt-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {statusFilters.map((item) => (
