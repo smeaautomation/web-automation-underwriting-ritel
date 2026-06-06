@@ -13,6 +13,7 @@ import {
   Shield,
   User,
   X,
+  Settings,
 } from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
@@ -125,10 +126,15 @@ function productByTitle(title) {
 
 function categoryIcon(label) {
   if (label === "Properti") return Building2;
-  if (label === "Kendaraan") return Car;
+  if (label === "Mobil") return Car;
+  if (label === "Motor") return Settings;
   if (label === "Personal") return User;
   if (label === "Lainnya") return FileText;
   return CreditCard;
+}
+
+function isVehicleCategory(category) {
+  return category === "Mobil" || category === "Motor";
 }
 
 function makeInitialForm(productTitle, row = null) {
@@ -231,6 +237,7 @@ export default function AddPartnerMenu() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [form, setForm] = useState(BLANK_FORM);
+  const [attemptedStep, setAttemptedStep] = useState(null);
 
   const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
   const statusFilters = [
@@ -240,19 +247,43 @@ export default function AddPartnerMenu() {
     { label: "Review", count: rows.filter((row) => row.status === "Review").length },
   ];
   const categoryFilters = [
-    { label: "Semua Produk", icon: categoryIcon("Semua Produk") },
-    { label: "Personal", icon: categoryIcon("Personal") },
+    { label: "Semua", icon: categoryIcon("Semua") },
     { label: "Properti", icon: categoryIcon("Properti") },
-    { label: "Kendaraan", icon: categoryIcon("Kendaraan") },
+    { label: "Mobil", icon: categoryIcon("Mobil") },
+    { label: "Motor", icon: categoryIcon("Motor") },
+    { label: "Personal", icon: categoryIcon("Personal") },
     { label: "Lainnya", icon: categoryIcon("Lainnya") },
   ];
   const filteredRows = rows.filter((row) => {
     const keyword = search.trim().toLowerCase();
     const matchesStatus = status === "Semua" || row.status === status;
-    const matchesCategory = category === "Semua Produk" || row.category === category;
+    const matchesCategory = category === "Semua" || row.category === category || (isVehicleCategory(category) && row.category === "Kendaraan");
     const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
     return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
   });
+  const stepValidationMessages = [
+    [
+      !form.partnerName && "Nama rekanan wajib diisi.",
+      !form.partnerCode && "Kode rekanan wajib diisi.",
+      !form.pksNo && "Nomor PKS wajib diisi.",
+      !form.period && "Periode kerja sama wajib diisi.",
+      !form.picEmail && "PIC / email wajib diisi.",
+    ].filter(Boolean),
+    [
+      !form.policyNo && "Nomor polis induk / PKS wajib diisi.",
+      !form.productCode && "Kode produk wajib diisi.",
+      !form.plan && "Plan wajib diisi.",
+      !form.rate && "Rate wajib diisi.",
+      !form.benefitSummary && "Ringkasan manfaat wajib diisi.",
+    ].filter(Boolean),
+    [
+      !form.wording && "Wording wajib dipilih.",
+      !form.clauses.length && "Minimal satu klausula standar wajib dipilih.",
+      !form.specialTerms && "T&C khusus rekanan wajib diisi.",
+    ].filter(Boolean),
+    [],
+  ];
+  const currentStepErrors = stepValidationMessages[stepIndex] || [];
 
   function patchForm(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -268,6 +299,7 @@ export default function AddPartnerMenu() {
     setSelectedProduct(product);
     setForm(makeInitialForm(productTitle));
     setStepIndex(0);
+    setAttemptedStep(null);
     setModalOpen(false);
     setMode("form");
   }
@@ -278,6 +310,7 @@ export default function AddPartnerMenu() {
     setSelectedProduct(product);
     setForm(makeInitialForm(row.product, row));
     setStepIndex(0);
+    setAttemptedStep(null);
     setOpenActionId(null);
     setMode("form");
   }
@@ -290,8 +323,32 @@ export default function AddPartnerMenu() {
   function returnToList() {
     setMode("list");
     setStepIndex(0);
+    setAttemptedStep(null);
     setEditingRow(null);
     setSelectedProduct(null);
+  }
+
+  function goToNextStep() {
+    if (currentStepErrors.length) {
+      setAttemptedStep(stepIndex);
+      return;
+    }
+    setAttemptedStep(null);
+    setStepIndex((current) => current + 1);
+  }
+
+  function goToStep(targetIndex) {
+    if (targetIndex <= stepIndex) {
+      setAttemptedStep(null);
+      setStepIndex(targetIndex);
+      return;
+    }
+    if (currentStepErrors.length) {
+      setAttemptedStep(stepIndex);
+      return;
+    }
+    setAttemptedStep(null);
+    setStepIndex(Math.min(targetIndex, stepIndex + 1));
   }
 
   function renderStepContent() {
@@ -383,7 +440,7 @@ export default function AddPartnerMenu() {
               <button
                 key={step}
                 type="button"
-                onClick={() => setStepIndex(index)}
+                onClick={() => goToStep(index)}
                 className={cls(
                   "flex min-h-[72px] items-center gap-3 rounded-lg border px-3 py-3 text-left transition",
                   stepIndex === index ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]",
@@ -404,6 +461,11 @@ export default function AddPartnerMenu() {
               </div>
               <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
             </div>
+            {attemptedStep === stepIndex && currentStepErrors.length ? (
+              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
+                {currentStepErrors[0]}
+              </div>
+            ) : null}
             {renderStepContent()}
             <div className="mt-5 flex flex-col gap-2 border-t border-[#E7EDF4] pt-4 sm:flex-row sm:justify-between">
               <button type="button" onClick={stepIndex === 0 ? returnToList : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
@@ -412,7 +474,7 @@ export default function AddPartnerMenu() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Simpan Draf</button>
                 {stepIndex < FORM_STEPS.length - 1 ? (
-                  <button type="button" onClick={() => setStepIndex((current) => current + 1)} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Lanjut</button>
+                  <button type="button" onClick={goToNextStep} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Lanjut</button>
                 ) : (
                   <button type="button" onClick={returnToList} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">Kirim Review</button>
                 )}
@@ -464,7 +526,7 @@ export default function AddPartnerMenu() {
                 <tr key={row.id} className="hover:bg-[#F8FAFC]">
                   <td className="px-4 py-4">
                     <div className="font-bold">{row.partnerName}</div>
-                    <div className="mt-1 text-[11px] font-semibold text-[#5F7A99]">{row.partnerCode} • {row.pic}</div>
+                    <div className="mt-1 text-[11px] font-semibold text-[#5F7A99]">{row.partnerCode} - {row.pic}</div>
                   </td>
                   <td className="px-4 py-4">
                     <div className="font-bold text-[#304B68]">{row.product}</div>
@@ -492,6 +554,13 @@ export default function AddPartnerMenu() {
                   </td>
                 </tr>
               ))}
+              {!filteredRows.length ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
+                    Tidak ada rekanan yang cocok dengan filter saat ini.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
