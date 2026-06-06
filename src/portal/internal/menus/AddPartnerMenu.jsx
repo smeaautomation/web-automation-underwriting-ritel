@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   Building2,
@@ -12,8 +12,6 @@ import {
   Search,
   Shield,
   User,
-  UserCog,
-  Wand2,
   X,
   Settings,
 } from "lucide-react";
@@ -21,6 +19,7 @@ import {
 import { PRODUCTS } from "../menuData.js";
 import { PageIntro, StaffBadge } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
+import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 
 const REKANAN_ROWS = [
   {
@@ -96,20 +95,6 @@ const REKANAN_ROWS = [
 ];
 
 const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
-const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "Excel Upload", "REST API"];
-const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
-const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
-const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
-const ROLE_ACTION_LABEL = {
-  Maker: "Kirim Review",
-  Checker: "Kirim Approval",
-  Approver: "Setujui Rekanan",
-};
-const ROLE_NOTE = {
-  Maker: "Menyiapkan konfigurasi dan T&C rekanan.",
-  Checker: "Memeriksa kelengkapan sebelum approval.",
-  Approver: "Memberikan persetujuan final konfigurasi.",
-};
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
   "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
@@ -117,30 +102,17 @@ const PRODUCT_TEMPLATE_META = {
   "Travel Safe": { code: "79401", note: "Travel domestik atau internasional dengan wording travel.", icon: Car },
 };
 
-const BLANK_FORM = {
-  partnerName: "",
-  partnerCode: "",
-  pksNo: "",
-  period: "",
-  channel: "Partner Portal",
-  picEmail: "",
-  product: "",
-  policyNo: "",
-  productCode: "",
-  plan: "",
-  rate: "",
-  policyFee: "",
-  adminFee: "",
-  stampDuty: "",
-  benefitSummary: "",
-  wording: "Wording Standar",
-  clauses: ["Klausula Pembayaran Premi"],
-  specialTerms: "",
-  underwritingNote: "",
-};
-
 function productByTitle(title) {
   return PRODUCTS.find((product) => product.title === title) || { title, category: "Personal", desc: "Konfigurasi produk rekanan.", image: "" };
+}
+
+function productSlug(title) {
+  return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+function readConfigParams() {
+  const params = new URLSearchParams(window.location.search);
+  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "" };
 }
 
 function categoryIcon(label) {
@@ -156,110 +128,6 @@ function isVehicleCategory(category) {
   return category === "Mobil" || category === "Motor";
 }
 
-function makeInitialForm(productTitle, row = null) {
-  const product = productByTitle(productTitle);
-  if (row) {
-    return {
-      ...BLANK_FORM,
-      partnerName: row.partnerName,
-      partnerCode: row.partnerCode,
-      pksNo: row.pksNo,
-      period: row.period,
-      channel: row.channel,
-      picEmail: row.pic,
-      product: row.product,
-      policyNo: row.policyNo,
-      productCode: row.product === "Life Guard" ? "705" : row.product === "Trip Guard" ? "72801" : row.product === "Travel Safe" ? "79401" : "EDU-01",
-      plan: row.product === "Travel Safe" ? "Domestic" : "Basic",
-      rate: row.product === "Property All Risk" ? "0.250%" : "0.100%",
-      policyFee: "25000",
-      adminFee: "10000",
-      stampDuty: "10000",
-      benefitSummary: product.desc || `Konfigurasi manfaat ${row.product} mengikuti polis induk.`,
-      specialTerms: "Ketentuan khusus mengikuti PKS dan wording yang disetujui underwriting.",
-      underwritingNote: "Siap digunakan sebagai acuan realisasi pada proses terkait.",
-    };
-  }
-  return {
-    ...BLANK_FORM,
-    product: productTitle,
-    productCode: productTitle === "Life Guard" ? "705" : productTitle === "Trip Guard" ? "72801" : productTitle === "Travel Safe" ? "79401" : "EDU-01",
-    benefitSummary: product.desc || `Konfigurasi manfaat ${productTitle} mengikuti polis induk.`,
-  };
-}
-
-function makeSimulationForm(productTitle = "Life Guard") {
-  const product = productByTitle(productTitle);
-  const meta = PRODUCT_TEMPLATE_META[productTitle] || PRODUCT_TEMPLATE_META["Life Guard"];
-  return {
-    ...makeInitialForm(productTitle),
-    partnerName: "PT Simulasi Rekanan Nusantara",
-    partnerCode: "SRN",
-    pksNo: "PKS-SRN-2026-001",
-    period: "01-07-2026 - 30-06-2027",
-    channel: "Partner Portal",
-    picEmail: "testing.rekanan@jasindo.co.id",
-    policyNo: `POL-SRN-${meta.code}-2026`,
-    productCode: meta.code,
-    plan: productTitle === "Travel Safe" ? "Domestic" : "Basic",
-    rate: productTitle === "Edu Protect" ? "0.075%" : "0.100%",
-    policyFee: "25000",
-    adminFee: "10000",
-    stampDuty: "10000",
-    benefitSummary: product.desc || meta.note,
-    wording: productTitle === "Travel Safe" ? "Wording Standar Travel Jasindo" : "Wording Standar",
-    clauses: ["Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"],
-    specialTerms: "Simulasi T&C: peserta aktif rekanan, data realisasi dikirim maksimal H+1, dan premi mengikuti jadwal billing PKS.",
-    underwritingNote: "Data simulasi untuk testing alur Maker, Checker, dan Approver.",
-  };
-}
-
-function FormInput({ label, value, onChange, placeholder = "", type = "text", readOnly = false }) {
-  return (
-    <label className="block">
-      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
-      <input
-        type={type}
-        value={value}
-        readOnly={readOnly}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-bold text-[#041E42] outline-none placeholder:text-[#9AAAC0] read-only:bg-[#F8FAFC] read-only:text-[#5F7A99]"
-      />
-    </label>
-  );
-}
-
-function FormSelect({ label, value, onChange, options }) {
-  return (
-    <label className="block">
-      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-bold text-[#041E42] outline-none"
-      >
-        {options.map((option) => <option key={option}>{option}</option>)}
-      </select>
-    </label>
-  );
-}
-
-function FormTextarea({ label, value, onChange, placeholder = "" }) {
-  return (
-    <label className="block">
-      <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</span>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        rows={4}
-        className="mt-1 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[13px] font-semibold leading-5 text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
-      />
-    </label>
-  );
-}
-
 function DetailItem({ label, value }) {
   return (
     <div className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-2">
@@ -269,55 +137,21 @@ function DetailItem({ label, value }) {
   );
 }
 
-function TestActionBar({ roleView, onAutofill, onSwitchRole }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <span className="hidden rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#5F7A99] sm:inline-flex">Test</span>
-      <span className="rounded-full border border-[#D9E1EA] bg-white px-3 py-1.5 text-[11px] font-black text-[#004B78]">{roleView}</span>
-      <button type="button" onClick={onAutofill} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
-        <Wand2 className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <button type="button" onClick={onSwitchRole} title={`Ganti role: ${roleView}`} aria-label={`Ganti role: ${roleView}`} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
-        <UserCog className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-function RoleContextStrip({ roleView, productTitle, statusLabel, simulationActive }) {
-  return (
-    <div className="grid gap-2 rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-2 md:grid-cols-3">
-      <div className="rounded-lg bg-white px-3 py-2">
-        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Produk</div>
-        <div className="mt-1 text-[13px] font-black text-[#041E42]">{productTitle || "-"}</div>
-      </div>
-      <div className="rounded-lg bg-white px-3 py-2">
-        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">View As</div>
-        <div className="mt-1 flex items-center gap-2 text-[13px] font-black text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" />{roleView}</div>
-      </div>
-      <div className="rounded-lg bg-white px-3 py-2">
-        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Status</div>
-        <div className="mt-1 flex flex-wrap items-center gap-2"><StaffBadge>{statusLabel}</StaffBadge>{simulationActive ? <StaffBadge>Mode Simulasi</StaffBadge> : null}<span className="text-[11px] font-semibold text-[#5F7A99]">{ROLE_NOTE[roleView]}</span></div>
-      </div>
-    </div>
-  );
-}
-
 export default function AddPartnerMenu() {
-  const [mode, setMode] = useState("list");
   const [modalOpen, setModalOpen] = useState(false);
   const [detailRow, setDetailRow] = useState(null);
-  const [editingRow, setEditingRow] = useState(null);
   const [openActionId, setOpenActionId] = useState(null);
   const [statusOverrides, setStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua");
   const [category, setCategory] = useState("Semua Produk");
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [form, setForm] = useState(BLANK_FORM);
-  const [roleView, setRoleView] = useState("Maker");
-  const [simulationActive, setSimulationActive] = useState(false);
+  const [configParams, setConfigParams] = useState(() => readConfigParams());
+
+  useEffect(() => {
+    const handlePopState = () => setConfigParams(readConfigParams());
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
   const statusFilters = [
@@ -341,74 +175,20 @@ export default function AddPartnerMenu() {
     const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
     return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
   });
-  const stepValidationMessages = [
-    [
-      !form.partnerName && "Nama rekanan wajib diisi.",
-      !form.partnerCode && "Kode rekanan wajib diisi.",
-      !form.pksNo && "Nomor PKS wajib diisi.",
-      !form.period && "Periode kerja sama wajib diisi.",
-      !form.picEmail && "PIC / email wajib diisi.",
-    ].filter(Boolean),
-    [
-      !form.policyNo && "Nomor polis induk / PKS wajib diisi.",
-      !form.productCode && "Kode produk wajib diisi.",
-      !form.plan && "Plan wajib diisi.",
-      !form.rate && "Rate wajib diisi.",
-      !form.benefitSummary && "Ringkasan manfaat wajib diisi.",
-    ].filter(Boolean),
-    [
-      !form.wording && "Wording wajib dipilih.",
-      !form.clauses.length && "Minimal satu klausula standar wajib dipilih.",
-      !form.specialTerms && "T&C khusus rekanan wajib diisi.",
-    ].filter(Boolean),
-    [],
-  ];
-  const currentStepErrors = stepValidationMessages[stepIndex] || [];
-
-  function patchForm(key, value) {
-    setSimulationActive(false);
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  function fillSimulationForm() {
-    const productTitle = form.product || selectedProduct?.title || "Life Guard";
-    const product = productByTitle(productTitle);
-    setSelectedProduct(product);
-    setEditingRow(null);
-    setForm(makeSimulationForm(productTitle));
-    setSimulationActive(true);
-    setMode("form");
-  }
-
-  function switchRoleView() {
-    setRoleView((current) => ROLE_OPTIONS[(ROLE_OPTIONS.indexOf(current) + 1) % ROLE_OPTIONS.length]);
-  }
 
   function openCreatePicker() {
-    setEditingRow(null);
-    setSimulationActive(false);
     setModalOpen(true);
   }
 
-  function openFormForProduct(productTitle) {
-    const product = productByTitle(productTitle);
-    setSelectedProduct(product);
-    setForm(makeInitialForm(productTitle));
-    setStepIndex(0);
-    setSimulationActive(false);
+  function openConfigPage(productTitle, row = null) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("ap_config", productSlug(productTitle));
+    if (row?.id) url.searchParams.set("ap_config_id", row.id);
+    else url.searchParams.delete("ap_config_id");
+    window.history.pushState({}, "", url);
+    setConfigParams({ slug: productSlug(productTitle), id: row?.id || "" });
     setModalOpen(false);
-    setMode("form");
-  }
-
-  function openEditForm(row) {
-    const product = productByTitle(row.product);
-    setEditingRow(row);
-    setSelectedProduct(product);
-    setForm(makeInitialForm(row.product, row));
-    setStepIndex(0);
-    setSimulationActive(false);
     setOpenActionId(null);
-    setMode("form");
   }
 
   function toggleRowStatus(row) {
@@ -416,186 +196,22 @@ export default function AddPartnerMenu() {
     setOpenActionId(null);
   }
 
-  function returnToList() {
-    setMode("list");
-    setStepIndex(0);
-    setEditingRow(null);
-    setSelectedProduct(null);
-    setSimulationActive(false);
+  function closeConfigPage() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ap_config");
+    url.searchParams.delete("ap_config_id");
+    window.history.pushState({}, "", url);
+    setConfigParams({ slug: "", id: "" });
   }
 
-  function goToNextStep() {
-    if (currentStepErrors.length) {
-      return;
-    }
-    setStepIndex((current) => current + 1);
-  }
-
-  function goToStep(targetIndex) {
-    if (targetIndex <= stepIndex) {
-      setStepIndex(targetIndex);
-      return;
-    }
-    if (currentStepErrors.length) {
-      return;
-    }
-    setStepIndex(Math.min(targetIndex, stepIndex + 1));
-  }
-
-  function renderStepContent() {
-    if (stepIndex === 0) {
-      return (
-        <div className="grid gap-3 md:grid-cols-2">
-          <FormInput label="Nama Rekanan" value={form.partnerName} onChange={(value) => patchForm("partnerName", value)} placeholder="Contoh: PT Momotrip Axia Indonesia" />
-          <FormInput label="Kode Rekanan" value={form.partnerCode} onChange={(value) => patchForm("partnerCode", value)} placeholder="Contoh: MOMO" />
-          <FormInput label="Nomor PKS" value={form.pksNo} onChange={(value) => patchForm("pksNo", value)} placeholder="Contoh: PKS-MOMO-2026-001" />
-          <FormInput label="Periode Kerja Sama" value={form.period} onChange={(value) => patchForm("period", value)} placeholder="01-01-2026 - 31-12-2026" />
-          <FormSelect label="Channel" value={form.channel} onChange={(value) => patchForm("channel", value)} options={CHANNEL_OPTIONS} />
-          <FormInput label="PIC / Email" value={form.picEmail} onChange={(value) => patchForm("picEmail", value)} placeholder="Nama PIC atau email" />
-        </div>
-      );
-    }
-    if (stepIndex === 1) {
-      return (
-        <div className="grid gap-3 md:grid-cols-2">
-          <FormInput label="Produk" value={form.product} onChange={(value) => patchForm("product", value)} readOnly />
-          <FormInput label="Nomor Polis Induk / PKS" value={form.policyNo} onChange={(value) => patchForm("policyNo", value)} placeholder="Masukkan nomor polis induk atau PKS" />
-          <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} placeholder="Contoh: 705" />
-          <FormInput label="Plan" value={form.plan} onChange={(value) => patchForm("plan", value)} placeholder="Contoh: Basic" />
-          <FormInput label="Rate" value={form.rate} onChange={(value) => patchForm("rate", value)} placeholder="Contoh: 0.100%" />
-          <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value)} placeholder="25000" />
-          <FormInput label="Biaya Admin" value={form.adminFee} onChange={(value) => patchForm("adminFee", value)} placeholder="10000" />
-          <FormInput label="Biaya Meterai" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} placeholder="10000" />
-          <div className="md:col-span-2">
-            <FormTextarea label="Ringkasan Manfaat" value={form.benefitSummary} onChange={(value) => patchForm("benefitSummary", value)} placeholder="Ringkasan manfaat yang berlaku dari polis induk." />
-          </div>
-        </div>
-      );
-    }
-    if (stepIndex === 2) {
-      return (
-        <div className="grid gap-4">
-          <FormSelect label="Wording" value={form.wording} onChange={(value) => patchForm("wording", value)} options={["Wording Standar", "PSAKDI", "PSAKDI Bilingual", "Wording Standar Travel Jasindo"]} />
-          <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Klausula Standar</div>
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
-              {CLAUSE_OPTIONS.map((clause) => (
-                <label key={clause} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2 hover:bg-[#F8FAFC]">
-                  <input
-                    type="checkbox"
-                    checked={form.clauses.includes(clause)}
-                    onChange={() => {
-                      const nextClauses = form.clauses.includes(clause)
-                        ? form.clauses.filter((item) => item !== clause)
-                        : [...form.clauses, clause];
-                      patchForm("clauses", nextClauses);
-                    }}
-                    className="mt-1 h-4 w-4 accent-[#004B78]"
-                  />
-                  <span className="text-[12px] font-bold leading-5 text-[#041E42]">{clause}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} placeholder="Tuliskan ketentuan khusus yang berlaku untuk rekanan ini." />
-          <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} placeholder="Catatan internal untuk proses review." />
-        </div>
-      );
-    }
-    return (
-      <div className="grid gap-3 md:grid-cols-2">
-        <DetailItem label="Nama Rekanan" value={form.partnerName} />
-        <DetailItem label="Produk" value={form.product} />
-        <DetailItem label="Polis Induk / PKS" value={form.policyNo || form.pksNo} />
-        <DetailItem label="Channel" value={form.channel} />
-        <DetailItem label="Periode" value={form.period} />
-        <DetailItem label="Wording" value={form.wording} />
-        <div className="md:col-span-2"><DetailItem label="Klausula" value={form.clauses.join(", ")} /></div>
-        <div className="md:col-span-2"><DetailItem label="T&C Khusus" value={form.specialTerms || "Belum diisi"} /></div>
-      </div>
-    );
-  }
-
-  if (mode === "form") {
-    const formTitle = editingRow ? `Edit Rekanan - ${form.product}` : `Tambah Rekanan - ${selectedProduct?.title || form.product}`;
-    const testActions = <TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />;
-    return (
-      <div className="space-y-4">
-        <PageIntro
-          title={formTitle}
-          description="Lengkapi konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk. Realisasi transaksi tetap dilakukan melalui proses terkait."
-          action={<div className="flex flex-wrap items-center gap-2">{testActions}<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button></div>}
-        />
-        <RoleContextStrip roleView={roleView} productTitle={form.product || selectedProduct?.title} statusLabel={editingRow?.status || "Draf"} simulationActive={simulationActive} />
-        <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-2 shadow-sm">
-          <div className="flex gap-1 overflow-x-auto">
-            {FORM_STEPS.map((step, index) => {
-              const isLocked = index > stepIndex && (currentStepErrors.length > 0 || index > stepIndex + 1);
-              return (
-                <button
-                  key={step}
-                  type="button"
-                  onClick={() => {
-                    if (!isLocked) goToStep(index);
-                  }}
-                  aria-disabled={isLocked}
-                  className={cls(
-                    "relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-black transition",
-                    stepIndex === index ? "bg-[#EEF5FA] text-[#004B78]" : "text-[#5F7A99] hover:bg-[#F8FAFC] hover:text-[#304B68]",
-                    isLocked && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-[#5F7A99]",
-                  )}
-                >
-                  <span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-[#0F8A5F]" : stepIndex === index ? "bg-[#004B78]" : "bg-[#C8D4E2]")} />
-                  <span className="min-w-0 truncate">{step}</span>
-                  {index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-[#0F8A5F]" aria-hidden="true" /> : null}
-                  {stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#004B78]" /> : null}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-        <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-          <div className="rounded-xl border border-[#D9E1EA] bg-white p-4">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7EDF4] pb-3">
-              <div>
-                <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><Shield className="h-4 w-4 text-[#004B78]" />{FORM_STEPS[stepIndex]}</div>
-                <div className="mt-1 text-[12px] text-[#5F7A99]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
-              </div>
-            </div>
-            {currentStepErrors.length ? (
-              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800">
-                <div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div>
-                <ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">
-                  {currentStepErrors.map((message) => <li key={message}>{message}</li>)}
-                </ul>
-              </div>
-            ) : null}
-            {renderStepContent()}
-            <div className="mt-5 flex flex-col gap-2 border-t border-[#E7EDF4] pt-4 sm:flex-row sm:justify-between">
-              <button type="button" onClick={stepIndex === 0 ? returnToList : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
-                {stepIndex === 0 ? "Kembali" : "Sebelumnya"}
-              </button>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Simpan Draf</button>
-                {stepIndex < FORM_STEPS.length - 1 ? (
-                  <button type="button" onClick={goToNextStep} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65] disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Lanjut</button>
-                ) : (
-                  <button type="button" onClick={returnToList} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-black text-white hover:bg-[#003F65]">{ROLE_ACTION_LABEL[roleView]}</button>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    );
+  if (configParams.slug) {
+    const selectedRow = rows.find((row) => row.id === configParams.id) || null;
+    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} onBack={closeConfigPage} />;
   }
 
   return (
     <div className="space-y-4">
-      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." action={<TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />} />
+      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." />
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
@@ -654,7 +270,7 @@ export default function AddPartnerMenu() {
                     {openActionId === row.id ? (
                       <div role="menu" className="absolute right-4 top-12 z-20 w-44 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
                         <button type="button" role="menuitem" onClick={() => { setDetailRow(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
-                        <button type="button" role="menuitem" onClick={() => openEditForm(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
                         <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
                       </div>
                     ) : null}
@@ -689,7 +305,7 @@ export default function AddPartnerMenu() {
                 const meta = PRODUCT_TEMPLATE_META[title] || { code: "-", note: "Gunakan template konfigurasi produk rekanan.", icon: Shield };
                 const ProductIcon = meta.icon;
                 return (
-                  <button key={title} type="button" onClick={() => openFormForProduct(title)} className="group flex items-center gap-3 rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-left transition hover:border-[#004B78] hover:bg-[#F8FAFC]">
+                  <button key={title} type="button" onClick={() => openConfigPage(title)} className="group flex items-center gap-3 rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-left transition hover:border-[#004B78] hover:bg-[#F8FAFC]">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EEF5FA] text-[#004B78] transition group-hover:bg-[#004B78] group-hover:text-white">
                       <ProductIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
