@@ -12,6 +12,8 @@ import {
   Search,
   Shield,
   User,
+  UserCog,
+  Wand2,
   X,
   Settings,
 } from "lucide-react";
@@ -97,6 +99,7 @@ const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Trave
 const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "Excel Upload", "REST API"];
 const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
 const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
+const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
   "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
@@ -175,6 +178,32 @@ function makeInitialForm(productTitle, row = null) {
   };
 }
 
+function makeSimulationForm(productTitle = "Life Guard") {
+  const product = productByTitle(productTitle);
+  const meta = PRODUCT_TEMPLATE_META[productTitle] || PRODUCT_TEMPLATE_META["Life Guard"];
+  return {
+    ...makeInitialForm(productTitle),
+    partnerName: "PT Simulasi Rekanan Nusantara",
+    partnerCode: "SRN",
+    pksNo: "PKS-SRN-2026-001",
+    period: "01-07-2026 - 30-06-2027",
+    channel: "Partner Portal",
+    picEmail: "testing.rekanan@jasindo.co.id",
+    policyNo: `POL-SRN-${meta.code}-2026`,
+    productCode: meta.code,
+    plan: productTitle === "Travel Safe" ? "Domestic" : "Basic",
+    rate: productTitle === "Edu Protect" ? "0.075%" : "0.100%",
+    policyFee: "25000",
+    adminFee: "10000",
+    stampDuty: "10000",
+    benefitSummary: product.desc || meta.note,
+    wording: productTitle === "Travel Safe" ? "Wording Standar Travel Jasindo" : "Wording Standar",
+    clauses: ["Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"],
+    specialTerms: "Simulasi T&C: peserta aktif rekanan, data realisasi dikirim maksimal H+1, dan premi mengikuti jadwal billing PKS.",
+    underwritingNote: "Data simulasi untuk testing alur Maker, Checker, dan Approver.",
+  };
+}
+
 function FormInput({ label, value, onChange, placeholder = "", type = "text", readOnly = false }) {
   return (
     <label className="block">
@@ -230,6 +259,20 @@ function DetailItem({ label, value }) {
   );
 }
 
+function TestActionBar({ roleView, onAutofill, onSwitchRole }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="hidden rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-black text-[#5F7A99] sm:inline-flex">View as {roleView}</span>
+      <button type="button" onClick={onAutofill} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
+        <Wand2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button type="button" onClick={onSwitchRole} title={`Ganti role: ${roleView}`} aria-label={`Ganti role: ${roleView}`} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]">
+        <UserCog className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export default function AddPartnerMenu() {
   const [mode, setMode] = useState("list");
   const [modalOpen, setModalOpen] = useState(false);
@@ -244,6 +287,7 @@ export default function AddPartnerMenu() {
   const [stepIndex, setStepIndex] = useState(0);
   const [form, setForm] = useState(BLANK_FORM);
   const [attemptedStep, setAttemptedStep] = useState(null);
+  const [roleView, setRoleView] = useState("Maker");
 
   const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
   const statusFilters = [
@@ -293,6 +337,20 @@ export default function AddPartnerMenu() {
 
   function patchForm(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function fillSimulationForm() {
+    const productTitle = form.product || selectedProduct?.title || "Life Guard";
+    const product = productByTitle(productTitle);
+    setSelectedProduct(product);
+    setEditingRow(null);
+    setForm(makeSimulationForm(productTitle));
+    setAttemptedStep(null);
+    setMode("form");
+  }
+
+  function switchRoleView() {
+    setRoleView((current) => ROLE_OPTIONS[(ROLE_OPTIONS.indexOf(current) + 1) % ROLE_OPTIONS.length]);
   }
 
   function openCreatePicker() {
@@ -433,12 +491,13 @@ export default function AddPartnerMenu() {
 
   if (mode === "form") {
     const formTitle = editingRow ? `Edit Rekanan - ${form.product}` : `Tambah Rekanan - ${selectedProduct?.title || form.product}`;
+    const testActions = <TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />;
     return (
       <div className="space-y-4">
         <PageIntro
           title={formTitle}
           description="Lengkapi konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk. Realisasi transaksi tetap dilakukan melalui proses terkait."
-          action={<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button>}
+          action={<div className="flex flex-wrap items-center gap-2">{testActions}<button type="button" onClick={returnToList} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali ke Rekanan</button></div>}
         />
         <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-2 shadow-sm">
           <div className="flex gap-1 overflow-x-auto">
@@ -467,7 +526,10 @@ export default function AddPartnerMenu() {
                 <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><Shield className="h-4 w-4 text-[#004B78]" />{FORM_STEPS[stepIndex]}</div>
                 <div className="mt-1 text-[12px] text-[#5F7A99]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
               </div>
-              <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
+              <div className="flex flex-wrap items-center gap-2">
+                <StaffBadge>View as {roleView}</StaffBadge>
+                <StaffBadge>{editingRow?.status || "Draf"}</StaffBadge>
+              </div>
             </div>
             {attemptedStep === stepIndex && currentStepErrors.length ? (
               <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
@@ -496,7 +558,7 @@ export default function AddPartnerMenu() {
 
   return (
     <div className="space-y-4">
-      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." />
+      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." action={<TestActionBar roleView={roleView} onAutofill={fillSimulationForm} onSwitchRole={switchRoleView} />} />
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
