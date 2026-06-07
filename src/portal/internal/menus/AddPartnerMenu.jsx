@@ -97,10 +97,10 @@ const REKANAN_ROWS = [
 const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
 const ALL_FILTER_LABEL = "Semua";
 const PRODUCT_TEMPLATE_META = {
-  "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
-  "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
-  "Edu Protect": { code: "EDU-01", note: "Perlindungan aktivitas pendidikan dengan skema polis induk.", icon: BadgeCheck },
-  "Travel Safe": { code: "79401", note: "Travel domestik atau internasional dengan wording travel.", icon: Car },
+  "Life Guard": { icon: Shield },
+  "Trip Guard": { icon: User },
+  "Edu Protect": { icon: BadgeCheck },
+  "Travel Safe": { icon: Car },
 };
 
 function productByTitle(title) {
@@ -300,25 +300,24 @@ export default function AddPartnerMenu() {
               <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><BadgeCheck className="h-4 w-4 text-[#004B78]" />Pilih Produk</div>
               <button type="button" onClick={() => setModalOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup pilih produk"><X className="h-4 w-4" /></button>
             </div>
-            <div className="grid gap-2 px-4 py-4">
+            <div className="border-b border-[#E7EDF4] bg-[#F8FAFC] px-4 py-2 text-[11px] font-bold text-[#5F7A99]">
+              {PRODUCT_PICKER_TITLES.length} produk tersedia
+            </div>
+            <div className="grid max-h-[420px] gap-1 overflow-auto px-3 py-3">
               {PRODUCT_PICKER_TITLES.map((title) => {
                 const product = productByTitle(title);
-                const meta = PRODUCT_TEMPLATE_META[title] || { code: "-", note: "Gunakan template konfigurasi produk rekanan.", icon: Shield };
+                const meta = PRODUCT_TEMPLATE_META[title] || { icon: Shield };
                 const ProductIcon = meta.icon;
                 return (
-                  <button key={title} type="button" onClick={() => openConfigPage(title)} className="group flex items-center gap-3 rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-left transition hover:border-[#004B78] hover:bg-[#F8FAFC]">
+                  <button key={title} type="button" onClick={() => openConfigPage(title)} className="group flex min-h-[56px] items-center gap-3 rounded-lg border border-transparent bg-white px-3 py-2.5 text-left transition hover:border-[#D9E1EA] hover:bg-[#F8FAFC]">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EEF5FA] text-[#004B78] transition group-hover:bg-[#004B78] group-hover:text-white">
                       <ProductIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[14px] font-black text-[#041E42]">{title}</span>
-                        <span className="rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#5F7A99]">{meta.code}</span>
-                        <span className="text-[11px] font-bold text-[#004B78]">{product.category}</span>
-                      </span>
-                      <span className="mt-1 block text-[12px] leading-5 text-[#5F7A99]">{meta.note}</span>
+                    <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+                      <span className="truncate text-[14px] font-black text-[#041E42]">{title}</span>
+                      <span className="text-[11px] font-bold text-[#004B78]">{product.category}</span>
                     </span>
-                    <span className="hidden h-8 shrink-0 items-center rounded-lg bg-[#EEF5FA] px-3 text-[11px] font-black text-[#004B78] group-hover:bg-[#004B78] group-hover:text-white sm:inline-flex">
+                    <span className="hidden h-8 shrink-0 items-center rounded-lg bg-[#EEF5FA] px-3 text-[11px] font-black text-[#004B78] transition group-hover:bg-[#004B78] group-hover:text-white sm:inline-flex">
                       Mulai Konfigurasi
                     </span>
                   </button>
