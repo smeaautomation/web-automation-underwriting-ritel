@@ -144,7 +144,7 @@ export default function AddPartnerMenu() {
   const [statusOverrides, setStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua");
-  const [category, setCategory] = useState("Semua Produk");
+  const [category, setCategory] = useState("Semua");
   const [configParams, setConfigParams] = useState(() => readConfigParams());
 
   useEffect(() => {
