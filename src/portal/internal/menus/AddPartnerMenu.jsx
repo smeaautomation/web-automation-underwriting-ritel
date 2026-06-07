@@ -211,7 +211,7 @@ export default function AddPartnerMenu() {
 
   return (
     <div className="space-y-4">
-      <PageIntro title="Rekanan" description="Kelola konfigurasi rekanan, polis induk/PKS, dan ketentuan khusus produk." />
+      <PageIntro title="Rekanan" description="Kelola pengaturan realisasi polis induk Rekanan" />
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
