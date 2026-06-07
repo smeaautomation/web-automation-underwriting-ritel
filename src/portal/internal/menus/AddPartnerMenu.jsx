@@ -249,11 +249,9 @@ export default function AddPartnerMenu() {
                 <tr key={row.id} className="hover:bg-[#F8FAFC]">
                   <td className="px-4 py-4">
                     <div className="font-bold">{row.partnerName}</div>
-                    <div className="mt-1 text-[11px] font-semibold text-[#5F7A99]">{row.partnerCode} - {row.pic}</div>
                   </td>
                   <td className="px-4 py-4">
                     <div className="font-bold text-[#304B68]">{row.product}</div>
-                    <div className="mt-1 text-[11px] text-[#5F7A99]">{row.category}</div>
                   </td>
                   <td className="px-4 py-4 font-semibold">{row.policyNo}</td>
                   <td className="px-4 py-4">{row.channel}</td>
