@@ -113,22 +113,23 @@ function DetailItem({ label, value }) {
   );
 }
 
-export default function RekananConfigPage({ productSlug, row, renewal = false, onBack }) {
+export default function RekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onBack }) {
   const product = PRODUCT_PAGES[productSlug] || lifeGuard;
   const [roleView, setRoleView] = useState("Maker");
   const [configStatus, setConfigStatus] = useState(() => (renewal ? "Draft" : statusFromRow(row)));
   const [stepIndex, setStepIndex] = useState(0);
   const [simulationActive, setSimulationActive] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
-  const canEdit = (roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker");
+  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker"));
   const finalActionLabel = roleView === "Maker" ? "Kirim ke Checker" : roleView === "Checker" ? "Kirim ke Approver" : "Setujui Rekanan";
   const statusNote = useMemo(() => {
+    if (detailOnly) return "Mode detail hanya untuk melihat konfigurasi.";
     if (configStatus === "Checker" && roleView === "Maker") return "Maker sudah submit. Konfigurasi hanya dapat dilihat dan tidak bisa diedit lagi.";
     if (configStatus === "Checker" && roleView === "Checker") return "Checker dapat mengedit sebelum dikirim ke Approver.";
     if (configStatus === "Approval" && roleView !== "Approver") return "Konfigurasi menunggu approval dan tidak dapat diedit.";
     if (configStatus === "Active") return "Konfigurasi sudah aktif.";
     return "Draft masih dapat diedit oleh Maker.";
-  }, [configStatus, roleView]);
+  }, [configStatus, detailOnly, roleView]);
 
   const stepValidationMessages = [
     [!form.partnerName && "Nama rekanan wajib diisi.", !form.partnerCode && "Kode rekanan wajib diisi.", !form.pksNo && "Nomor PKS wajib diisi.", !form.period && "Periode kerja sama wajib diisi.", !form.picEmail && "PIC / email wajib diisi."].filter(Boolean),
@@ -176,7 +177,7 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, o
 
   return (
     <div className="space-y-4">
-      <PageIntro title={`${renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`} description="Halaman konfigurasi partner terpisah dari daftar Rekanan. Role dan status mengikuti alur Maker, Checker, Approver." action={<div className="flex items-center gap-2"><button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:text-[#9AAAC0]"><Wand2 className="h-4 w-4" aria-hidden="true" /></button><label className="flex h-9 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-2 text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" /><select aria-label="View as role" value={roleView} onChange={(event) => setRoleView(event.target.value)} className="h-full bg-transparent text-[12px] font-black outline-none">{ROLE_OPTIONS.map((role) => <option key={role}>{role}</option>)}</select></label><button type="button" onClick={onBack} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali</button></div>} />
+      <PageIntro title={`${detailOnly ? "Detail" : renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`} description="Halaman konfigurasi partner terpisah dari daftar Rekanan. Role dan status mengikuti alur Maker, Checker, Approver." action={<div className="flex items-center gap-2"><button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:text-[#9AAAC0]"><Wand2 className="h-4 w-4" aria-hidden="true" /></button><label className="flex h-9 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-2 text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" /><select aria-label="View as role" value={roleView} onChange={(event) => setRoleView(event.target.value)} className="h-full bg-transparent text-[12px] font-black outline-none">{ROLE_OPTIONS.map((role) => <option key={role}>{role}</option>)}</select></label><button type="button" onClick={onBack} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali</button></div>} />
       <div className="grid gap-2 rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-2 md:grid-cols-3">
         <DetailItem label="Produk" value={`${product.title} / ${product.code}`} />
         <DetailItem label="View As" value={roleView} />

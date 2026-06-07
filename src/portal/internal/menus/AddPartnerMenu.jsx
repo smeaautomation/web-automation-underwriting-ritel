@@ -6,7 +6,6 @@ import {
   ChevronDown,
   CreditCard,
   Eye,
-  FileText,
   Pencil,
   Power,
   RefreshCw,
@@ -113,7 +112,7 @@ function productSlug(title) {
 
 function readConfigParams() {
   const params = new URLSearchParams(window.location.search);
-  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "", renewId: params.get("ap_renew_id") || "" };
+  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "", renewId: params.get("ap_renew_id") || "", view: params.get("ap_view") || "" };
 }
 
 function categoryIcon(label) {
@@ -121,7 +120,7 @@ function categoryIcon(label) {
   if (label === "Mobil") return Car;
   if (label === "Motor") return Settings;
   if (label === "Personal") return User;
-  if (label === "Lainnya") return FileText;
+  if (label === "Lainnya") return CreditCard;
   return CreditCard;
 }
 
@@ -129,18 +128,8 @@ function isVehicleCategory(category) {
   return category === "Mobil" || category === "Motor";
 }
 
-function DetailItem({ label, value }) {
-  return (
-    <div className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-2">
-      <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">{label}</div>
-      <div className="mt-1 text-[13px] font-bold text-[#041E42]">{value || "-"}</div>
-    </div>
-  );
-}
-
 export default function AddPartnerMenu() {
   const [modalOpen, setModalOpen] = useState(false);
-  const [detailRow, setDetailRow] = useState(null);
   const [openActionId, setOpenActionId] = useState(null);
   const [statusOverrides, setStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
@@ -181,9 +170,11 @@ export default function AddPartnerMenu() {
     setModalOpen(true);
   }
 
-  function openConfigPage(productTitle, row = null, { renew = false } = {}) {
+  function openConfigPage(productTitle, row = null, { renew = false, view = "" } = {}) {
     const url = new URL(window.location.href);
     url.searchParams.set("ap_config", productSlug(productTitle));
+    if (view) url.searchParams.set("ap_view", view);
+    else url.searchParams.delete("ap_view");
     if (row?.id && renew) {
       url.searchParams.delete("ap_config_id");
       url.searchParams.set("ap_renew_id", row.id);
@@ -195,7 +186,7 @@ export default function AddPartnerMenu() {
       url.searchParams.delete("ap_renew_id");
     }
     window.history.pushState({}, "", url);
-    setConfigParams({ slug: productSlug(productTitle), id: renew ? "" : row?.id || "", renewId: renew ? row?.id || "" : "" });
+    setConfigParams({ slug: productSlug(productTitle), id: renew ? "" : row?.id || "", renewId: renew ? row?.id || "" : "", view });
     setModalOpen(false);
     setOpenActionId(null);
   }
@@ -210,13 +201,14 @@ export default function AddPartnerMenu() {
     url.searchParams.delete("ap_config");
     url.searchParams.delete("ap_config_id");
     url.searchParams.delete("ap_renew_id");
+    url.searchParams.delete("ap_view");
     window.history.pushState({}, "", url);
-    setConfigParams({ slug: "", id: "", renewId: "" });
+    setConfigParams({ slug: "", id: "", renewId: "", view: "" });
   }
 
   if (configParams.slug) {
     const selectedRow = rows.find((row) => row.id === configParams.id || row.id === configParams.renewId) || null;
-    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} renewal={Boolean(configParams.renewId)} onBack={closeConfigPage} />;
+    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} renewal={Boolean(configParams.renewId)} detailOnly={configParams.view === "detail"} onBack={closeConfigPage} />;
   }
 
   return (
@@ -276,7 +268,7 @@ export default function AddPartnerMenu() {
                     </button>
                     {openActionId === row.id ? (
                       <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
-                        <button type="button" role="menuitem" onClick={() => { setDetailRow(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
                         <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
@@ -331,24 +323,6 @@ export default function AddPartnerMenu() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      ) : null}
-      {detailRow ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[#041E42]/35 px-4 py-6">
-          <div className="max-h-[calc(100vh-48px)] w-full max-w-[620px] overflow-auto rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#E7EDF4] px-4 py-3">
-              <div className="inline-flex items-center gap-2 text-[15px] font-black text-[#041E42]"><Eye className="h-4 w-4 text-[#004B78]" />Detail Rekanan</div>
-              <button type="button" onClick={() => setDetailRow(null)} className="h-8 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]">Tutup</button>
-            </div>
-            <div className="grid gap-3 px-4 py-4 md:grid-cols-2">
-              <DetailItem label="Nama Rekanan" value={detailRow.partnerName} />
-              <DetailItem label="Produk" value={detailRow.product} />
-              <DetailItem label="Polis Induk / PKS" value={detailRow.policyNo} />
-              <DetailItem label="Channel" value={detailRow.channel} />
-              <DetailItem label="Status" value={detailRow.status} />
-              <DetailItem label="Periode" value={detailRow.period} />
             </div>
           </div>
         </div>
