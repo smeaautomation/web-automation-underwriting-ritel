@@ -95,6 +95,7 @@ const REKANAN_ROWS = [
 ];
 
 const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
+const ALL_FILTER_LABEL = "Semua";
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { code: "705", note: "Kecelakaan diri kumpulan untuk peserta rekanan.", icon: Shield },
   "Trip Guard": { code: "72801", note: "Perjalanan grup, peserta, sertifikat, dan klausula perjalanan.", icon: User },
@@ -133,8 +134,8 @@ export default function AddPartnerMenu() {
   const [openActionId, setOpenActionId] = useState(null);
   const [statusOverrides, setStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("Semua");
-  const [category, setCategory] = useState("Semua");
+  const [status, setStatus] = useState(ALL_FILTER_LABEL);
+  const [category, setCategory] = useState(ALL_FILTER_LABEL);
   const [configParams, setConfigParams] = useState(() => readConfigParams());
 
   useEffect(() => {
@@ -145,13 +146,13 @@ export default function AddPartnerMenu() {
 
   const rows = useMemo(() => REKANAN_ROWS.map((row) => ({ ...row, status: statusOverrides[row.id] || row.status })), [statusOverrides]);
   const statusFilters = [
-    { label: "Semua", count: rows.length },
+    { label: ALL_FILTER_LABEL, count: rows.length },
     { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
     { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
     { label: "Review", count: rows.filter((row) => row.status === "Review").length },
   ];
   const categoryFilters = [
-    { label: "Semua", icon: categoryIcon("Semua") },
+    { label: ALL_FILTER_LABEL, icon: categoryIcon(ALL_FILTER_LABEL) },
     { label: "Properti", icon: categoryIcon("Properti") },
     { label: "Mobil", icon: categoryIcon("Mobil") },
     { label: "Motor", icon: categoryIcon("Motor") },
@@ -160,8 +161,8 @@ export default function AddPartnerMenu() {
   ];
   const filteredRows = rows.filter((row) => {
     const keyword = search.trim().toLowerCase();
-    const matchesStatus = status === "Semua" || row.status === status;
-    const matchesCategory = category === "Semua" || row.category === category || (isVehicleCategory(category) && row.category === "Kendaraan");
+    const matchesStatus = status === ALL_FILTER_LABEL || row.status === status;
+    const matchesCategory = category === ALL_FILTER_LABEL || row.category === category || (isVehicleCategory(category) && row.category === "Kendaraan");
     const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
     return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
   });
