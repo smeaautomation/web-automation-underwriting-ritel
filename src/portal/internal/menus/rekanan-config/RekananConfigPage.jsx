@@ -113,10 +113,10 @@ function DetailItem({ label, value }) {
   );
 }
 
-export default function RekananConfigPage({ productSlug, row, onBack }) {
+export default function RekananConfigPage({ productSlug, row, renewal = false, onBack }) {
   const product = PRODUCT_PAGES[productSlug] || lifeGuard;
   const [roleView, setRoleView] = useState("Maker");
-  const [configStatus, setConfigStatus] = useState(() => statusFromRow(row));
+  const [configStatus, setConfigStatus] = useState(() => (renewal ? "Draft" : statusFromRow(row)));
   const [stepIndex, setStepIndex] = useState(0);
   const [simulationActive, setSimulationActive] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
@@ -176,7 +176,7 @@ export default function RekananConfigPage({ productSlug, row, onBack }) {
 
   return (
     <div className="space-y-4">
-      <PageIntro title={`Konfigurasi Rekanan - ${product.title}`} description="Halaman konfigurasi partner terpisah dari daftar Rekanan. Role dan status mengikuti alur Maker, Checker, Approver." action={<div className="flex items-center gap-2"><button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:text-[#9AAAC0]"><Wand2 className="h-4 w-4" aria-hidden="true" /></button><label className="flex h-9 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-2 text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" /><select aria-label="View as role" value={roleView} onChange={(event) => setRoleView(event.target.value)} className="h-full bg-transparent text-[12px] font-black outline-none">{ROLE_OPTIONS.map((role) => <option key={role}>{role}</option>)}</select></label><button type="button" onClick={onBack} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali</button></div>} />
+      <PageIntro title={`${renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`} description="Halaman konfigurasi partner terpisah dari daftar Rekanan. Role dan status mengikuti alur Maker, Checker, Approver." action={<div className="flex items-center gap-2"><button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:text-[#9AAAC0]"><Wand2 className="h-4 w-4" aria-hidden="true" /></button><label className="flex h-9 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-2 text-[#004B78]"><UserCog className="h-4 w-4" aria-hidden="true" /><select aria-label="View as role" value={roleView} onChange={(event) => setRoleView(event.target.value)} className="h-full bg-transparent text-[12px] font-black outline-none">{ROLE_OPTIONS.map((role) => <option key={role}>{role}</option>)}</select></label><button type="button" onClick={onBack} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">Kembali</button></div>} />
       <div className="grid gap-2 rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-2 md:grid-cols-3">
         <DetailItem label="Produk" value={`${product.title} / ${product.code}`} />
         <DetailItem label="View As" value={roleView} />

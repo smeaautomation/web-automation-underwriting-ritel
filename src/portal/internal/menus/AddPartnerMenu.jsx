@@ -9,6 +9,7 @@ import {
   FileText,
   Pencil,
   Power,
+  RefreshCw,
   Search,
   Shield,
   User,
@@ -112,7 +113,7 @@ function productSlug(title) {
 
 function readConfigParams() {
   const params = new URLSearchParams(window.location.search);
-  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "" };
+  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "", renewId: params.get("ap_renew_id") || "" };
 }
 
 function categoryIcon(label) {
@@ -180,13 +181,21 @@ export default function AddPartnerMenu() {
     setModalOpen(true);
   }
 
-  function openConfigPage(productTitle, row = null) {
+  function openConfigPage(productTitle, row = null, { renew = false } = {}) {
     const url = new URL(window.location.href);
     url.searchParams.set("ap_config", productSlug(productTitle));
-    if (row?.id) url.searchParams.set("ap_config_id", row.id);
-    else url.searchParams.delete("ap_config_id");
+    if (row?.id && renew) {
+      url.searchParams.delete("ap_config_id");
+      url.searchParams.set("ap_renew_id", row.id);
+    } else if (row?.id) {
+      url.searchParams.set("ap_config_id", row.id);
+      url.searchParams.delete("ap_renew_id");
+    } else {
+      url.searchParams.delete("ap_config_id");
+      url.searchParams.delete("ap_renew_id");
+    }
     window.history.pushState({}, "", url);
-    setConfigParams({ slug: productSlug(productTitle), id: row?.id || "" });
+    setConfigParams({ slug: productSlug(productTitle), id: renew ? "" : row?.id || "", renewId: renew ? row?.id || "" : "" });
     setModalOpen(false);
     setOpenActionId(null);
   }
@@ -200,13 +209,14 @@ export default function AddPartnerMenu() {
     const url = new URL(window.location.href);
     url.searchParams.delete("ap_config");
     url.searchParams.delete("ap_config_id");
+    url.searchParams.delete("ap_renew_id");
     window.history.pushState({}, "", url);
-    setConfigParams({ slug: "", id: "" });
+    setConfigParams({ slug: "", id: "", renewId: "" });
   }
 
   if (configParams.slug) {
-    const selectedRow = rows.find((row) => row.id === configParams.id) || null;
-    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} onBack={closeConfigPage} />;
+    const selectedRow = rows.find((row) => row.id === configParams.id || row.id === configParams.renewId) || null;
+    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} renewal={Boolean(configParams.renewId)} onBack={closeConfigPage} />;
   }
 
   return (
@@ -240,9 +250,9 @@ export default function AddPartnerMenu() {
       </section>
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
         <div className="overflow-auto rounded-xl border border-[#D9E1EA] bg-white">
-          <table className="w-full min-w-[920px] text-left text-[12px]">
+          <table className="w-full min-w-[840px] text-left text-[12px]">
             <thead className="bg-[#EEF5FA] text-[#004B78]">
-              <tr>{["Nama Rekanan", "Produk", "Polis Induk/PKS", "Channel", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-4 py-3 font-medium">{item}</th>)}</tr>
+              <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-4 py-3 font-medium">{item}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
               {filteredRows.map((row) => (
@@ -254,7 +264,6 @@ export default function AddPartnerMenu() {
                     <div className="font-bold text-[#304B68]">{row.product}</div>
                   </td>
                   <td className="px-4 py-4 font-semibold">{row.policyNo}</td>
-                  <td className="px-4 py-4">{row.channel}</td>
                   <td className="px-4 py-4"><StaffBadge>{row.status}</StaffBadge></td>
                   <td className="px-4 py-4">
                     <div>{row.period}</div>
@@ -266,9 +275,10 @@ export default function AddPartnerMenu() {
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                     {openActionId === row.id ? (
-                      <div role="menu" className="absolute right-4 top-12 z-20 w-44 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
+                      <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
                         <button type="button" role="menuitem" onClick={() => { setDetailRow(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
                         <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
                       </div>
                     ) : null}
@@ -277,7 +287,7 @@ export default function AddPartnerMenu() {
               ))}
               {!filteredRows.length ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
+                  <td colSpan={6} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
                     Tidak ada rekanan yang cocok dengan filter saat ini.
                   </td>
                 </tr>
