@@ -48,7 +48,7 @@ const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dashboard", icon: Gauge },
   { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList, badge: 5 },
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: ShoppingCart },
-  { key: "add-partner", slug: "add-partner", label: "Add Partner", icon: User },
+  { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },
   { key: "transaksi-polis", slug: "transaksi-polis", label: "Transaksi Polis", icon: Shield },
   { key: "riwayat-klaim", slug: "riwayat-klaim", label: "Riwayat Klaim", icon: FileText },
@@ -1080,7 +1080,7 @@ function GenericStaffView({ active }) {
   const [pageFilter, setPageFilter] = useState("Semua");
   const pages = {
     tasklist: { label: "Tasklist", subtitle: "Daftar pekerjaan operasional sesuai status dan kebutuhan tindak lanjut." },
-    "add-partner": { label: "Add Partner", subtitle: "Maker input partner, Checker verifikasi, Approver memberikan persetujuan final." },
+    "add-partner": { label: "Rekanan", subtitle: "Maker input partner, Checker verifikasi, Approver memberikan persetujuan final." },
     promotion: { label: "Promosi", subtitle: "Checker/Approver mengelola atau menyetujui program promosi." },
     "transaksi-polis": { label: "Transaksi Polis", subtitle: "Monitoring status penawaran, pembayaran, penerbitan polis, dan transaksi terkait." },
     "riwayat-klaim": { label: "Riwayat Klaim", subtitle: "Melihat riwayat klaim nasabah/polis sebagai referensi layanan." },
