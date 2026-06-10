@@ -3,6 +3,7 @@ import { BadgeCheck, Shield, UserCog, Wand2 } from "lucide-react";
 
 import { PageIntro, StaffBadge } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
+import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
 import eduProtect from "./EduProtectConfigPage.jsx";
@@ -29,7 +30,8 @@ function statusFromRow(row) {
 }
 
 function makeInitialForm(product, row = null) {
-  return {
+  const savedForm = row?.formData || {};
+  const baseForm = {
     partnerName: row?.partnerName || "",
     partnerCode: row?.partnerCode || "",
     pksNo: row?.pksNo || "",
@@ -49,6 +51,13 @@ function makeInitialForm(product, row = null) {
     clauses: ["Klausula Pembayaran Premi"],
     specialTerms: row ? "Ketentuan khusus mengikuti PKS dan wording yang disetujui underwriting." : "",
     underwritingNote: row ? "Siap digunakan sebagai acuan realisasi pada proses terkait." : "",
+  };
+
+  return {
+    ...baseForm,
+    ...savedForm,
+    product: savedForm.product || baseForm.product,
+    productCode: savedForm.productCode || baseForm.productCode,
   };
 }
 
@@ -116,8 +125,9 @@ function DetailItem({ label, value }) {
 
 export default function RekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
   const product = PRODUCT_PAGES[productSlug] || lifeGuard;
-  const [roleView, setRoleView] = useState("Maker");
-  const [configStatus, setConfigStatus] = useState(() => (renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row)));
+  const resolvedConfigStatus = renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row);
+  const [roleView, setRoleView] = useState(() => defaultRoleForWorkflowStatus(resolvedConfigStatus));
+  const [configStatus, setConfigStatus] = useState(resolvedConfigStatus);
   const [stepIndex, setStepIndex] = useState(0);
   const [simulationActive, setSimulationActive] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
@@ -125,11 +135,11 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, d
   const finalActionLabel = roleView === "Maker" ? "Kirim ke Checker" : roleView === "Checker" ? "Kirim ke Approver" : "Setujui Rekanan";
   const statusNote = useMemo(() => {
     if (detailOnly) return "Mode detail hanya untuk melihat konfigurasi.";
-    if (configStatus === "Checker" && roleView === "Maker") return "Maker sudah submit. Konfigurasi hanya dapat dilihat dan tidak bisa diedit lagi.";
-    if (configStatus === "Checker" && roleView === "Checker") return "Checker dapat mengedit sebelum dikirim ke Approver.";
-    if (configStatus === "Approval" && roleView !== "Approver") return "Konfigurasi menunggu approval dan tidak dapat diedit.";
+    if (configStatus === "Draft") return roleView === "Maker" ? "Draft masih dapat diedit oleh Maker." : "Menunggu Maker mengirim konfigurasi ke Checker.";
+    if (configStatus === "Checker") return roleView === "Checker" ? "Checker dapat mengedit sebelum dikirim ke Approver." : "Maker sudah submit. Konfigurasi hanya dapat dilihat dan tidak bisa diedit lagi.";
+    if (configStatus === "Approval") return roleView === "Approver" ? "Approver dapat meninjau final dan menyetujui Rekanan." : "Konfigurasi menunggu approval dan tidak dapat diedit.";
     if (configStatus === "Active") return "Konfigurasi sudah aktif.";
-    return "Draft masih dapat diedit oleh Maker.";
+    return "Status konfigurasi belum dikenali.";
   }, [configStatus, detailOnly, roleView]);
 
   const stepValidationMessages = [
@@ -139,6 +149,7 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, d
     [],
   ];
   const currentStepErrors = stepValidationMessages[stepIndex] || [];
+  const canSubmit = !detailOnly && !currentStepErrors.length && Boolean(nextWorkflowStatus(roleView, configStatus));
 
   function patchForm(key, value) {
     if (!canEdit) return;
@@ -159,13 +170,11 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, d
   function submitConfig() {
     if (stepIndex < FORM_STEPS.length - 1 || currentStepErrors.length) return;
     if (detailOnly) return;
-    let nextStatus = "";
-    if (roleView === "Maker" && configStatus === "Draft") nextStatus = "Checker";
-    if (roleView === "Checker" && configStatus === "Checker") nextStatus = "Approval";
-    if (roleView === "Approver" && configStatus === "Approval") nextStatus = "Active";
+    const nextStatus = nextWorkflowStatus(roleView, configStatus);
     if (!nextStatus) return;
     setConfigStatus(nextStatus);
-    onStatusChange?.(nextStatus);
+    setRoleView(defaultRoleForWorkflowStatus(nextStatus));
+    onStatusChange?.(nextStatus, form);
   }
 
   function renderStepContent() {
@@ -190,7 +199,7 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, d
         <div className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]"><div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#65759B]">Status</div><div className="mt-1 flex flex-wrap items-center gap-2"><StaffBadge>{configStatus}</StaffBadge>{simulationActive ? <StaffBadge>Mode Simulasi</StaffBadge> : null}<span className="text-[11px] font-semibold text-[#65759B]">{statusNote}</span></div></div>
       </div>
       <section className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_8px_20px_rgba(12,36,84,0.04)]"><div className="flex gap-1 overflow-x-auto">{FORM_STEPS.map((step, index) => { const isLocked = index > stepIndex && currentStepErrors.length > 0; return <button key={step} type="button" onClick={() => { if (!isLocked) goToStep(index); }} aria-disabled={isLocked} className={cls("relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-bold transition", stepIndex === index ? "bg-[#F3F8FF] text-[#005FD7]" : "text-[#65759B] hover:bg-[#F8FBFF] hover:text-[#0C2454]", isLocked && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-[#65759B]")}><span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-emerald-600" : stepIndex === index ? "bg-[#005FD7]" : "bg-[#C8D4E2]")} /><span className="min-w-0 truncate">{step}</span>{index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : null}{stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#005FD7]" /> : null}</button>; })}</div></section>
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div><StaffBadge>{canEdit ? "Editable" : "Read Only"}</StaffBadge></div>{currentStepErrors.length && canEdit ? <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div><ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">{currentStepErrors.map((message) => <li key={message}>{message}</li>)}</ul></div> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={() => setStepIndex((current) => current + 1)} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">Lanjut</button> : <button type="button" onClick={submitConfig} disabled={detailOnly || currentStepErrors.length > 0 || (roleView === "Maker" && configStatus !== "Draft") || (roleView === "Checker" && configStatus !== "Checker") || (roleView === "Approver" && configStatus !== "Approval")} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">{finalActionLabel}</button>}</div></div></section>
+      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div><StaffBadge>{canEdit ? "Editable" : "Read Only"}</StaffBadge></div>{currentStepErrors.length && canEdit ? <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div><ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">{currentStepErrors.map((message) => <li key={message}>{message}</li>)}</ul></div> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={() => setStepIndex((current) => current + 1)} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">Lanjut</button> : <button type="button" onClick={submitConfig} disabled={!canSubmit} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">{finalActionLabel}</button>}</div></div></section>
     </div>
   );
 }
