@@ -19,6 +19,11 @@ import {
 import { PRODUCTS } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
+import {
+  buildSubmittedRekananRow,
+  listStatusFromWorkflowStatus,
+  workflowStatusFromListStatus,
+} from "./rekananWorkflow.js";
 
 const REKANAN_ROWS = [
   {
@@ -96,6 +101,10 @@ function productSlug(title) {
   return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+function productTitleFromSlug(slug) {
+  return PRODUCT_PICKER_TITLES.find((title) => productSlug(title) === slug) || "";
+}
+
 function readConfigParams() {
   const params = new URLSearchParams(window.location.search);
   return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "", renewId: params.get("ap_renew_id") || "", view: params.get("ap_view") || "" };
@@ -120,21 +129,10 @@ function rekananStatusClass(status) {
   return "border-slate-200 bg-slate-50 text-slate-600";
 }
 
-function workflowStatusFromListStatus(status) {
-  if (status === "Aktif") return "Active";
-  if (status === "Review") return "Checker";
-  return "Draft";
-}
-
-function listStatusFromWorkflowStatus(status) {
-  if (status === "Active") return "Aktif";
-  if (status === "Checker" || status === "Approval") return "Review";
-  return "Draf";
-}
-
 export default function AddPartnerMenu() {
   const [modalOpen, setModalOpen] = useState(false);
   const [openActionId, setOpenActionId] = useState(null);
+  const [partnerRows, setPartnerRows] = useState(REKANAN_ROWS);
   const [workflowStatusOverrides, setWorkflowStatusOverrides] = useState({});
   const [renewalWorkflowStatusOverrides, setRenewalWorkflowStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
@@ -150,11 +148,11 @@ export default function AddPartnerMenu() {
 
   const rows = useMemo(
     () =>
-      REKANAN_ROWS.map((row) => {
-        const workflowStatus = workflowStatusOverrides[row.id] || workflowStatusFromListStatus(row.status);
+      partnerRows.map((row) => {
+        const workflowStatus = workflowStatusOverrides[row.id] || row.workflowStatus || workflowStatusFromListStatus(row.status);
         return { ...row, workflowStatus, renewalWorkflowStatus: renewalWorkflowStatusOverrides[row.id], status: listStatusFromWorkflowStatus(workflowStatus) };
       }),
-    [renewalWorkflowStatusOverrides, workflowStatusOverrides],
+    [partnerRows, renewalWorkflowStatusOverrides, workflowStatusOverrides],
   );
   const statusFilters = [
     { label: ALL_FILTER_LABEL, count: rows.length },
@@ -208,14 +206,37 @@ export default function AddPartnerMenu() {
     setOpenActionId(null);
   }
 
-  function updateWorkflowStatus(rowId, nextStatus) {
-    if (!rowId) return;
-    setWorkflowStatusOverrides((current) => ({ ...current, [rowId]: nextStatus }));
-  }
-
   function updateRenewalWorkflowStatus(rowId, nextStatus) {
     if (!rowId) return;
     setRenewalWorkflowStatusOverrides((current) => ({ ...current, [rowId]: nextStatus }));
+  }
+
+  function persistConfigStatusChange({ row, isRenewal, nextStatus, submittedForm }) {
+    if (isRenewal) {
+      updateRenewalWorkflowStatus(row?.id, nextStatus);
+      return;
+    }
+
+    const productTitle = row?.product || submittedForm?.product || productTitleFromSlug(configParams.slug);
+    const product = productByTitle(productTitle);
+    const nextRow = buildSubmittedRekananRow({
+      existingRow: row,
+      form: submittedForm,
+      nextStatus,
+      productCategory: product.category,
+      productTitle,
+    });
+
+    setPartnerRows((current) => (row?.id ? current.map((item) => (item.id === row.id ? nextRow : item)) : [nextRow, ...current]));
+    setWorkflowStatusOverrides((current) => ({ ...current, [nextRow.id]: nextStatus }));
+
+    if (!row?.id) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("ap_config_id", nextRow.id);
+      url.searchParams.delete("ap_renew_id");
+      window.history.replaceState({}, "", url);
+      setConfigParams((current) => ({ ...current, id: nextRow.id, renewId: "" }));
+    }
   }
 
   function closeConfigPage() {
@@ -231,7 +252,8 @@ export default function AddPartnerMenu() {
   if (configParams.slug) {
     const selectedRow = rows.find((row) => row.id === configParams.id || row.id === configParams.renewId) || null;
     const isRenewal = Boolean(configParams.renewId);
-    return <RekananConfigPage productSlug={configParams.slug} row={selectedRow} renewal={isRenewal} detailOnly={configParams.view === "detail"} onStatusChange={(nextStatus) => (isRenewal ? updateRenewalWorkflowStatus(selectedRow?.id, nextStatus) : updateWorkflowStatus(selectedRow?.id, nextStatus))} onBack={closeConfigPage} />;
+    const configWorkflowStatus = isRenewal ? selectedRow?.renewalWorkflowStatus || "" : selectedRow?.workflowStatus || "";
+    return <RekananConfigPage key={`${configParams.slug}:${configParams.id}:${configParams.renewId}:${configParams.view}:${configWorkflowStatus}`} productSlug={configParams.slug} row={selectedRow} renewal={isRenewal} detailOnly={configParams.view === "detail"} onStatusChange={(nextStatus, submittedForm) => persistConfigStatusChange({ row: selectedRow, isRenewal, nextStatus, submittedForm })} onBack={closeConfigPage} />;
   }
 
   return (
