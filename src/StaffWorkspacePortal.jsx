@@ -64,7 +64,7 @@ export default function StaffWorkspacePortal({
     if (effectiveActiveMenu === "buat-penawaran") return <OfferProductsView />;
     if (effectiveActiveMenu === "add-partner") return <AddPartnerView />;
     if (effectiveActiveMenu === "promotion") return <PromotionView />;
-    if (effectiveActiveMenu === "transaksi-polis") return <PolicyTransactionsView />;
+    if (effectiveActiveMenu === "transaksi-polis") return <PolicyTransactionsView staffRole={staffRole} />;
     if (effectiveActiveMenu === "riwayat-klaim") return <ClaimHistoryView staffRole={staffRole} branch={staffBranch} />;
     if (effectiveActiveMenu === "add-user" && canManageUsers) return <AddUserView />;
     if (effectiveActiveMenu === "master-data") return <MasterDataView />;

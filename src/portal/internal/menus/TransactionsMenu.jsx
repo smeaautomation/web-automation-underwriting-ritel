@@ -564,12 +564,13 @@ function DetailView({ row, onBack }) {
   );
 }
 
-export default function TransactionsMenu() {
+export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedPolicy, setSelectedPolicy] = useState(null);
+  const canSeeBranch = ["checker", "approver"].includes(String(staffRole).trim().toLowerCase());
 
   const productOptions = ["Semua Produk", ...Array.from(new Set(POLICY_ROWS.map((row) => row.product)))];
   const paymentOptions = ["Semua Status", ...Array.from(new Set(POLICY_ROWS.map((row) => row.paymentStatus)))];
@@ -589,10 +590,10 @@ export default function TransactionsMenu() {
       const productMatch = appliedFilters.product === "Semua Produk" || row.product === appliedFilters.product;
       const paymentMatch = appliedFilters.paymentStatus === "Semua Status" || row.paymentStatus === appliedFilters.paymentStatus;
       const statusMatch = appliedFilters.policyStatus === "Semua Status" || row.policyStatus === appliedFilters.policyStatus;
-      const branchMatch = appliedFilters.branch === "Semua Cabang" || row.branch === appliedFilters.branch;
+      const branchMatch = !canSeeBranch || appliedFilters.branch === "Semua Cabang" || row.branch === appliedFilters.branch;
       return policyMatch && invoiceMatch && participantMatch && issuedMatch && productMatch && paymentMatch && statusMatch && branchMatch;
     });
-  }, [appliedFilters]);
+  }, [appliedFilters, canSeeBranch]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
   const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
@@ -641,8 +642,8 @@ export default function TransactionsMenu() {
           <FieldShell label="Produk">
             <SelectFilter value={draftFilters.product} onChange={(value) => updateFilter("product", value)} options={productOptions} />
           </FieldShell>
-          <FieldShell label="Nama Peserta">
-            <TextFilter value={draftFilters.participant} onChange={(value) => updateFilter("participant", value)} placeholder="Cari nama peserta" icon={Search} />
+          <FieldShell label="Nama Tertanggung">
+            <TextFilter value={draftFilters.participant} onChange={(value) => updateFilter("participant", value)} placeholder="Cari nama tertanggung" icon={Search} />
           </FieldShell>
           <FieldShell label="Status Pembayaran">
             <SelectFilter value={draftFilters.paymentStatus} onChange={(value) => updateFilter("paymentStatus", value)} options={paymentOptions} />
@@ -650,9 +651,11 @@ export default function TransactionsMenu() {
           <FieldShell label="Status Polis">
             <SelectFilter value={draftFilters.policyStatus} onChange={(value) => updateFilter("policyStatus", value)} options={policyOptions} />
           </FieldShell>
-          <FieldShell label="Cabang">
-            <SelectFilter value={draftFilters.branch} onChange={(value) => updateFilter("branch", value)} options={branchOptions} />
-          </FieldShell>
+          {canSeeBranch ? (
+            <FieldShell label="Cabang">
+              <SelectFilter value={draftFilters.branch} onChange={(value) => updateFilter("branch", value)} options={branchOptions} />
+            </FieldShell>
+          ) : null}
         </div>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -674,9 +677,9 @@ export default function TransactionsMenu() {
               <tr>
                 <th className="px-5 py-3">No. Polis</th>
                 <th className="px-5 py-3">No. Invoice</th>
-                <th className="px-5 py-3">Nama Peserta</th>
+                <th className="px-5 py-3">Nama Tertanggung</th>
                 <th className="px-5 py-3">Produk</th>
-                <th className="px-5 py-3">Cabang</th>
+                {canSeeBranch ? <th className="px-5 py-3">Cabang</th> : null}
                 <th className="px-5 py-3">Total Premi</th>
                 <th className="px-5 py-3">Status Pembayaran</th>
                 <th className="px-5 py-3">Status Polis</th>
@@ -691,7 +694,7 @@ export default function TransactionsMenu() {
                   <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.invoice}</td>
                   <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.participant}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.product}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.branch}</td>
+                  {canSeeBranch ? <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.branch}</td> : null}
                   <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.premium}</td>
                   <td className="whitespace-nowrap px-5 py-3"><StatusPill type={paymentTone(row.paymentStatus)}>{row.paymentStatus}</StatusPill></td>
                   <td className="whitespace-nowrap px-5 py-3"><StatusPill type={policyTone(row.policyStatus)}>{row.policyStatus}</StatusPill></td>
