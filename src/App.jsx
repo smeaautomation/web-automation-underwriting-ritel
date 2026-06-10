@@ -48,6 +48,7 @@ export default function App() {
       name: ssoSession.name || baseProfile.name,
       email: ssoSession.email || baseProfile.email,
       staffRole: ssoSession.staffRole || baseProfile.staffRole,
+      branch: ssoSession.branch || baseProfile.branch,
     };
   }, [sessionRole, ssoSession]);
   const isAuthenticatedCustomerSession = sessionRole === "external" || sessionRole === "partner";

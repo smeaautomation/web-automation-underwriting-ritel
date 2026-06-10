@@ -33,6 +33,7 @@ export default function StaffWorkspacePortal({
 }) {
   const staffSessionName = sessionName;
   const staffRole = sessionProfile?.staffRole || "Maker";
+  const staffBranch = sessionProfile?.branch || "RO Jakarta";
   const canManageUsers = ["checker", "approver"].includes(String(staffRole).toLowerCase());
   const [activeMenu, setActiveMenu] = useState(() => readPortalMenu(defaultTab));
   const availableNavItems = useMemo(
@@ -64,12 +65,12 @@ export default function StaffWorkspacePortal({
     if (effectiveActiveMenu === "add-partner") return <AddPartnerView />;
     if (effectiveActiveMenu === "promotion") return <PromotionView />;
     if (effectiveActiveMenu === "transaksi-polis") return <PolicyTransactionsView />;
-    if (effectiveActiveMenu === "riwayat-klaim") return <ClaimHistoryView />;
+    if (effectiveActiveMenu === "riwayat-klaim") return <ClaimHistoryView staffRole={staffRole} branch={staffBranch} />;
     if (effectiveActiveMenu === "add-user" && canManageUsers) return <AddUserView />;
     if (effectiveActiveMenu === "master-data") return <MasterDataView />;
     if (effectiveActiveMenu === "settings") return <StaffSettingsView sessionName={staffSessionName} />;
     return <DashboardView />;
-  }, [canManageUsers, effectiveActiveMenu, staffRole, staffSessionName]);
+  }, [canManageUsers, effectiveActiveMenu, staffBranch, staffRole, staffSessionName]);
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]" style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif' }}>

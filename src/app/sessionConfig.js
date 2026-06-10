@@ -40,6 +40,7 @@ export function resolveSessionProfile(sessionRole) {
       phone: "081277700011",
       email: "taqwim@asuransijasindo.co.id",
       staffRole: "Maker",
+      branch: "RO Jakarta",
     };
   }
 
