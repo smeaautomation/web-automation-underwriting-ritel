@@ -49,7 +49,7 @@ const REKANAN_ROWS = [
     policyNo: "PKS-TRIP-2026-014",
     pksNo: "PKS-TRIP-2026-014",
     channel: "Internal Assisted",
-    status: "Review",
+    status: "Checker",
     period: "10-04-2026 - 09-04-2027",
     updatedAt: "20 Mei 2026",
     pic: "ROM Trip Guard",
@@ -125,7 +125,8 @@ function isVehicleCategory(category) {
 
 function rekananStatusClass(status) {
   if (status === "Aktif") return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  if (status === "Review") return "border-amber-100 bg-amber-50 text-amber-700";
+  if (status === "Checker") return "border-amber-100 bg-amber-50 text-amber-700";
+  if (status === "Approver") return "border-blue-100 bg-blue-50 text-blue-700";
   return "border-slate-200 bg-slate-50 text-slate-600";
 }
 
@@ -156,9 +157,10 @@ export default function AddPartnerMenu() {
   );
   const statusFilters = [
     { label: ALL_FILTER_LABEL, count: rows.length },
-    { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
     { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
-    { label: "Review", count: rows.filter((row) => row.status === "Review").length },
+    { label: "Checker", count: rows.filter((row) => row.status === "Checker").length },
+    { label: "Approver", count: rows.filter((row) => row.status === "Approver").length },
+    { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
   ];
   const categoryFilters = [
     { label: ALL_FILTER_LABEL, icon: categoryIcon(ALL_FILTER_LABEL) },

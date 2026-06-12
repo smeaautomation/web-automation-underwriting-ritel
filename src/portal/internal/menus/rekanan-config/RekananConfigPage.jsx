@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { BadgeCheck, Shield, UserCog, Wand2 } from "lucide-react";
 
+import PartnerConfigStudio from "../../../../PartnerConfigStudio.jsx";
 import { PageIntro, StaffBadge } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
+import { getPartnerStudioConfig, shouldUsePartnerStudio } from "../rekananPartnerStudio.js";
 import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
@@ -24,9 +26,36 @@ const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "E
 function statusFromRow(row) {
   if (!row) return "Draft";
   if (row.workflowStatus) return row.workflowStatus;
+  if (row.status === "Checker") return "Checker";
+  if (row.status === "Approver") return "Approval";
   if (row.status === "Review") return "Checker";
   if (row.status === "Aktif") return "Active";
   return "Draft";
+}
+
+function formFromPartnerStudioConfig(config, productSlug) {
+  const product = PRODUCT_PAGES[productSlug] || lifeGuard;
+  const blueprint = config?.data?.blueprint || {};
+  const master = config?.data?.master || {};
+
+  return {
+    partnerName: config?.partnerName || blueprint.insuredName || "",
+    partnerCode: blueprint.insuredCode || master.partnerCode || "",
+    pksNo: master.masterPolicyNo || "",
+    period: [blueprint.startDate, blueprint.endDate].filter(Boolean).join(" - "),
+    channel: "Partner Portal",
+    picEmail: blueprint.email || "",
+    product: product.title,
+    policyNo: master.masterPolicyNo || "",
+    productCode: master.productCode || product.code,
+    plan: master.planName || master.plan || "",
+    rate: master.rate || master.ratePercent || "",
+    benefitSummary: master.productName || config?.productName || product.title,
+    wording: master.wordingType || "",
+    clauses: master.clausePackage || [],
+    specialTerms: master.partnerTerms || master.deductible || "",
+    underwritingNote: config?.data?.review?.makerNote || config?.data?.review?.checkerNote || config?.data?.review?.approvalNote || "",
+  };
 }
 
 function makeInitialForm(product, row = null) {
@@ -123,7 +152,38 @@ function DetailItem({ label, value }) {
   );
 }
 
-export default function RekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
+function RekananPartnerStudioPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
+  const resolvedConfigStatus = renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row);
+  const studioConfig = getPartnerStudioConfig(productSlug);
+  const initialRole = defaultRoleForWorkflowStatus(resolvedConfigStatus);
+
+  return (
+    <div className="bg-[#F3F5F7] md:-mx-[22px] md:-my-5">
+      <PartnerConfigStudio
+        initialRole={initialRole === "Approver" ? "Approval" : initialRole}
+        initialSelectedId={studioConfig.configId}
+        initialSelectedFamily={studioConfig.family}
+        initialPortalView="studio"
+        initialStepIndex={0}
+        initialStatusOverride={resolvedConfigStatus}
+        readOnly={detailOnly}
+        persistState={false}
+        syncUrl={false}
+        onWorkflowStatusChange={(nextStatus, submittedConfig) => {
+          onStatusChange?.(nextStatus, formFromPartnerStudioConfig(submittedConfig, productSlug));
+        }}
+        onExit={onBack}
+        onOpenWorkspace={onBack}
+        onOpenQueue={onBack}
+        onOpenPartnerConfig={onBack}
+        sessionName="Taqwim"
+        sessionRoleLabel="Internal"
+      />
+    </div>
+  );
+}
+
+function LightweightRekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
   const product = PRODUCT_PAGES[productSlug] || lifeGuard;
   const resolvedConfigStatus = renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row);
   const [roleView, setRoleView] = useState(() => defaultRoleForWorkflowStatus(resolvedConfigStatus));
@@ -202,4 +262,12 @@ export default function RekananConfigPage({ productSlug, row, renewal = false, d
       <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div><StaffBadge>{canEdit ? "Editable" : "Read Only"}</StaffBadge></div>{currentStepErrors.length && canEdit ? <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div><ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">{currentStepErrors.map((message) => <li key={message}>{message}</li>)}</ul></div> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={() => setStepIndex((current) => current + 1)} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">Lanjut</button> : <button type="button" onClick={submitConfig} disabled={!canSubmit} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">{finalActionLabel}</button>}</div></div></section>
     </div>
   );
+}
+
+export default function RekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
+  if (shouldUsePartnerStudio(productSlug)) {
+    return <RekananPartnerStudioPage productSlug={productSlug} row={row} renewal={renewal} detailOnly={detailOnly} onStatusChange={onStatusChange} onBack={onBack} />;
+  }
+
+  return <LightweightRekananConfigPage productSlug={productSlug} row={row} renewal={renewal} detailOnly={detailOnly} onStatusChange={onStatusChange} onBack={onBack} />;
 }

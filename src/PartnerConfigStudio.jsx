@@ -80,6 +80,13 @@ const PRODUCT_FAMILIES = [
     icon: Building2,
   },
   {
+    id: "edu-group",
+    label: "Edu Protect",
+    short: "Edu",
+    note: "Peserta pendidikan, sertifikat, dan polis induk",
+    icon: NotebookPen,
+  },
+  {
     id: "travel-group",
     label: "Travel Kumpulan",
     short: "Travel",
@@ -153,10 +160,10 @@ const PORTAL_PRODUCT_CARDS = [
     defaultPartner: "Partner Trip Guard",
   },
   {
-    family: "property-group",
+    family: "edu-group",
     title: "Edu Protect",
     category: "Kecelakaan Diri",
-    description: "Atur blanket asset, lokasi, nilai pertanggungan, dan pola endorsement partner.",
+    description: "Atur peserta pendidikan, polis induk, manfaat, dan realisasi sertifikat.",
     image: "https://images.unsplash.com/photo-1460317442991-0ec209397118?auto=format&fit=crop&w=900&q=80",
     defaultBlueprint: "Edu Protect Basic",
     defaultProduct: "Edu Protect",
@@ -404,6 +411,7 @@ const AUTO_ALIASES = {
 const FAMILY_REQUIRED_TARGETS = {
   "group-pa": ["participant_name", "partner_member_id", "birth_date", "effective_date", "certificate_no", "class_room"],
   "health-group": ["participant_name", "birth_date", "effective_date", "certificate_no", "plan_code"],
+  "edu-group": ["participant_name", "partner_member_id", "birth_date", "effective_date", "certificate_no", "class_room"],
   "property-group": ["location_code", "effective_date", "certificate_no", "sum_insured", "premium_amount"],
   "travel-group": ["participant_name", "birth_date", "effective_date", "certificate_no", "plan_code"],
 };
@@ -1295,6 +1303,21 @@ function blankSampleByFamily(family) {
       2
     );
   }
+  if (family === "edu-group") {
+    return JSON.stringify(
+      {
+        partner_policy_ref: "EDU-BATCH-001",
+        student_name: "Nadia Putri",
+        student_id: "EDU1001",
+        dob: "2011-05-12",
+        start_date: "2026-06-01",
+        cert_no: "EDU-0001",
+        class_room: "7B",
+      },
+      null,
+      2
+    );
+  }
   return JSON.stringify(
     {
       partner_policy_ref: "TRIP-001",
@@ -1828,6 +1851,112 @@ const SEED_CONFIGS = [
     ],
   },
   {
+    id: "cfg-edu-protect",
+    family: "edu-group",
+    title: "Edulink - Edu Protect",
+    partnerName: "PT Edukasi Link Nusantara",
+    productName: "Edu Protect",
+    version: "v1.0",
+    status: "Draft",
+    owner: "RO Edu Protect",
+    updatedAt: "22 Mei 2026, 09.30",
+    data: {
+      blueprint: {
+        agreementNo: "PKS-EDU-2026-003",
+        insuredCode: "EDU001",
+        partnerCode: "EDU",
+        acquisitionCode: "110 - PS Perusahaan",
+        phoneNumber: "081234567893",
+        ownerEmail: "ops@edulink.co.id",
+        correspondenceEmail: "ops@edulink.co.id",
+        insuredName: "PT EDUKASI LINK NUSANTARA",
+        npwp: "02.345.678.9-012.000",
+        address: "Jl. Pendidikan Raya No. 12, Jakarta Selatan",
+        qqTambahan: "",
+        startDate: "2026-06-01",
+        endDate: "2027-05-31",
+        channels: ["partner-portal"],
+        integrationMode: "CSV Upload",
+        syncTarget: "STAR Core Registry",
+        starCheckMode: "AUTO_CHECK",
+        ifExists: "ENDORSEMENT",
+        ifMissing: "CREATE_NEW",
+        endpoint: "/partner/edulink/edu-protect/upload",
+        primaryKey: "partner_policy_ref",
+        notes: "Partner mengirim data siswa peserta program pendidikan untuk realisasi polis induk.",
+      },
+      master: {
+        productFamily: "Edu Protect",
+        productCode: "EDU",
+        productName: "Edu Protect",
+        masterPolicyNo: "PKS-EDU-2026-003",
+        plan: "Student Basic",
+        sumInsured: "25000000",
+        baseRate: "0.12",
+        adminFee: "5000",
+        clausePackage: ["Klausula Usia", "Klausula Pembayaran Premi", "Data Realisasi Dapat Diunggah Massal"],
+        benefitSummary: "Perlindungan kecelakaan diri untuk peserta pendidikan dengan realisasi berbasis data siswa.",
+        coverageType: "Edu Protect - Student PA",
+        deductible: "",
+        wordingType: "PSAKDI",
+        printDocumentType: "Sertifikat",
+        discountPercent: "0",
+        commissionPercent: "15",
+        stampDuty: "Sesuai STAR",
+      },
+      mapping: {
+        sourceKind: "CSV",
+        samplePayload: JSON.stringify(
+          {
+            partner_policy_ref: "EDU-BATCH-001",
+            student_name: "Nadia Putri",
+            student_id: "EDU1001",
+            dob: "2011-05-12",
+            start_date: "2026-06-01",
+            cert_no: "EDU-0001",
+            class_room: "7B",
+          },
+          null,
+          2
+        ),
+        rows: [
+          createMappingRow("partner_policy_ref", "partner_policy_ref", "EDU-BATCH-001", "trim|upper"),
+          createMappingRow("student_name", "participant_name", "Nadia Putri", "trim|title"),
+          createMappingRow("student_id", "partner_member_id", "EDU1001", "trim|upper"),
+          createMappingRow("dob", "birth_date", "2011-05-12", "trim"),
+          createMappingRow("start_date", "effective_date", "2026-06-01", "trim"),
+          createMappingRow("cert_no", "certificate_no", "EDU-0001", "trim|upper"),
+          createMappingRow("class_room", "class_room", "7B", "trim|upper"),
+        ],
+      },
+      realisasi: {
+        notes: "Partner wajib mengirim referensi batch, nama siswa, ID siswa, tanggal lahir, tanggal efektif, nomor sertifikat, dan kelas.",
+        fields: {
+          participant_name: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          partner_member_id: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          birth_date: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          effective_date: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          certificate_no: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          class_room: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+        },
+      },
+      review: {
+        makerNote: "Draft konfigurasi Edu Protect siap dicek checker.",
+        checkerNote: "",
+        approvalNote: "",
+        checklist: {
+          mappingReviewed: true,
+          documentBound: true,
+          partnerUat: false,
+          syncReady: false,
+        },
+      },
+    },
+    audit: [
+      { at: "22 Mei 2026, 09.30", actor: "RO", action: "Draft konfigurasi Edu Protect dibuat dari template peserta pendidikan." },
+    ],
+  },
+  {
     id: "cfg-gns-property",
     family: "property-group",
     title: "Garasi Niaga â€¢ Dealer Blanket",
@@ -1926,30 +2055,43 @@ applyTravelSafeStarterConfig(SEED_CONFIGS.find((item) => item.id === "cfg-momo-t
 
 function PartnerConfigStudio({
   initialRole = "Maker",
+  initialSelectedId = null,
+  initialSelectedFamily = "",
+  initialPortalView = null,
+  initialStepIndex = null,
+  initialStatusOverride = null,
+  readOnly = false,
+  persistState = true,
+  syncUrl = true,
   role: controlledRole = null,
   onRoleChange = null,
   onExit = null,
   onOpenWorkspace = null,
   onOpenQueue = null,
   onOpenPartnerConfig = null,
+  onWorkflowStatusChange = null,
   sessionName = "Taqwim (Internal)",
   sessionRoleLabel = "Internal",
 }) {
-  const cached = safeReadStorage();
-  const urlState = safeReadUrlState();
+  const cached = persistState ? safeReadStorage() : null;
+  const urlState = syncUrl ? safeReadUrlState() : {};
 
-  const [configs, setConfigs] = useState(cached?.configs || SEED_CONFIGS);
+  const [configs, setConfigs] = useState(() => {
+    const baseConfigs = cached?.configs || SEED_CONFIGS;
+    if (!initialStatusOverride || !initialSelectedId) return baseConfigs;
+    return baseConfigs.map((item) => (item.id === initialSelectedId ? { ...item, status: initialStatusOverride } : item));
+  });
   const [familyFilter, setFamilyFilter] = useState(urlState.familyFilter || cached?.familyFilter || "all");
   const [scopeFilter, setScopeFilter] = useState(urlState.scopeFilter || cached?.scopeFilter || "all");
   const [statusFilter, setStatusFilter] = useState(urlState.statusFilter || cached?.statusFilter || "Semua");
   const [search, setSearch] = useState(urlState.search || cached?.search || "");
-  const [selectedId, setSelectedId] = useState(urlState.selectedId || cached?.selectedId || null);
-  const [stepIndex, setStepIndex] = useState(urlState.stepIndex ?? cached?.stepIndex ?? 0);
+  const [selectedId, setSelectedId] = useState(initialSelectedId || urlState.selectedId || cached?.selectedId || null);
+  const [stepIndex, setStepIndex] = useState(initialStepIndex ?? urlState.stepIndex ?? cached?.stepIndex ?? 0);
   const [roleState, setRoleState] = useState(cached?.role || initialRole);
   const [portalView, setPortalView] = useState(
-    urlState.portalView || (cached?.portalView === "studio" && (urlState.selectedId || cached?.selectedId) ? "studio" : "catalog")
+    initialPortalView || urlState.portalView || (cached?.portalView === "studio" && (urlState.selectedId || cached?.selectedId) ? "studio" : "catalog")
   );
-  const [selectedFamily, setSelectedFamily] = useState(urlState.selectedFamily || cached?.selectedFamily || "");
+  const [selectedFamily, setSelectedFamily] = useState(initialSelectedFamily || urlState.selectedFamily || cached?.selectedFamily || "");
   const [catalogSearch, setCatalogSearch] = useState(urlState.catalogSearch || cached?.catalogSearch || "");
   const [toast, setToast] = useState("");
   const [headerAccountMenuOpen, setHeaderAccountMenuOpen] = useState(false);
@@ -2061,6 +2203,7 @@ function PartnerConfigStudio({
   }, [selectedId]);
 
   useEffect(() => {
+    if (!persistState) return;
     if (typeof window === "undefined") return;
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -2078,9 +2221,10 @@ function PartnerConfigStudio({
         catalogSearch,
       })
     );
-  }, [configs, familyFilter, scopeFilter, statusFilter, search, selectedId, stepIndex, role, portalView, selectedFamily, catalogSearch]);
+  }, [catalogSearch, configs, familyFilter, persistState, portalView, role, scopeFilter, search, selectedFamily, selectedId, statusFilter, stepIndex]);
 
   useEffect(() => {
+    if (!syncUrl) return;
     writeUrlState({
       familyFilter,
       scopeFilter,
@@ -2092,7 +2236,7 @@ function PartnerConfigStudio({
       selectedFamily,
       catalogSearch,
     });
-  }, [familyFilter, scopeFilter, statusFilter, search, selectedId, stepIndex, portalView, selectedFamily, catalogSearch]);
+  }, [catalogSearch, familyFilter, portalView, scopeFilter, search, selectedFamily, selectedId, statusFilter, stepIndex, syncUrl]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -2586,6 +2730,7 @@ function PartnerConfigStudio({
   }
 
   function moveNext() {
+    if (readOnly) return;
     if (!selectedConfig) return;
     if (stepIndex < STEP_LIST.length - 1) {
       setStepIndex((prev) => prev + 1);
@@ -2598,6 +2743,7 @@ function PartnerConfigStudio({
         draft.version = bumpVersion(draft.version, "minor");
         return draft;
       });
+      onWorkflowStatusChange?.("Checker", selectedConfig);
       appendAudit("Dikirim ke checker.", "ROM");
       setToast("Masuk antrian Checker");
       return;
@@ -2609,6 +2755,7 @@ function PartnerConfigStudio({
         draft.version = bumpVersion(draft.version, "patch");
         return draft;
       });
+      onWorkflowStatusChange?.("Approval", selectedConfig);
       appendAudit("Dikirim ke approval.", "UDW");
       setToast("Masuk antrian Approval");
       return;
@@ -2619,6 +2766,7 @@ function PartnerConfigStudio({
       draft.version = bumpVersion(draft.version, "major");
       return draft;
     });
+    onWorkflowStatusChange?.("Active", selectedConfig);
     appendAudit("Konfigurasi diaktifkan dan siap sync ke STAR/core.", "HO");
     setToast("Configuration Active");
   }
@@ -2634,12 +2782,14 @@ function PartnerConfigStudio({
   }
 
   function sendBackOneStage() {
+    if (readOnly) return;
     if (!selectedConfig) return;
     if (role === "Checker") {
       updateSelected((draft) => {
         draft.status = "Draft";
         return draft;
       });
+      onWorkflowStatusChange?.("Draft", selectedConfig);
       appendAudit("Dikembalikan ke maker untuk revisi.", "UDW");
       setToast("Dikembalikan ke Maker");
       return;
@@ -2649,6 +2799,7 @@ function PartnerConfigStudio({
         draft.status = "Checker";
         return draft;
       });
+      onWorkflowStatusChange?.("Checker", selectedConfig);
       appendAudit("Dikembalikan ke checker untuk revisi.", "HO");
       setToast("Dikembalikan ke Checker");
     }
@@ -2671,6 +2822,7 @@ function PartnerConfigStudio({
   }
 
   function resetLifeGuardWorkflow() {
+    if (readOnly) return;
     if (!selectedConfig || !["group-pa", "travel-group"].includes(selectedConfig.family)) return;
     updateSelected((draft) => {
       draft.status = "Draft";
@@ -2682,6 +2834,7 @@ function PartnerConfigStudio({
       };
       return draft;
     });
+    onWorkflowStatusChange?.("Draft", selectedConfig);
     updateRole("Maker");
     setStepIndex(0);
     setLifeGuardPendingAction("");
@@ -2690,11 +2843,13 @@ function PartnerConfigStudio({
   }
 
   function editLifeGuardFromSuccess() {
+    if (readOnly) return;
     if (!selectedConfig || !["group-pa", "travel-group"].includes(selectedConfig.family)) return;
     updateSelected((draft) => {
       draft.status = "Checker";
       return draft;
     });
+    onWorkflowStatusChange?.("Checker", selectedConfig);
     updateRole("Checker");
     setStepIndex(0);
     appendAudit("Pengeditan ulang konfigurasi aktif.", "UDW", "Beralih ke mode edit untuk peninjauan ulang konfigurasi aktif.");
@@ -2737,6 +2892,7 @@ function PartnerConfigStudio({
   }
 
   function openLifeGuardAction(action) {
+    if (readOnly) return;
     setLifeGuardPendingAction(action);
   }
 
@@ -4384,7 +4540,7 @@ function PartnerConfigStudio({
     const currencyCode = lifeGuardComputed.currencyCode;
     const totalDaysLabel = getLifeGuardTotalDays(blueprint.startDate, blueprint.endDate);
     const ageInvalid = Number(master.ageMin || 0) > Number(master.ageMax || 0);
-    const canEdit = (role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker");
+    const canEdit = !readOnly && ((role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker"));
     const noteField = getLifeGuardReviewField(role);
     const noteValue = review?.[noteField] || "";
     const selectedClauses = getLifeGuardSelectedClauseList(master);
@@ -5416,7 +5572,7 @@ function PartnerConfigStudio({
     const roleMeta = getLifeGuardRoleMeta(role);
     const travelComputed = getTravelSafeComputed(master);
     const totalDaysLabel = getLifeGuardTotalDays(blueprint.startDate, blueprint.endDate);
-    const canEdit = (role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker");
+    const canEdit = !readOnly && ((role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker"));
     const noteField = getLifeGuardReviewField(role);
     const noteValue = review?.[noteField] || "";
     const referenceCode = getLifeGuardReferenceCode(selectedConfig);
@@ -6771,7 +6927,11 @@ function PartnerConfigStudio({
                     <button
                       type="button"
                       onClick={moveNext}
-                      className="flex h-[48px] w-full items-center justify-center rounded-[8px] bg-[#F5A623] text-sm font-bold uppercase tracking-wide text-white shadow-sm hover:brightness-105"
+                      disabled={readOnly}
+                      className={cls(
+                        "flex h-[48px] w-full items-center justify-center rounded-[8px] text-sm font-bold uppercase tracking-wide text-white shadow-sm",
+                        readOnly ? "cursor-not-allowed bg-[#93A8C0]" : "bg-[#F5A623] hover:brightness-105"
+                      )}
                     >
                       {primaryLabel}
                     </button>
@@ -6788,7 +6948,11 @@ function PartnerConfigStudio({
                       <button
                         type="button"
                         onClick={sendBackOneStage}
-                        className="flex h-11 w-full items-center justify-center rounded-[8px] border border-[#D5DDE6] bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        disabled={readOnly}
+                        className={cls(
+                          "flex h-11 w-full items-center justify-center rounded-[8px] border border-[#D5DDE6] bg-white text-sm font-medium text-slate-700",
+                          readOnly ? "cursor-not-allowed opacity-50" : "hover:bg-slate-50"
+                        )}
                       >
                         Kembalikan
                       </button>

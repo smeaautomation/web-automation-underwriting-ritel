@@ -19,7 +19,7 @@ const submittedForm = {
   product: "Life Guard",
 };
 
-test("Maker submission creates a new Rekanan row in Checker review queue", () => {
+test("Maker submission creates a new Rekanan row in Checker queue", () => {
   const row = buildSubmittedRekananRow({
     form: submittedForm,
     productTitle: "Life Guard",
@@ -31,7 +31,7 @@ test("Maker submission creates a new Rekanan row in Checker review queue", () =>
   assert.equal(row.partnerCode, "SRN");
   assert.equal(row.product, "Life Guard");
   assert.equal(row.policyNo, "POL-SRN-705-2026");
-  assert.equal(row.status, "Review");
+  assert.equal(row.status, "Checker");
   assert.equal(row.workflowStatus, "Checker");
 });
 
@@ -49,9 +49,9 @@ test("workflow transitions preserve Maker, Checker, Approver handoff order", () 
   assert.equal(nextWorkflowStatus("Maker", "Checker"), "");
 });
 
-test("list status still follows the existing Draf/Review/Aktif grouping", () => {
+test("list status uses explicit Indonesian workflow labels", () => {
   assert.equal(listStatusFromWorkflowStatus("Draft"), "Draf");
-  assert.equal(listStatusFromWorkflowStatus("Checker"), "Review");
-  assert.equal(listStatusFromWorkflowStatus("Approval"), "Review");
+  assert.equal(listStatusFromWorkflowStatus("Checker"), "Checker");
+  assert.equal(listStatusFromWorkflowStatus("Approval"), "Approver");
   assert.equal(listStatusFromWorkflowStatus("Active"), "Aktif");
 });

@@ -1,12 +1,15 @@
 export function workflowStatusFromListStatus(status) {
   if (status === "Aktif") return "Active";
+  if (status === "Checker") return "Checker";
+  if (status === "Approver") return "Approval";
   if (status === "Review") return "Checker";
   return "Draft";
 }
 
 export function listStatusFromWorkflowStatus(status) {
   if (status === "Active") return "Aktif";
-  if (status === "Checker" || status === "Approval") return "Review";
+  if (status === "Checker") return "Checker";
+  if (status === "Approval") return "Approver";
   return "Draf";
 }
 
