@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertTriangle, BadgeCheck, ChevronDown, Shield, UserCog, Wand2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ChevronDown, FileText, Shield, Upload, UserCog, Wand2, X } from "lucide-react";
 
 import { PageIntro } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
@@ -178,6 +178,46 @@ function FormTextarea({ label, value, onChange, placeholder = "", readOnly = fal
       <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
       <textarea value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} rows={4} className="mt-2 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 py-2 text-[12px] font-semibold leading-5 text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] placeholder:text-[#6F7FA3] read-only:bg-[#F8FBFF] read-only:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100" />
     </label>
+  );
+}
+
+function FormFileUpload({ label, value, onChange, disabled = false }) {
+  const fileName = value?.trim();
+
+  return (
+    <div className="block">
+      <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
+      <div className={cls("mt-2 rounded-lg border border-[#D7E0ED] bg-white p-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]", disabled && "bg-[#F8FBFF]")}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md bg-[#F8FBFF] px-3 text-[12px] font-semibold text-[#0C2454]">
+            <FileText className="h-4 w-4 shrink-0 text-[#005FD7]" aria-hidden="true" />
+            <span className={cls("min-w-0 truncate", !fileName && "text-[#6F7FA3]")}>{fileName || "Belum ada dokumen dipilih"}</span>
+          </div>
+          <div className="flex gap-2">
+            <label className={cls("inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-[12px] font-bold transition", disabled ? "cursor-not-allowed bg-[#E6EDF7] text-[#A7B3C8]" : "bg-[#005FD7] text-white hover:bg-[#0052BA]")}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              {fileName ? "Ganti Dokumen" : "Unggah Dokumen"}
+              <input
+                type="file"
+                className="sr-only"
+                disabled={disabled}
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) onChange(file.name);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {fileName && !disabled ? (
+              <button type="button" onClick={() => onChange("")} className="grid h-10 w-10 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#65759B] hover:bg-[#F3F8FF]" aria-label="Hapus dokumen">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -418,7 +458,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               <FormInput label="Tanggal Mulai Pertanggungan" type="date" value={form.startDate} onChange={(value) => patchForm("startDate", value)} readOnly={!canEdit} />
               <FormInput label="Tanggal Akhir Pertanggungan" type="date" value={form.endDate} onChange={(value) => patchForm("endDate", value)} readOnly={!canEdit} />
               <div className="md:col-span-2">
-                <FormInput label="Unggah Dokumen PKS & Lampiran" value={form.pksDocumentName} onChange={(value) => patchForm("pksDocumentName", value)} readOnly={!canEdit} placeholder="Nama file dokumen PKS / lampiran" />
+                <FormFileUpload label="Unggah Dokumen PKS & Lampiran" value={form.pksDocumentName} onChange={(value) => patchForm("pksDocumentName", value)} disabled={!canEdit} />
               </div>
             </div>
           </SectionPanel>
