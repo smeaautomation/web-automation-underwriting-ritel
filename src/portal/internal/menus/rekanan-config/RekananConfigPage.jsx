@@ -3,8 +3,8 @@ import { AlertTriangle, BadgeCheck, ChevronDown, Shield, UserCog, Wand2 } from "
 
 import { PageIntro } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
-import { defaultRoleForWorkflowStatus, listStatusFromWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
-import { buildProcessReview, buildStepValidationMessages, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
+import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
+import { buildStepValidationMessages, buildWorkflowActivityLogs, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
 import eduProtect from "./EduProtectConfigPage.jsx";
@@ -172,146 +172,35 @@ function FormTextarea({ label, value, onChange, placeholder = "", readOnly = fal
   );
 }
 
-function SummaryTile({ label, value, tone = "default" }) {
-  const toneClass = tone === "warning"
-    ? "border-amber-200 bg-amber-50 text-amber-900"
-    : tone === "success"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-      : "border-[#DCE5F2] bg-white text-[#0C2454]";
+function SectionPanel({ title, children, className = "" }) {
   return (
-    <div className={cls("rounded-lg border px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]", toneClass)}>
-      <div className="text-[10px] font-black uppercase tracking-[0.14em] opacity-70">{label}</div>
-      <div className="mt-1 text-[13px] font-bold">{value || "-"}</div>
-    </div>
-  );
-}
-
-function CompletionRow({ label, complete, missingCount }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-2">
-      <div className="flex min-w-0 items-center gap-2">
-        {complete ? <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
-        <span className="truncate text-[12px] font-bold text-[#0C2454]">{label}</span>
-      </div>
-      <span className={cls("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black", complete ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
-        {complete ? "Lengkap" : `${missingCount} kurang`}
-      </span>
-    </div>
-  );
-}
-
-function ReviewKeyValue({ label, value }) {
-  return (
-    <div>
-      <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7B8DAA]">{label}</div>
-      <div className="mt-1 text-[12px] font-bold text-[#0C2454]">{value || "-"}</div>
-    </div>
-  );
-}
-
-function ProcessReviewCard({ review }) {
-  const summaryRows = [
-    ["Penerima Manfaat", review.summary.beneficiary],
-    ["Nomor Polis Induk / PKS", review.summary.masterPolicyNo],
-    ["Jenis Produk", review.summary.productType],
-    ["Kelas Risiko", review.summary.riskClass],
-    ["Biaya Polis", review.summary.policyFee],
-    ["Biaya Meterai", review.summary.stampDuty],
-    ["Brokerage / Komisi", review.summary.commission],
-    ["Estimasi Premi", review.summary.premiumEstimate],
-  ];
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-[#DCE5F2] bg-white shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
-      <div className="border-b border-[#E6EDF7] px-4 py-4">
-        <div className="flex items-start gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EAF4FF] text-[#005FD7]">
-            <Shield className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="text-[18px] font-bold tracking-tight text-[#061B49]">Tinjauan Proses</div>
-            <p className="mt-1 text-[13px] leading-5 text-[#65759B]">Progress readiness, checklist review, dan catatan aktif untuk alur maker, checker, dan approval.</p>
-          </div>
+    <div className={cls("rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] p-4", className)}>
+      {title ? (
+        <div className="mb-3 border-b border-[#E6EDF7] pb-3">
+          <div className="text-[14px] font-bold text-[#061B49]">{title}</div>
         </div>
-      </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
 
-      <div className="grid gap-5 px-4 py-4">
-        <div className="rounded-xl bg-[#F8FBFF] px-4 py-4">
-          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.18em] text-[#7B8DAA]">
-            <span>Readiness</span>
-            <span className="text-[#0C2454]">{review.readiness}%</span>
-          </div>
-          <div className="mt-3 h-2.5 rounded-full bg-[#DCE5F2]">
-            <div className="h-2.5 rounded-full bg-[#005FD7]" style={{ width: `${Math.max(8, review.readiness)}%` }} />
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <ReviewKeyValue label="Status" value={review.statusLabel} />
-            <ReviewKeyValue label="Peran Aktif" value={review.roleLabel} />
-            <div className="md:col-span-2">
-              <ReviewKeyValue label="Referensi" value={review.referenceCode} />
-            </div>
-            <div className="md:col-span-2">
-              <ReviewKeyValue label="Periode" value={review.periodLabel} />
+function WorkflowActivityLog({ logs }) {
+  return (
+    <SectionPanel title="Log Aktivitas Alur Kerja">
+      <div className="grid gap-2">
+        {logs.map((item) => (
+          <div key={`${item.timestamp}-${item.title}`} className="flex gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
+              <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div>
+              <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div>
             </div>
           </div>
-        </div>
-
-        <div>
-          <div className="mb-3 text-[11px] font-black uppercase tracking-[0.18em] text-[#7B8DAA]">Checklist Review</div>
-          <div className="grid gap-2">
-            {review.checklistItems.map((item) => (
-              <div key={item.key} className={cls("flex items-start gap-3 rounded-xl border px-4 py-3", item.checked ? "border-[#BFD8EE] bg-[#F4F9FE]" : "border-[#DCE5F2] bg-white")}>
-                <div className={cls("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", item.checked ? "border-[#005FD7] bg-[#005FD7] text-white" : "border-[#C8D4E2] bg-white text-transparent")}>
-                  {item.checked ? <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
-                  <div className="mt-1 text-[12px] leading-5 text-[#65759B]">{item.detail}</div>
-                  <div className={cls("mt-1.5 text-[10px] font-black uppercase tracking-[0.14em]", item.checked ? "text-emerald-600" : "text-amber-600")}>{item.checked ? "Sudah dicek" : "Masih pending"}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] px-4 py-4">
-          <div className="text-[11px] font-black uppercase tracking-[0.18em] text-[#005FD7]">{review.activeNoteLabel}</div>
-          <p className="mt-3 text-[13px] leading-6 text-[#65759B]">{review.activeNoteValue}</p>
-        </div>
-
-        <div>
-          <div className="mb-3 text-[15px] font-bold text-[#061B49]">Ringkasan</div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {summaryRows.map(([label, value]) => (
-              <SummaryTile key={label} label={label} value={value} />
-            ))}
-          </div>
-        </div>
-
-        {review.missingItems.length ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <div className="text-[12px] font-bold text-amber-900">Yang masih perlu dilengkapi</div>
-            <div className="mt-1 text-[12px] leading-5 text-amber-800">{review.missingItems.join(" ")}</div>
-          </div>
-        ) : null}
-
-        <div>
-          <div className="mb-3 text-[15px] font-bold text-[#061B49]">Log Aktivitas Alur Kerja</div>
-          <div className="grid gap-2">
-            {review.activityLogs.map((item) => (
-              <div key={`${item.timestamp}-${item.title}`} className="flex gap-3 rounded-xl border border-[#DCE5F2] bg-white px-4 py-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
-                  <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div>
-                  <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
-    </div>
+    </SectionPanel>
   );
 }
 
@@ -360,19 +249,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const stepValidationMessages = buildStepValidationMessages(form);
   const stepCompletion = getStepCompletion(stepValidationMessages);
   const { canEdit, actionLabel: finalActionLabel } = getRekananEditMode({ roleView, configStatus, detailOnly });
-  const workflowStatusLabel = listStatusFromWorkflowStatus(configStatus);
-  const coveragePeriod = [form.startDate, form.endDate].filter(Boolean).join(" - ") || "-";
   const currentStepErrors = stepValidationMessages[stepIndex] || [];
   const allStepErrors = stepValidationMessages.flat();
   const noticeItems = stepIndex === FORM_STEPS.length - 1 ? allStepErrors : currentStepErrors;
   const canSubmit = canAdvanceRekananWorkflow({ actionLabel: finalActionLabel, stepValidationMessages });
-  const processReview = buildProcessReview({
+  const workflowActivityLogs = buildWorkflowActivityLogs({
     form,
     productTitle: product.title,
     productCode: product.code,
-    roleView,
-    statusLabel: workflowStatusLabel,
-    canSubmit,
   });
 
   function patchForm(key, value) {
@@ -457,38 +341,49 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   function renderStepContent() {
     if (stepIndex === 0) {
       return (
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-3 md:col-span-2">
-            <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={(value) => patchForm("insuredCode", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Contoh: 009281" />
-          </div>
-          <FormInput label="Nama Tertanggung" value={form.insuredName} onChange={(value) => patchForm("insuredName", value.toUpperCase())} readOnly={!canEdit} placeholder="PT MOMOTRIP AXIA INDONESIA" />
-          <FormInput label="NPWP" value={form.npwp} onChange={(value) => patchForm("npwp", value)} readOnly={!canEdit} placeholder="01.234.567.8-901.000" />
-          <div className="md:col-span-2">
-            <FormTextarea label="Alamat Korespondensi" value={form.correspondenceAddress} onChange={(value) => patchForm("correspondenceAddress", value)} readOnly={!canEdit} placeholder="Alamat korespondensi tertanggung" />
-          </div>
-          <FormInput label="Email Korespondensi" value={form.correspondenceEmail} onChange={(value) => patchForm("correspondenceEmail", value)} readOnly={!canEdit} placeholder="admin@rekanan.co.id" />
-          <FormSelect label="Kode Akuisisi" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} />
-          <FormInput label="Nomor Polis Induk / Nomor PKS" value={form.masterPolicyNo} onChange={(value) => patchForm("masterPolicyNo", value.toUpperCase())} readOnly={!canEdit} placeholder="P-MOMO-2026-001" />
-          <FormTextarea label="Daftar QQ Tambahan" value={form.qqTambahan} onChange={(value) => patchForm("qqTambahan", value)} readOnly={!canEdit} placeholder="Masukkan QQ jika ada..." />
-          <FormInput label="Tanggal Mulai Pertanggungan" type="date" value={form.startDate} onChange={(value) => patchForm("startDate", value)} readOnly={!canEdit} />
-          <FormInput label="Tanggal Akhir Pertanggungan" type="date" value={form.endDate} onChange={(value) => patchForm("endDate", value)} readOnly={!canEdit} />
-          <div className="md:col-span-2">
-            <FormInput label="Unggah Dokumen PKS & Lampiran" value={form.pksDocumentName} onChange={(value) => patchForm("pksDocumentName", value)} readOnly={!canEdit} placeholder="Nama file dokumen PKS / lampiran" />
-          </div>
+        <div className="grid gap-4">
+          <SectionPanel title="Data Tertanggung">
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={(value) => patchForm("insuredCode", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Contoh: 009281" />
+              </div>
+              <FormInput label="Nama Tertanggung" value={form.insuredName} onChange={(value) => patchForm("insuredName", value.toUpperCase())} readOnly={!canEdit} placeholder="PT MOMOTRIP AXIA INDONESIA" />
+              <FormInput label="NPWP" value={form.npwp} onChange={(value) => patchForm("npwp", value)} readOnly={!canEdit} placeholder="01.234.567.8-901.000" />
+              <div className="md:col-span-2">
+                <FormTextarea label="Alamat Korespondensi" value={form.correspondenceAddress} onChange={(value) => patchForm("correspondenceAddress", value)} readOnly={!canEdit} placeholder="Alamat korespondensi tertanggung" />
+              </div>
+              <FormInput label="Email Korespondensi" value={form.correspondenceEmail} onChange={(value) => patchForm("correspondenceEmail", value)} readOnly={!canEdit} placeholder="admin@rekanan.co.id" />
+            </div>
+          </SectionPanel>
+          <SectionPanel title="Polis Induk">
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormSelect label="Kode Akuisisi" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} />
+              <FormInput label="Nomor Polis Induk / Nomor PKS" value={form.masterPolicyNo} onChange={(value) => patchForm("masterPolicyNo", value.toUpperCase())} readOnly={!canEdit} placeholder="P-MOMO-2026-001" />
+              <div className="md:col-span-2">
+                <FormTextarea label="Daftar QQ Tambahan" value={form.qqTambahan} onChange={(value) => patchForm("qqTambahan", value)} readOnly={!canEdit} placeholder="Masukkan QQ jika ada..." />
+              </div>
+              <FormInput label="Tanggal Mulai Pertanggungan" type="date" value={form.startDate} onChange={(value) => patchForm("startDate", value)} readOnly={!canEdit} />
+              <FormInput label="Tanggal Akhir Pertanggungan" type="date" value={form.endDate} onChange={(value) => patchForm("endDate", value)} readOnly={!canEdit} />
+              <div className="md:col-span-2">
+                <FormInput label="Unggah Dokumen PKS & Lampiran" value={form.pksDocumentName} onChange={(value) => patchForm("pksDocumentName", value)} readOnly={!canEdit} placeholder="Nama file dokumen PKS / lampiran" />
+              </div>
+            </div>
+          </SectionPanel>
         </div>
       );
     }
     if (stepIndex === 1) {
       return (
-        <div className="grid gap-3 md:grid-cols-2">
-          <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} />
-          <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} readOnly={!canEdit} />
-          <FormInput label="Batasan Usia Peserta - Minimal" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="5" />
-          <FormInput label="Batasan Usia Peserta - Maksimal" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
-          <div className="md:col-span-2 rounded-2xl border border-[#DCE5F2] bg-[#F8FBFF] p-4">
-            <div className="mb-3 border-b border-[#E6EDF7] pb-3">
-              <div className="text-[14px] font-bold text-[#061B49]">Nilai Pertanggungan</div>
+        <div className="grid gap-4">
+          <SectionPanel title="Detail Pertanggungan">
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} />
+              <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} readOnly={!canEdit} />
+              <FormInput label="Batasan Usia Peserta - Minimal" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="5" />
+              <FormInput label="Batasan Usia Peserta - Maksimal" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
             </div>
+          </SectionPanel>
+          <SectionPanel title="Nilai Pertanggungan">
             <div className="grid gap-3 md:grid-cols-2">
               <FormSelect label="Kriteria Validasi Santunan" value={form.npCriteria} onChange={(value) => patchForm("npCriteria", value)} disabled={!canEdit} options={["setara", "antara", "lebih_besar", "kurang_dari"]} />
               <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
@@ -497,21 +392,26 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               <FormInput label="Nilai Pertanggungan Cacat Tetap (B) (% dari Meninggal Dunia)" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
               <FormInput label="Nilai Pertanggungan Pengobatan (C) (% dari Meninggal Dunia)" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
             </div>
-          </div>
-          <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} />
-          <FormSelect label="Risk Exposure" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} />
-          <FormInput label={"Rate Premi (\u2030)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} />
-          <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} />
+          </SectionPanel>
+          <SectionPanel title="Parameter Risiko">
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} />
+              <FormSelect label="Risk Exposure" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} />
+              <FormInput label={"Rate Premi (\u2030)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} />
+              <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} />
+            </div>
+          </SectionPanel>
         </div>
       );
     }
     if (stepIndex === 2) {
       return (
         <div className="grid gap-4">
-          <FormSelect label="Wording" value={form.wordingType} onChange={(value) => patchForm("wordingType", value)} disabled={!canEdit} options={WORDING_OPTIONS} />
-          <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Klausul</div>
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <SectionPanel title="Wording">
+            <FormSelect label="Wording" value={form.wordingType} onChange={(value) => patchForm("wordingType", value)} disabled={!canEdit} options={WORDING_OPTIONS} />
+          </SectionPanel>
+          <SectionPanel title="Klausula">
+            <div className="grid gap-2 md:grid-cols-2">
               {CLAUSE_OPTIONS.map((clause) => (
                 <label key={clause} className={cls("flex items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2", canEdit ? "cursor-pointer hover:bg-[#F8FAFC]" : "bg-[#F8FAFC] text-[#5F7A99]")}>
                   <input type="checkbox" disabled={!canEdit} checked={form.clauses.includes(clause)} onChange={() => toggleClause(clause)} className="mt-1 h-4 w-4 accent-[#004B78]" />
@@ -519,12 +419,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 </label>
               ))}
             </div>
-          </div>
-          <div className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-[#F8FBFF] p-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <FormInput label="Judul Klausula Tambahan" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} />
-            <FormInput label="Deskripsi Klausula Tambahan" value={form.additionalClauseDescription} onChange={(value) => patchForm("additionalClauseDescription", value)} readOnly={!canEdit} />
-            <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-10 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Tambah</button>
-          </div>
+          </SectionPanel>
+          <SectionPanel title="Klausula Tambahan">
+            <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+              <FormInput label="Judul Klausula Tambahan" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} />
+              <FormInput label="Deskripsi Klausula Tambahan" value={form.additionalClauseDescription} onChange={(value) => patchForm("additionalClauseDescription", value)} readOnly={!canEdit} />
+              <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-10 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Tambah</button>
+            </div>
+          </SectionPanel>
           {form.customClauses.length ? (
             <div className="grid gap-2">
               {form.customClauses.map((item) => (
@@ -535,38 +437,26 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               ))}
             </div>
           ) : null}
-          <FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} />
-          <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} readOnly={!canEdit} />
+          <SectionPanel title="Ketentuan Khusus">
+            <div className="grid gap-3">
+              <FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} />
+              <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} readOnly={!canEdit} />
+            </div>
+          </SectionPanel>
         </div>
       );
     }
     return (
       <div className="grid gap-4">
-        <ProcessReviewCard review={processReview} />
-        <div className="grid gap-2 md:grid-cols-4">
-          {FORM_STEPS.map((step, index) => (
-            <CompletionRow key={step} label={step} complete={stepCompletion[index]?.complete} missingCount={stepCompletion[index]?.missingCount || 0} />
-          ))}
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <SummaryTile label="Tertanggung" value={form.insuredName} />
-          <SummaryTile label="Polis Induk / PKS" value={form.masterPolicyNo} />
-          <SummaryTile label="Periode" value={coveragePeriod} />
-          <SummaryTile label="Produk" value={form.product || product.title} />
-          <SummaryTile label="Status" value={workflowStatusLabel} tone={workflowStatusLabel === "Aktif" ? "success" : "warning"} />
-          <SummaryTile label="Aksi Role" value={finalActionLabel || "Tidak ada aksi lanjutan"} />
-          <SummaryTile label="Kode Tertanggung" value={form.insuredCode} />
-          <SummaryTile label="Email Korespondensi" value={form.correspondenceEmail} />
-        </div>
-        <div className="rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] p-4">
-          <div className="mb-3 text-[13px] font-bold text-[#061B49]">Biaya dan Komisi</div>
+        <SectionPanel title="Biaya dan Komisi">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="25000" />
             <FormInput label="Biaya Materai (Sesuai Star)" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly />
             <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
             <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
           </div>
-        </div>
+        </SectionPanel>
+        <WorkflowActivityLog logs={workflowActivityLogs} />
       </div>
     );
   }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  buildProcessReview,
+  buildWorkflowActivityLogs,
   buildStepValidationMessages,
   canAdvanceRekananWorkflow,
   getRekananEditMode,
@@ -103,37 +103,20 @@ test("Rekanan edit mode follows Maker Checker Approver workflow", () => {
   });
 });
 
-test("Rekanan process review keeps the legacy review summary for Maker draft", () => {
-  const review = buildProcessReview({
+test("Rekanan summary keeps workflow activity logs below cost fields", () => {
+  const logs = buildWorkflowActivityLogs({
     form: completeProcessForm,
     productTitle: "Life Guard",
     productCode: "705",
-    roleView: "Maker",
-    statusLabel: "Draf",
-    canSubmit: true,
   });
 
-  assert.equal(review.readiness, 92);
-  assert.equal(review.statusLabel, "DRAFT");
-  assert.equal(review.roleLabel, "ROM (Maker)");
-  assert.equal(review.referenceCode, "C-705-MOMO-2026-001");
-  assert.equal(review.periodLabel, "2026-01-01 s/d 2027-01-01");
-  assert.deepEqual(
-    review.checklistItems.map((item) => [item.title, item.checked]),
-    [
-      ["Mapping Reviewed", true],
-      ["Document Bound", true],
-      ["Partner UAT", false],
-      ["Sync Ready", false],
-    ],
-  );
-  assert.equal(review.summary.beneficiary, "PT MOMOTRIP AXIA INDONESIA");
-  assert.equal(review.summary.productType, "70501 - KECELAKAAN DIRI");
-  assert.equal(review.summary.policyFee, "RP. 5.000");
-  assert.equal(review.summary.stampDuty, "Sesuai STAR");
-  assert.equal(review.summary.commission, "15%");
-  assert.equal(review.summary.premiumEstimate, "RP. 150.000 - 375.000");
-  assert.deepEqual(review.missingItems, ["Konfigurasi belum ditandai siap diproses."]);
-  assert.equal(review.activityLogs.length, 2);
-  assert.equal(review.activeNoteLabel, "Analisa Maker (ROM)");
+  assert.equal(logs.length, 2);
+  assert.deepEqual(logs[0], {
+    actor: "RM",
+    title: "Draft konfigurasi dibuat.",
+    timestamp: "11 Apr 2026, 09.20",
+    note: "Aktivitas workflow tercatat pada simulator.",
+  });
+  assert.equal(logs[1].title, "Isian Life Guard diselaraskan dengan referensi partner 705 general.");
+  assert.equal(logs[1].timestamp, "11 Apr 2026, 09.36");
 });

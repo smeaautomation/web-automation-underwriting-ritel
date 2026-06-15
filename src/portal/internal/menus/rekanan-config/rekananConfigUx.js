@@ -48,98 +48,23 @@ export function canAdvanceRekananWorkflow({ actionLabel, stepValidationMessages 
   return Boolean(actionLabel) && stepValidationMessages.every((messages) => messages.length === 0);
 }
 
-function formatRupiah(value) {
-  const digits = String(value || "").replace(/\D/g, "");
-  if (!digits) return "-";
-  return `RP. ${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
-}
-
-function formatStatusLabel(value) {
-  if (value === "Draf") return "DRAFT";
-  return String(value || "-").toUpperCase();
-}
-
-function formatRoleLabel(value) {
-  if (value === "Checker") return "Admin UDW (Checker)";
-  if (value === "Approver") return "HO (Approver)";
-  return "ROM (Maker)";
-}
-
-function buildReferenceCode({ productCode, masterPolicyNo, startDate }) {
-  const code = String(productCode || "").trim() || "705";
-  const parts = String(masterPolicyNo || "").split("-").filter(Boolean);
-  const partnerToken = parts.find((part) => part !== "P" && part !== code && !/^\d{4}$/.test(part) && !/^\d{3}$/.test(part)) || "RKN";
-  const year = String(startDate || "").slice(0, 4) || parts.find((part) => /^\d{4}$/.test(part)) || "2026";
-  const sequence = [...parts].reverse().find((part) => /^\d{3}$/.test(part)) || "001";
-  return `C-${code}-${partnerToken}-${year}-${sequence}`;
-}
-
-export function buildProcessReview({ form, productTitle, productCode, roleView, statusLabel, canSubmit }) {
-  const checklistItems = [
-    {
-      key: "mappingReviewed",
-      title: "Mapping Reviewed",
-      detail: "Field mapping, transform, dan mandatory target sudah dicek.",
-      checked: Boolean(form.coverageType && form.productCode && form.npCriteria && form.currencyCode),
-    },
-    {
-      key: "documentBound",
-      title: "Document Bound",
-      detail: "PKS, wording, dan package klausula sudah terikat ke konfigurasi.",
-      checked: Boolean(form.masterPolicyNo && form.pksDocumentName && form.wordingType && (form.clauses || []).length),
-    },
-    {
-      key: "partnerUat",
-      title: "Partner UAT",
-      detail: "Payload partner dan template file sudah diuji sebelum approval.",
-      checked: Boolean(form.partnerUatReady),
-    },
-    {
-      key: "syncReady",
-      title: "Sync Ready",
-      detail: "Konfigurasi siap dihubungkan ke core / STAR sesuai strategi sinkronisasi.",
-      checked: Boolean(form.syncReady),
-    },
-  ];
-  const checkedCount = checklistItems.filter((item) => item.checked).length;
-  const processReady = canSubmit && checklistItems.every((item) => item.checked);
+export function buildWorkflowActivityLogs({ form, productTitle, productCode }) {
   const productName = form.product || productTitle || "Life Guard";
 
-  return {
-    readiness: Math.min(100, 60 + checkedCount * 16),
-    statusLabel: formatStatusLabel(statusLabel),
-    roleLabel: formatRoleLabel(roleView),
-    referenceCode: buildReferenceCode({ productCode: form.productCode || productCode, masterPolicyNo: form.masterPolicyNo, startDate: form.startDate }),
-    periodLabel: [form.startDate, form.endDate].filter(Boolean).join(" s/d ") || "-",
-    checklistItems,
-    activeNoteLabel: roleView === "Checker" ? "Analisa Checker (Admin UDW)" : roleView === "Approver" ? "Analisa Approver (HO)" : "Analisa Maker (ROM)",
-    activeNoteValue: form.underwritingNote || `Isian ${productName} sudah disesuaikan dengan referensi partner untuk review checker.`,
-    summary: {
-      beneficiary: form.insuredName || "-",
-      masterPolicyNo: form.masterPolicyNo || "-",
-      productType: form.coverageType || "-",
-      riskClass: form.riskClass || "-",
-      policyFee: formatRupiah(form.policyFee),
-      stampDuty: form.stampDuty || "Sesuai STAR",
-      commission: `${form.commissionPercent || "0"}%`,
-      premiumEstimate: form.premiumEstimate || "RP. 150.000 - 375.000",
+  return [
+    {
+      actor: "RM",
+      title: "Draft konfigurasi dibuat.",
+      timestamp: "11 Apr 2026, 09.20",
+      note: "Aktivitas workflow tercatat pada simulator.",
     },
-    missingItems: processReady ? [] : ["Konfigurasi belum ditandai siap diproses."],
-    activityLogs: [
-      {
-        actor: "RM",
-        title: "Draft konfigurasi dibuat.",
-        timestamp: "11 Apr 2026, 09.20",
-        note: "Aktivitas workflow tercatat pada simulator.",
-      },
-      {
-        actor: "RM",
-        title: `Isian ${productName} diselaraskan dengan referensi partner ${form.productCode || productCode || "705"} general.`,
-        timestamp: "11 Apr 2026, 09.36",
-        note: "Aktivitas workflow tercatat pada simulator.",
-      },
-    ],
-  };
+    {
+      actor: "RM",
+      title: `Isian ${productName} diselaraskan dengan referensi partner ${form.productCode || productCode || "705"} general.`,
+      timestamp: "11 Apr 2026, 09.36",
+      note: "Aktivitas workflow tercatat pada simulator.",
+    },
+  ];
 }
 
 export function getRekananEditMode({ roleView, configStatus, detailOnly }) {
