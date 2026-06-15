@@ -1,10 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { BadgeCheck, Shield, UserCog, Wand2 } from "lucide-react";
 
-import PartnerConfigStudio from "../../../../PartnerConfigStudio.jsx";
 import { PageIntro, StaffBadge } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
-import { getPartnerStudioConfig, shouldUsePartnerStudio } from "../rekananPartnerStudio.js";
 import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
@@ -31,31 +29,6 @@ function statusFromRow(row) {
   if (row.status === "Review") return "Checker";
   if (row.status === "Aktif") return "Active";
   return "Draft";
-}
-
-function formFromPartnerStudioConfig(config, productSlug) {
-  const product = PRODUCT_PAGES[productSlug] || lifeGuard;
-  const blueprint = config?.data?.blueprint || {};
-  const master = config?.data?.master || {};
-
-  return {
-    partnerName: config?.partnerName || blueprint.insuredName || "",
-    partnerCode: blueprint.insuredCode || master.partnerCode || "",
-    pksNo: master.masterPolicyNo || "",
-    period: [blueprint.startDate, blueprint.endDate].filter(Boolean).join(" - "),
-    channel: "Partner Portal",
-    picEmail: blueprint.email || "",
-    product: product.title,
-    policyNo: master.masterPolicyNo || "",
-    productCode: master.productCode || product.code,
-    plan: master.planName || master.plan || "",
-    rate: master.rate || master.ratePercent || "",
-    benefitSummary: master.productName || config?.productName || product.title,
-    wording: master.wordingType || "",
-    clauses: master.clausePackage || [],
-    specialTerms: master.partnerTerms || master.deductible || "",
-    underwritingNote: config?.data?.review?.makerNote || config?.data?.review?.checkerNote || config?.data?.review?.approvalNote || "",
-  };
 }
 
 function makeInitialForm(product, row = null) {
@@ -152,37 +125,6 @@ function DetailItem({ label, value }) {
   );
 }
 
-function RekananPartnerStudioPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
-  const resolvedConfigStatus = renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row);
-  const studioConfig = getPartnerStudioConfig(productSlug);
-  const initialRole = defaultRoleForWorkflowStatus(resolvedConfigStatus);
-
-  return (
-    <div className="bg-[#F3F5F7] md:-mx-[22px] md:-my-5">
-      <PartnerConfigStudio
-        initialRole={initialRole === "Approver" ? "Approval" : initialRole}
-        initialSelectedId={studioConfig.configId}
-        initialSelectedFamily={studioConfig.family}
-        initialPortalView="studio"
-        initialStepIndex={0}
-        initialStatusOverride={resolvedConfigStatus}
-        readOnly={detailOnly}
-        persistState={false}
-        syncUrl={false}
-        onWorkflowStatusChange={(nextStatus, submittedConfig) => {
-          onStatusChange?.(nextStatus, formFromPartnerStudioConfig(submittedConfig, productSlug));
-        }}
-        onExit={onBack}
-        onOpenWorkspace={onBack}
-        onOpenQueue={onBack}
-        onOpenPartnerConfig={onBack}
-        sessionName="Taqwim"
-        sessionRoleLabel="Internal"
-      />
-    </div>
-  );
-}
-
 function LightweightRekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
   const product = PRODUCT_PAGES[productSlug] || lifeGuard;
   const resolvedConfigStatus = renewal ? row?.renewalWorkflowStatus || "Draft" : statusFromRow(row);
@@ -265,9 +207,5 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
 }
 
 export default function RekananConfigPage({ productSlug, row, renewal = false, detailOnly = false, onStatusChange, onBack }) {
-  if (shouldUsePartnerStudio(productSlug)) {
-    return <RekananPartnerStudioPage productSlug={productSlug} row={row} renewal={renewal} detailOnly={detailOnly} onStatusChange={onStatusChange} onBack={onBack} />;
-  }
-
   return <LightweightRekananConfigPage productSlug={productSlug} row={row} renewal={renewal} detailOnly={detailOnly} onStatusChange={onStatusChange} onBack={onBack} />;
 }

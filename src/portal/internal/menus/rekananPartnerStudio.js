@@ -26,5 +26,5 @@ export function getPartnerStudioConfig(productSlug) {
 }
 
 export function shouldUsePartnerStudio(productSlug) {
-  return Boolean(PARTNER_STUDIO_CONFIGS[productSlug]);
+  return false;
 }
