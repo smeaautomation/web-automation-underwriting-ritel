@@ -359,8 +359,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <FormInput label="Batasan Usia Peserta - Maks" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
           <div className="md:col-span-2 rounded-2xl border border-[#DCE5F2] bg-[#F8FBFF] p-4">
             <div className="mb-3 border-b border-[#E6EDF7] pb-3">
-              <div className="text-[14px] font-bold text-[#061B49]">Nilai Pertanggungan / Santunan</div>
-              <div className="mt-1 text-[12px] font-semibold text-[#65759B]">Atur kriteria, mata uang, dan komposisi manfaat A/B/C dalam satu paket.</div>
+              <div className="text-[14px] font-bold text-[#061B49]">Nilai Pertanggungan</div>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <FormSelect label="Kriteria Validasi Santunan" value={form.npCriteria} onChange={(value) => patchForm("npCriteria", value)} disabled={!canEdit} options={["setara", "antara", "lebih_besar", "kurang_dari"]} />
