@@ -16,7 +16,7 @@ const PRODUCT_PAGES = {
   "travel-safe": travelSafe,
 };
 
-const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
+const FORM_STEPS = ["Informasi Umum", "Obyek Pertanggungan", "Wording & Klausula", "Ringkasan"];
 const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
 const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Usia Peserta 5-24 Tahun", "Periode Tunggu 7 Hari", "Data Realisasi Dapat Diunggah Massal", "Endorsement Penambahan Peserta", "Wilayah Indonesia Saja", "No Claim Bonus Tidak Berlaku"];
 const ACQUISITION_OPTIONS = ["100 - PS Perseorangan", "110 - PS Perusahaan", "200 - Agent", "300 - Broker", "240 - Perbankan", "250 - Pembiayaan", "500 - Koas Masuk", "600 - Konsorsium", "700 - Online Channel"];
