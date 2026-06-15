@@ -565,9 +565,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
       <PageIntro
         title={`${detailOnly ? "Detail" : renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`}
-        description=""
+        description="Atur data tertanggung, polis induk, obyek pertanggungan, wording, dan T&C khusus sebelum diproses Maker, Checker, dan Approver."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 pt-1 lg:pt-0">
             <button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
               <Wand2 className="h-4 w-4" aria-hidden="true" />
             </button>
