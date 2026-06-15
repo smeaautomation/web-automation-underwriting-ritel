@@ -411,16 +411,6 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         <FormInput label="Biaya Materai (Sesuai Star)" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly />
         <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
         <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
-        <DetailItem label="Penerima Manfaat (Tertanggung & QQ)" value={`${form.insuredName || "-"}${form.qqTambahan ? ` ${form.qqTambahan}` : ""}`} />
-        <DetailItem label="Nomor Polis Induk / Nomor PKS" value={form.masterPolicyNo} />
-        <DetailItem label="Jangka Waktu Pertanggungan" value={[form.startDate, form.endDate].filter(Boolean).join(" s/d ")} />
-        <DetailItem label="Jenis Produk / Pertanggungan" value={form.coverageType} />
-        <DetailItem label="NP Meninggal Dunia (A)" value={form.npAMax ? `${form.currencyCode} ${form.npAMin} - ${form.npAMax}` : `${form.currencyCode} ${form.npAMin || "-"}`} />
-        <DetailItem label="Rate Premi (‰)" value={form.baseRate ? `${form.baseRate} ‰` : "-"} />
-        <DetailItem label="Kelas Risiko" value={form.riskClass} />
-        <DetailItem label="Risk Exposure" value={form.riskExposure} />
-        <div className="md:col-span-2"><DetailItem label="Klausula" value={form.clauses.join(", ")} /></div>
-        <div className="md:col-span-2"><DetailItem label="T&C Khusus" value={form.specialTerms || "Belum diisi"} /></div>
       </div>
     );
   }
