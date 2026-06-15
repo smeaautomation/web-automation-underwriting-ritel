@@ -18,8 +18,11 @@ const PRODUCT_PAGES = {
 
 const FORM_STEPS = ["Informasi Rekanan", "Polis Induk", "T&C Khusus", "Ringkasan"];
 const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
-const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"];
-const CHANNEL_OPTIONS = ["Partner Portal", "Internal Assisted", "CSV Upload", "Excel Upload", "REST API"];
+const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Usia Peserta 5-24 Tahun", "Periode Tunggu 7 Hari", "Data Realisasi Dapat Diunggah Massal", "Endorsement Penambahan Peserta", "Wilayah Indonesia Saja", "No Claim Bonus Tidak Berlaku"];
+const ACQUISITION_OPTIONS = ["100 - PS Perseorangan", "110 - PS Perusahaan", "200 - Agent", "300 - Broker", "240 - Perbankan", "250 - Pembiayaan", "500 - Koas Masuk", "600 - Konsorsium", "700 - Online Channel"];
+const COVERAGE_OPTIONS = ["70501 - KECELAKAAN DIRI", "70510 - KECELAKAAN DIRI + MOLEST", "70511 - KECELAKAAN DIRI ANAK SEKOLAH", "70512 - KECELAKAAN DIRI CREW KAPAL", "70513 - KECELAKAAN DIRI NELAYAN MANDIRI", "70514 - KECELAKAAN DIRI NELAYAN NON BPAN", "70515 - KECELAKAAN DIRI PENGUNJUNG WISATA", "70516 - KECELAKAAN DIRI WISATAWAN DAN TAMU HOTEL"];
+const CURRENCY_OPTIONS = ["101 - RP.", "102 - DINAR", "104 - S.RUPE", "105 - M.RING", "108 - NPR", "109 - T.BATH", "111 - HK.$.", "113 - K.WON", "116 - SIN.$"];
+const WORDING_OPTIONS = ["PSAKDI", "PSAKDI Bilingual"];
 
 function statusFromRow(row) {
   if (!row) return "Draft";
@@ -34,25 +37,43 @@ function statusFromRow(row) {
 function makeInitialForm(product, row = null) {
   const savedForm = row?.formData || {};
   const baseForm = {
-    partnerName: row?.partnerName || "",
-    partnerCode: row?.partnerCode || "",
-    pksNo: row?.pksNo || "",
-    period: row?.period || "",
-    channel: row?.channel || "Partner Portal",
-    picEmail: row?.pic || "",
     product: product.title,
-    policyNo: row?.policyNo || "",
+    insuredCode: row?.partnerCode || "",
+    insuredName: row?.partnerName || "",
+    npwp: "",
+    correspondenceAddress: "",
+    correspondenceEmail: row?.pic || "",
+    acquisitionCode: "110 - PS Perusahaan",
+    masterPolicyNo: row?.policyNo || row?.pksNo || "",
+    qqTambahan: "",
+    startDate: "",
+    endDate: "",
+    pksDocumentName: "",
+    coverageType: `${product.code}01 - KECELAKAAN DIRI`,
     productCode: product.code,
-    plan: row ? (product.title === "Travel Safe" ? "Domestic" : "Basic") : product.plan,
-    rate: product.rate,
-    policyFee: row ? "25000" : "",
-    adminFee: row ? "10000" : "",
-    stampDuty: row ? "10000" : "",
-    benefitSummary: row ? product.note : product.note,
-    wording: product.wording,
-    clauses: ["Klausula Pembayaran Premi"],
+    ageMin: "",
+    ageMax: "",
+    npCriteria: "antara",
+    currencyCode: "101 - RP.",
+    npAMin: "",
+    npAMax: "",
+    npBPercent: "100",
+    npCPercent: "10",
+    riskClass: "Kelas III",
+    riskExposure: "Tersebar",
+    baseRate: "",
+    deductible: "",
+    wordingType: product.wording || "PSAKDI",
+    clauses: ["Klausula 72 Jam"],
+    additionalClauseTitle: "",
+    additionalClauseDescription: "",
+    customClauses: [],
     specialTerms: row ? "Ketentuan khusus mengikuti PKS dan wording yang disetujui underwriting." : "",
     underwritingNote: row ? "Siap digunakan sebagai acuan realisasi pada proses terkait." : "",
+    policyFee: row ? "25000" : "",
+    stampDuty: "Sesuai STAR",
+    discountPercent: "0",
+    commissionPercent: "15",
   };
 
   return {
@@ -60,38 +81,72 @@ function makeInitialForm(product, row = null) {
     ...savedForm,
     product: savedForm.product || baseForm.product,
     productCode: savedForm.productCode || baseForm.productCode,
+    masterPolicyNo: savedForm.masterPolicyNo || baseForm.masterPolicyNo,
   };
 }
 
 function makeSimulationForm(product) {
   return {
     ...makeInitialForm(product),
-    partnerName: "PT Simulasi Rekanan Nusantara",
-    partnerCode: "SRN",
-    pksNo: "PKS-SRN-2026-001",
-    period: "01-07-2026 - 30-06-2027",
-    channel: "Partner Portal",
-    picEmail: "testing.rekanan@jasindo.co.id",
-    policyNo: `POL-SRN-${product.code}-2026`,
+    insuredCode: "009281",
+    insuredName: "PT SIMULASI REKANAN NUSANTARA",
+    npwp: "01.234.567.8-901.000",
+    correspondenceAddress: "Gedung Cyber 2, Lt. 15, Jl. HR Rasuna Said Blok X-5, Jakarta Selatan",
+    correspondenceEmail: "testing.rekanan@jasindo.co.id",
+    acquisitionCode: "110 - PS Perusahaan",
+    masterPolicyNo: `P-SRN-${product.code}-2026-001`,
+    qqTambahan: "QQ Peserta Rekanan",
+    startDate: "2026-07-01",
+    endDate: "2027-06-30",
+    pksDocumentName: "PKS-SRN-2026-001.pdf",
+    coverageType: `${product.code}01 - KECELAKAAN DIRI`,
     productCode: product.code,
-    plan: product.plan,
-    rate: product.rate,
-    policyFee: "25000",
-    adminFee: "10000",
-    stampDuty: "10000",
-    benefitSummary: product.note,
-    wording: product.wording,
-    clauses: ["Klausula Pembayaran Premi", "Klausula Usia", "Data Realisasi Dapat Diunggah Massal"],
+    ageMin: "5",
+    ageMax: "65",
+    npCriteria: "antara",
+    currencyCode: "101 - RP.",
+    npAMin: "10000000",
+    npAMax: "50000000",
+    npBPercent: "100",
+    npCPercent: "10",
+    riskClass: "Kelas III",
+    riskExposure: "Tersebar",
+    baseRate: "0,124",
+    deductible: "Nihil",
+    wordingType: "PSAKDI",
+    clauses: ["Klausula 72 Jam", "Usia Peserta 5-24 Tahun", "Data Realisasi Dapat Diunggah Massal"],
+    additionalClauseTitle: "",
+    additionalClauseDescription: "",
+    customClauses: [{ id: "sim-1", title: "Subjectivity Data Peserta", description: "Data peserta wajib diterima maksimal H+1 sejak tanggal realisasi." }],
     specialTerms: "Simulasi T&C: peserta aktif rekanan, data realisasi dikirim maksimal H+1, dan premi mengikuti jadwal billing PKS.",
     underwritingNote: "Data simulasi untuk testing alur Maker, Checker, dan Approver.",
+    policyFee: "25000",
+    stampDuty: "Sesuai STAR",
+    discountPercent: "0",
+    commissionPercent: "15",
   };
 }
 
-function FormInput({ label, value, onChange, placeholder = "", readOnly = false }) {
+function buildSubmittedForm(form) {
+  const period = [form.startDate, form.endDate].filter(Boolean).join(" - ");
+  return {
+    ...form,
+    partnerName: form.insuredName,
+    partnerCode: form.insuredCode,
+    pksNo: form.masterPolicyNo,
+    policyNo: form.masterPolicyNo,
+    period,
+    picEmail: form.correspondenceEmail,
+    wording: form.wordingType,
+    benefitSummary: form.coverageType,
+  };
+}
+
+function FormInput({ label, value, onChange, placeholder = "", readOnly = false, type = "text" }) {
   return (
     <label className="block">
       <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
-      <input value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 h-10 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] placeholder:text-[#6F7FA3] read-only:bg-[#F8FBFF] read-only:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100" />
+      <input type={type} value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 h-10 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] placeholder:text-[#6F7FA3] read-only:bg-[#F8FBFF] read-only:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100" />
     </label>
   );
 }
@@ -145,10 +200,28 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   }, [configStatus, detailOnly, roleView]);
 
   const stepValidationMessages = [
-    [!form.partnerName && "Nama rekanan wajib diisi.", !form.partnerCode && "Kode rekanan wajib diisi.", !form.pksNo && "Nomor PKS wajib diisi.", !form.period && "Periode kerja sama wajib diisi.", !form.picEmail && "PIC / email wajib diisi."].filter(Boolean),
-    [!form.policyNo && "Nomor polis induk / PKS wajib diisi.", !form.productCode && "Kode produk wajib diisi.", !form.plan && "Plan wajib diisi.", !form.rate && "Rate wajib diisi.", !form.benefitSummary && "Ringkasan manfaat wajib diisi."].filter(Boolean),
-    [!form.wording && "Wording wajib dipilih.", !form.clauses.length && "Minimal satu klausula standar wajib dipilih.", !form.specialTerms && "T&C khusus rekanan wajib diisi."].filter(Boolean),
-    [],
+    [
+      !form.insuredCode && "Kode tertanggung wajib diisi.",
+      !form.correspondenceEmail && "Email korespondensi wajib diisi.",
+      !form.acquisitionCode && "Kode akuisisi wajib dipilih.",
+      !form.masterPolicyNo && "Nomor polis induk / nomor PKS wajib diisi.",
+      !form.startDate && "Tanggal mulai pertanggungan wajib diisi.",
+      !form.endDate && "Tanggal akhir pertanggungan wajib diisi.",
+      !form.pksDocumentName && "Dokumen PKS & lampiran wajib diunggah.",
+    ].filter(Boolean),
+    [
+      !form.coverageType && "Jenis pertanggungan wajib dipilih.",
+      !form.ageMin && "Usia minimum peserta wajib diisi.",
+      !form.ageMax && "Usia maksimum peserta wajib diisi.",
+      Number(form.ageMin || 0) > Number(form.ageMax || 0) && "Minimal usia tidak boleh melebihi maksimal.",
+      !form.npCriteria && "Kriteria validasi santunan wajib dipilih.",
+      !form.currencyCode && "Mata uang wajib dipilih.",
+      !form.npAMin && "NP meninggal dunia wajib diisi.",
+      !form.riskClass && "Kelas risiko wajib dipilih.",
+      !form.riskExposure && "Risk exposure wajib dipilih.",
+    ].filter(Boolean),
+    [!form.wordingType && "Wording wajib dipilih.", !form.clauses.length && "Minimal satu klausula wajib dipilih."].filter(Boolean),
+    [!form.policyFee && "Biaya polis wajib diisi."].filter(Boolean),
   ];
   const currentStepErrors = stepValidationMessages[stepIndex] || [];
   const canSubmit = !detailOnly && !currentStepErrors.length && Boolean(nextWorkflowStatus(roleView, configStatus));
@@ -157,6 +230,39 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     if (!canEdit) return;
     setSimulationActive(false);
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleClause(clause) {
+    if (!canEdit) return;
+    setSimulationActive(false);
+    setForm((current) => ({
+      ...current,
+      clauses: current.clauses.includes(clause) ? current.clauses.filter((item) => item !== clause) : [...current.clauses, clause],
+    }));
+  }
+
+  function addCustomClause() {
+    if (!canEdit || !form.additionalClauseTitle.trim()) return;
+    setSimulationActive(false);
+    setForm((current) => ({
+      ...current,
+      additionalClauseTitle: "",
+      additionalClauseDescription: "",
+      customClauses: [
+        ...current.customClauses,
+        {
+          id: `clause-${Date.now().toString(36)}`,
+          title: current.additionalClauseTitle.trim(),
+          description: current.additionalClauseDescription.trim(),
+        },
+      ],
+    }));
+  }
+
+  function removeCustomClause(id) {
+    if (!canEdit) return;
+    setSimulationActive(false);
+    setForm((current) => ({ ...current, customClauses: current.customClauses.filter((item) => item.id !== id) }));
   }
 
   function fillSimulationForm() {
@@ -176,20 +282,106 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     if (!nextStatus) return;
     setConfigStatus(nextStatus);
     setRoleView(defaultRoleForWorkflowStatus(nextStatus));
-    onStatusChange?.(nextStatus, form);
+    onStatusChange?.(nextStatus, buildSubmittedForm(form));
   }
 
   function renderStepContent() {
     if (stepIndex === 0) {
-      return <div className="grid gap-3 md:grid-cols-2"><FormInput label="Nama Rekanan" value={form.partnerName} onChange={(value) => patchForm("partnerName", value)} readOnly={!canEdit} placeholder="Contoh: PT Momotrip Axia Indonesia" /><FormInput label="Kode Rekanan" value={form.partnerCode} onChange={(value) => patchForm("partnerCode", value)} readOnly={!canEdit} placeholder="Contoh: MOMO" /><FormInput label="Nomor PKS" value={form.pksNo} onChange={(value) => patchForm("pksNo", value)} readOnly={!canEdit} placeholder="Contoh: PKS-MOMO-2026-001" /><FormInput label="Periode Kerja Sama" value={form.period} onChange={(value) => patchForm("period", value)} readOnly={!canEdit} placeholder="01-01-2026 - 31-12-2026" /><FormSelect label="Channel" value={form.channel} onChange={(value) => patchForm("channel", value)} disabled={!canEdit} options={CHANNEL_OPTIONS} /><FormInput label="PIC / Email" value={form.picEmail} onChange={(value) => patchForm("picEmail", value)} readOnly={!canEdit} placeholder="Nama PIC atau email" /></div>;
+      return (
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-3 md:col-span-2">
+            <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={(value) => patchForm("insuredCode", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Contoh: 009281" />
+          </div>
+          <FormInput label="Nama Tertanggung" value={form.insuredName} onChange={(value) => patchForm("insuredName", value.toUpperCase())} readOnly={!canEdit} placeholder="PT MOMOTRIP AXIA INDONESIA" />
+          <FormInput label="NPWP" value={form.npwp} onChange={(value) => patchForm("npwp", value)} readOnly={!canEdit} placeholder="01.234.567.8-901.000" />
+          <div className="md:col-span-2">
+            <FormTextarea label="Alamat Korespondensi" value={form.correspondenceAddress} onChange={(value) => patchForm("correspondenceAddress", value)} readOnly={!canEdit} placeholder="Alamat korespondensi tertanggung" />
+          </div>
+          <FormInput label="Email Korespondensi" value={form.correspondenceEmail} onChange={(value) => patchForm("correspondenceEmail", value)} readOnly={!canEdit} placeholder="admin@rekanan.co.id" />
+          <FormSelect label="Kode Akuisisi" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} />
+          <FormInput label="Nomor Polis Induk / Nomor PKS" value={form.masterPolicyNo} onChange={(value) => patchForm("masterPolicyNo", value.toUpperCase())} readOnly={!canEdit} placeholder="P-MOMO-2026-001" />
+          <FormTextarea label="Daftar QQ Tambahan" value={form.qqTambahan} onChange={(value) => patchForm("qqTambahan", value)} readOnly={!canEdit} placeholder="Masukkan QQ jika ada..." />
+          <FormInput label="Tanggal Mulai Pertanggungan" type="date" value={form.startDate} onChange={(value) => patchForm("startDate", value)} readOnly={!canEdit} />
+          <FormInput label="Tanggal Akhir Pertanggungan" type="date" value={form.endDate} onChange={(value) => patchForm("endDate", value)} readOnly={!canEdit} />
+          <div className="md:col-span-2">
+            <FormInput label="Unggah Dokumen PKS & Lampiran" value={form.pksDocumentName} onChange={(value) => patchForm("pksDocumentName", value)} readOnly={!canEdit} placeholder="Nama file dokumen PKS / lampiran" />
+          </div>
+        </div>
+      );
     }
     if (stepIndex === 1) {
-      return <div className="grid gap-3 md:grid-cols-2"><FormInput label="Produk" value={form.product} onChange={(value) => patchForm("product", value)} readOnly /><FormInput label="Nomor Polis Induk / PKS" value={form.policyNo} onChange={(value) => patchForm("policyNo", value)} readOnly={!canEdit} placeholder="Masukkan nomor polis induk atau PKS" /><FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} readOnly={!canEdit} /><FormInput label="Plan" value={form.plan} onChange={(value) => patchForm("plan", value)} readOnly={!canEdit} /><FormInput label="Rate" value={form.rate} onChange={(value) => patchForm("rate", value)} readOnly={!canEdit} /><FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value)} readOnly={!canEdit} placeholder="25000" /><FormInput label="Biaya Admin" value={form.adminFee} onChange={(value) => patchForm("adminFee", value)} readOnly={!canEdit} placeholder="10000" /><FormInput label="Biaya Meterai" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly={!canEdit} placeholder="10000" /><div className="md:col-span-2"><FormTextarea label="Ringkasan Manfaat" value={form.benefitSummary} onChange={(value) => patchForm("benefitSummary", value)} readOnly={!canEdit} /></div></div>;
+      return (
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} />
+          <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} readOnly={!canEdit} />
+          <FormInput label="Batasan Usia Peserta - Min" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="5" />
+          <FormInput label="Batasan Usia Peserta - Maks" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
+          <FormSelect label="Kriteria Validasi Santunan" value={form.npCriteria} onChange={(value) => patchForm("npCriteria", value)} disabled={!canEdit} options={["setara", "antara", "lebih_besar", "kurang_dari"]} />
+          <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
+          <FormInput label="NP Meninggal Dunia (A) - Min" value={form.npAMin} onChange={(value) => patchForm("npAMin", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+          <FormInput label="NP Meninggal Dunia (A) - Maks" value={form.npAMax} onChange={(value) => patchForm("npAMax", value.replace(/\D/g, ""))} readOnly={!canEdit || form.npCriteria !== "antara"} />
+          <FormInput label="NP Cacat Tetap (B) %" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+          <FormInput label="NP Pengobatan (C) %" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+          <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} />
+          <FormSelect label="Risk Exposure" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} />
+          <FormInput label="Rate Premi (‰)" value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} />
+          <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} />
+        </div>
+      );
     }
     if (stepIndex === 2) {
-      return <div className="grid gap-4"><FormSelect label="Wording" value={form.wording} onChange={(value) => patchForm("wording", value)} disabled={!canEdit} options={["Wording Standar", "PSAKDI", "PSAKDI Bilingual", "Wording Standar Travel Jasindo"]} /><div className="rounded-xl border border-[#D9E1EA] bg-white p-3"><div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Klausula Standar</div><div className="mt-3 grid gap-2 md:grid-cols-2">{CLAUSE_OPTIONS.map((clause) => <label key={clause} className={cls("flex items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2", canEdit ? "cursor-pointer hover:bg-[#F8FAFC]" : "bg-[#F8FAFC] text-[#5F7A99]")}><input type="checkbox" disabled={!canEdit} checked={form.clauses.includes(clause)} onChange={() => { const nextClauses = form.clauses.includes(clause) ? form.clauses.filter((item) => item !== clause) : [...form.clauses, clause]; patchForm("clauses", nextClauses); }} className="mt-1 h-4 w-4 accent-[#004B78]" /><span className="text-[12px] font-bold leading-5">{clause}</span></label>)}</div></div><FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} /><FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} readOnly={!canEdit} /></div>;
+      return (
+        <div className="grid gap-4">
+          <FormSelect label="Wording" value={form.wordingType} onChange={(value) => patchForm("wordingType", value)} disabled={!canEdit} options={WORDING_OPTIONS} />
+          <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
+            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#9AAAC0]">Klausul</div>
+            <div className="mt-3 grid gap-2 md:grid-cols-2">
+              {CLAUSE_OPTIONS.map((clause) => (
+                <label key={clause} className={cls("flex items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2", canEdit ? "cursor-pointer hover:bg-[#F8FAFC]" : "bg-[#F8FAFC] text-[#5F7A99]")}>
+                  <input type="checkbox" disabled={!canEdit} checked={form.clauses.includes(clause)} onChange={() => toggleClause(clause)} className="mt-1 h-4 w-4 accent-[#004B78]" />
+                  <span className="text-[12px] font-bold leading-5">{clause}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-[#F8FBFF] p-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+            <FormInput label="Judul Klausula Tambahan" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} />
+            <FormInput label="Deskripsi Klausula Tambahan" value={form.additionalClauseDescription} onChange={(value) => patchForm("additionalClauseDescription", value)} readOnly={!canEdit} />
+            <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-10 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Tambah</button>
+          </div>
+          {form.customClauses.length ? (
+            <div className="grid gap-2">
+              {form.customClauses.map((item) => (
+                <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-[#DCE5F2] bg-white p-3">
+                  <div><div className="text-[12px] font-black text-[#0C2454]">{item.title}</div><div className="mt-1 text-[12px] font-semibold text-[#65759B]">{item.description || "-"}</div></div>
+                  <button type="button" onClick={() => removeCustomClause(item.id)} disabled={!canEdit} className="text-[11px] font-bold text-red-600 disabled:text-[#A7B3C8]">Hapus</button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <FormTextarea label="T&C Khusus Rekanan" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} />
+          <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} readOnly={!canEdit} />
+        </div>
+      );
     }
-    return <div className="grid gap-3 md:grid-cols-2"><DetailItem label="Nama Rekanan" value={form.partnerName} /><DetailItem label="Produk" value={form.product} /><DetailItem label="Polis Induk / PKS" value={form.policyNo || form.pksNo} /><DetailItem label="Channel" value={form.channel} /><DetailItem label="Periode" value={form.period} /><DetailItem label="Wording" value={form.wording} /><div className="md:col-span-2"><DetailItem label="Klausula" value={form.clauses.join(", ")} /></div><div className="md:col-span-2"><DetailItem label="T&C Khusus" value={form.specialTerms || "Belum diisi"} /></div></div>;
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="25000" />
+        <FormInput label="Biaya Materai (Sesuai Star)" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly />
+        <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+        <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+        <DetailItem label="Penerima Manfaat (Tertanggung & QQ)" value={`${form.insuredName || "-"}${form.qqTambahan ? ` ${form.qqTambahan}` : ""}`} />
+        <DetailItem label="Nomor Polis Induk / Nomor PKS" value={form.masterPolicyNo} />
+        <DetailItem label="Jangka Waktu Pertanggungan" value={[form.startDate, form.endDate].filter(Boolean).join(" s/d ")} />
+        <DetailItem label="Jenis Produk / Pertanggungan" value={form.coverageType} />
+        <DetailItem label="NP Meninggal Dunia (A)" value={form.npAMax ? `${form.currencyCode} ${form.npAMin} - ${form.npAMax}` : `${form.currencyCode} ${form.npAMin || "-"}`} />
+        <DetailItem label="Rate Premi (‰)" value={form.baseRate ? `${form.baseRate} ‰` : "-"} />
+        <DetailItem label="Kelas Risiko" value={form.riskClass} />
+        <DetailItem label="Risk Exposure" value={form.riskExposure} />
+        <div className="md:col-span-2"><DetailItem label="Klausula" value={form.clauses.join(", ")} /></div>
+        <div className="md:col-span-2"><DetailItem label="T&C Khusus" value={form.specialTerms || "Belum diisi"} /></div>
+      </div>
+    );
   }
 
   return (
