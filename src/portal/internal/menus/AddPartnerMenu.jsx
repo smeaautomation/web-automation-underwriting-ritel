@@ -20,6 +20,12 @@ import { PRODUCTS } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 import {
+  canonicalRekananConfigUrlFromUrl,
+  readRekananConfigRouteFromUrl,
+  rekananConfigUrlFromUrl,
+  rekananListUrlFromUrl,
+} from "./rekananRoute.js";
+import {
   buildSubmittedRekananRow,
   listStatusFromWorkflowStatus,
   workflowStatusFromListStatus,
@@ -106,8 +112,13 @@ function productTitleFromSlug(slug) {
 }
 
 function readConfigParams() {
-  const params = new URLSearchParams(window.location.search);
-  return { slug: params.get("ap_config") || "", id: params.get("ap_config_id") || "", renewId: params.get("ap_renew_id") || "", view: params.get("ap_view") || "" };
+  return readRekananConfigRouteFromUrl(window.location.href);
+}
+
+function replaceLegacyConfigUrl() {
+  const canonicalUrl = canonicalRekananConfigUrlFromUrl(window.location.href);
+  if (!canonicalUrl || canonicalUrl.toString() === window.location.href) return;
+  window.history.replaceState({}, "", canonicalUrl);
 }
 
 function categoryIcon(label) {
@@ -139,10 +150,16 @@ export default function AddPartnerMenu() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(ALL_FILTER_LABEL);
   const [category, setCategory] = useState(ALL_FILTER_LABEL);
-  const [configParams, setConfigParams] = useState(() => readConfigParams());
+  const [configParams, setConfigParams] = useState(() => {
+    replaceLegacyConfigUrl();
+    return readConfigParams();
+  });
 
   useEffect(() => {
-    const handlePopState = () => setConfigParams(readConfigParams());
+    const handlePopState = () => {
+      replaceLegacyConfigUrl();
+      setConfigParams(readConfigParams());
+    };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -183,22 +200,15 @@ export default function AddPartnerMenu() {
   }
 
   function openConfigPage(productTitle, row = null, { renew = false, view = "" } = {}) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("ap_config", productSlug(productTitle));
-    if (view) url.searchParams.set("ap_view", view);
-    else url.searchParams.delete("ap_view");
-    if (row?.id && renew) {
-      url.searchParams.delete("ap_config_id");
-      url.searchParams.set("ap_renew_id", row.id);
-    } else if (row?.id) {
-      url.searchParams.set("ap_config_id", row.id);
-      url.searchParams.delete("ap_renew_id");
-    } else {
-      url.searchParams.delete("ap_config_id");
-      url.searchParams.delete("ap_renew_id");
-    }
+    const slug = productSlug(productTitle);
+    const url = rekananConfigUrlFromUrl(window.location.href, {
+      slug,
+      rowId: row?.id || "",
+      renew,
+      view,
+    });
     window.history.pushState({}, "", url);
-    setConfigParams({ slug: productSlug(productTitle), id: renew ? "" : row?.id || "", renewId: renew ? row?.id || "" : "", view });
+    setConfigParams({ slug, id: renew ? "" : row?.id || "", renewId: renew ? row?.id || "" : "", view });
     setModalOpen(false);
     setOpenActionId(null);
   }
@@ -233,20 +243,17 @@ export default function AddPartnerMenu() {
     setWorkflowStatusOverrides((current) => ({ ...current, [nextRow.id]: nextStatus }));
 
     if (!row?.id) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("ap_config_id", nextRow.id);
-      url.searchParams.delete("ap_renew_id");
+      const url = rekananConfigUrlFromUrl(window.location.href, {
+        slug: configParams.slug,
+        rowId: nextRow.id,
+      });
       window.history.replaceState({}, "", url);
       setConfigParams((current) => ({ ...current, id: nextRow.id, renewId: "" }));
     }
   }
 
   function closeConfigPage() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("ap_config");
-    url.searchParams.delete("ap_config_id");
-    url.searchParams.delete("ap_renew_id");
-    url.searchParams.delete("ap_view");
+    const url = rekananListUrlFromUrl(window.location.href);
     window.history.pushState({}, "", url);
     setConfigParams({ slug: "", id: "", renewId: "", view: "" });
   }
