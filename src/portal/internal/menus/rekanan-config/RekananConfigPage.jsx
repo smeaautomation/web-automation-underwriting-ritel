@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { BadgeCheck, Shield, UserCog, Wand2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ChevronDown, Shield, UserCog, Wand2 } from "lucide-react";
 
 import { PageIntro, StaffBadge } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
@@ -176,6 +176,38 @@ function DetailItem({ label, value }) {
     <div className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]">
       <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#65759B]">{label}</div>
       <div className="mt-1 text-[13px] font-bold text-[#0C2454]">{value || "-"}</div>
+    </div>
+  );
+}
+
+function RequiredItemsNotice({ items }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!items.length) return null;
+  const preview = items[0];
+
+  return (
+    <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 text-sm text-amber-900">
+      <button type="button" onClick={() => setExpanded((value) => !value)} className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 font-semibold">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#C1892E]" />
+            <span>Yang masih perlu dilengkapi</span>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">{items.length}</span>
+          </div>
+          {!expanded ? <div className="mt-1 truncate text-[12px] text-amber-800">{preview}</div> : null}
+        </div>
+        <ChevronDown className={cls("mt-0.5 h-4 w-4 shrink-0 text-amber-800 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="space-y-2 border-t border-amber-200 px-4 py-3 text-[12px] leading-5">
+          {items.map((item) => (
+            <div key={item} className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C1892E]" />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -393,7 +425,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         <div className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]"><div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#65759B]">Status</div><div className="mt-1 flex flex-wrap items-center gap-2"><StaffBadge>{configStatus}</StaffBadge>{simulationActive ? <StaffBadge>Mode Simulasi</StaffBadge> : null}<span className="text-[11px] font-semibold text-[#65759B]">{statusNote}</span></div></div>
       </div>
       <section className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_8px_20px_rgba(12,36,84,0.04)]"><div className="flex gap-1 overflow-x-auto">{FORM_STEPS.map((step, index) => { const isLocked = index > stepIndex && currentStepErrors.length > 0; return <button key={step} type="button" onClick={() => { if (!isLocked) goToStep(index); }} aria-disabled={isLocked} className={cls("relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-bold transition", stepIndex === index ? "bg-[#F3F8FF] text-[#005FD7]" : "text-[#65759B] hover:bg-[#F8FBFF] hover:text-[#0C2454]", isLocked && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-[#65759B]")}><span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-emerald-600" : stepIndex === index ? "bg-[#005FD7]" : "bg-[#C8D4E2]")} /><span className="min-w-0 truncate">{step}</span>{index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : null}{stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#005FD7]" /> : null}</button>; })}</div></section>
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div><StaffBadge>{canEdit ? "Editable" : "Read Only"}</StaffBadge></div>{currentStepErrors.length && canEdit ? <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><div className="font-black">{currentStepErrors.length} field wajib belum lengkap.</div><ul className="mt-1 list-disc space-y-0.5 pl-4 font-bold">{currentStepErrors.map((message) => <li key={message}>{message}</li>)}</ul></div> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={() => setStepIndex((current) => current + 1)} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">Lanjut</button> : <button type="button" onClick={submitConfig} disabled={!canSubmit} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">{finalActionLabel}</button>}</div></div></section>
+      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div><StaffBadge>{canEdit ? "Editable" : "Read Only"}</StaffBadge></div>{canEdit ? <RequiredItemsNotice items={currentStepErrors} /> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={() => setStepIndex((current) => current + 1)} disabled={currentStepErrors.length > 0} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">Lanjut</button> : <button type="button" onClick={submitConfig} disabled={!canSubmit} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA] disabled:cursor-not-allowed disabled:bg-[#C8D4E2] disabled:shadow-none">{finalActionLabel}</button>}</div></div></section>
     </div>
   );
 }
