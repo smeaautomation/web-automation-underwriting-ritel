@@ -103,20 +103,41 @@ test("Rekanan edit mode follows Maker Checker Approver workflow", () => {
   });
 });
 
-test("Rekanan summary keeps workflow activity logs below cost fields", () => {
+test("Rekanan summary does not hardcode workflow activity logs", () => {
+  const logs = buildWorkflowActivityLogs({ form: completeProcessForm });
+
+  assert.deepEqual(logs, []);
+});
+
+test("Rekanan summary reads workflow activity logs from form data", () => {
   const logs = buildWorkflowActivityLogs({
-    form: completeProcessForm,
-    productTitle: "Life Guard",
-    productCode: "705",
+    form: {
+      ...completeProcessForm,
+      workflowLogs: [
+        {
+          id: "log-1",
+          actor: "ROM",
+          title: "Draft konfigurasi dibuat untuk review awal.",
+          timestamp: "15 Jun 2026, 10.15",
+          note: "Data awal berasal dari input Maker.",
+        },
+        {
+          actor: "",
+          title: "",
+          timestamp: "15 Jun 2026, 11.00",
+          note: "",
+        },
+      ],
+    },
   });
 
-  assert.equal(logs.length, 2);
-  assert.deepEqual(logs[0], {
-    actor: "RM",
-    title: "Draft konfigurasi dibuat.",
-    timestamp: "11 Apr 2026, 09.20",
-    note: "Aktivitas workflow tercatat pada simulator.",
-  });
-  assert.equal(logs[1].title, "Isian Life Guard diselaraskan dengan referensi partner 705 general.");
-  assert.equal(logs[1].timestamp, "11 Apr 2026, 09.36");
+  assert.deepEqual(logs, [
+    {
+      id: "log-1",
+      actor: "ROM",
+      title: "Draft konfigurasi dibuat untuk review awal.",
+      timestamp: "15 Jun 2026, 10.15",
+      note: "Data awal berasal dari input Maker.",
+    },
+  ]);
 });

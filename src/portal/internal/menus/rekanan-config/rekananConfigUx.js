@@ -48,23 +48,17 @@ export function canAdvanceRekananWorkflow({ actionLabel, stepValidationMessages 
   return Boolean(actionLabel) && stepValidationMessages.every((messages) => messages.length === 0);
 }
 
-export function buildWorkflowActivityLogs({ form, productTitle, productCode }) {
-  const productName = form.product || productTitle || "Life Guard";
-
-  return [
-    {
-      actor: "RM",
-      title: "Draft konfigurasi dibuat.",
-      timestamp: "11 Apr 2026, 09.20",
-      note: "Aktivitas workflow tercatat pada simulator.",
-    },
-    {
-      actor: "RM",
-      title: `Isian ${productName} diselaraskan dengan referensi partner ${form.productCode || productCode || "705"} general.`,
-      timestamp: "11 Apr 2026, 09.36",
-      note: "Aktivitas workflow tercatat pada simulator.",
-    },
-  ];
+export function buildWorkflowActivityLogs({ form }) {
+  return (form.workflowLogs || [])
+    .map((item, index) => ({
+      id: item.id || `log-${index}`,
+      actor: String(item.actor || "").trim(),
+      title: String(item.title || "").trim(),
+      timestamp: String(item.timestamp || "").trim(),
+      note: String(item.note || "").trim(),
+    }))
+    .filter((item) => item.actor || item.title || item.timestamp || item.note)
+    .filter((item) => item.actor && item.title);
 }
 
 export function getRekananEditMode({ roleView, configStatus, detailOnly }) {

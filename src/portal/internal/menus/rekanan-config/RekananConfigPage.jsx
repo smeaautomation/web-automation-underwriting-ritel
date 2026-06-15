@@ -75,6 +75,7 @@ function makeInitialForm(product, row = null) {
     stampDuty: "Sesuai STAR",
     discountPercent: "0",
     commissionPercent: "15",
+    workflowLogs: [],
   };
 
   return {
@@ -125,6 +126,7 @@ function makeSimulationForm(product) {
     stampDuty: "Sesuai STAR",
     discountPercent: "0",
     commissionPercent: "15",
+    workflowLogs: [],
   };
 }
 
@@ -132,6 +134,7 @@ function buildSubmittedForm(form) {
   const period = [form.startDate, form.endDate].filter(Boolean).join(" - ");
   return {
     ...form,
+    workflowLogs: buildWorkflowActivityLogs({ form }),
     partnerName: form.insuredName,
     partnerCode: form.insuredCode,
     pksNo: form.masterPolicyNo,
@@ -185,20 +188,49 @@ function SectionPanel({ title, children, className = "" }) {
   );
 }
 
-function WorkflowActivityLog({ logs }) {
+function WorkflowActivityLog({ logs, draft, canEdit, onDraftChange, onAdd, onRemove }) {
   return (
     <SectionPanel title="Log Aktivitas Alur Kerja">
-      <div className="grid gap-2">
-        {logs.map((item) => (
-          <div key={`${item.timestamp}-${item.title}`} className="flex gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
-            <div className="min-w-0">
-              <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
-              <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div>
-              <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div>
+      <div className="grid gap-3">
+        {canEdit ? (
+          <div className="rounded-lg border border-[#DCE5F2] bg-white p-3">
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormInput label="Pelaksana / Peran" value={draft.actor} onChange={(value) => onDraftChange("actor", value)} placeholder="Contoh: RM / ROM / Checker" />
+              <FormInput label="Waktu Aktivitas" value={draft.timestamp} onChange={(value) => onDraftChange("timestamp", value)} placeholder="Contoh: 15 Jun 2026, 10.15" />
+              <div className="md:col-span-2">
+                <FormInput label="Aktivitas" value={draft.title} onChange={(value) => onDraftChange("title", value)} placeholder="Contoh: Data rekanan diperbarui untuk review." />
+              </div>
+              <div className="md:col-span-2">
+                <FormTextarea label="Catatan" value={draft.note} onChange={(value) => onDraftChange("note", value)} placeholder="Catatan aktivitas kerja" />
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <button type="button" onClick={onAdd} disabled={!draft.actor.trim() || !draft.title.trim()} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">
+                Tambah Log
+              </button>
             </div>
           </div>
-        ))}
+        ) : null}
+
+        {logs.length ? logs.map((item) => (
+          <div key={item.id || `${item.timestamp}-${item.title}`} className="flex gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
+              {item.timestamp ? <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div> : null}
+              {item.note ? <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div> : null}
+            </div>
+            {canEdit ? (
+              <button type="button" onClick={() => onRemove(item.id)} className="shrink-0 text-[11px] font-bold text-red-600 hover:text-red-700">
+                Hapus
+              </button>
+            ) : null}
+          </div>
+        )) : (
+          <div className="rounded-lg border border-dashed border-[#C8D4E2] bg-white px-3 py-4 text-[12px] font-semibold text-[#65759B]">
+            Belum ada log aktivitas kerja.
+          </div>
+        )}
       </div>
     </SectionPanel>
   );
@@ -246,6 +278,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
+  const [activityDraft, setActivityDraft] = useState({ actor: "", title: "", timestamp: "", note: "" });
   const stepValidationMessages = buildStepValidationMessages(form);
   const stepCompletion = getStepCompletion(stepValidationMessages);
   const { canEdit, actionLabel: finalActionLabel } = getRekananEditMode({ roleView, configStatus, detailOnly });
@@ -255,8 +288,6 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const canSubmit = canAdvanceRekananWorkflow({ actionLabel: finalActionLabel, stepValidationMessages });
   const workflowActivityLogs = buildWorkflowActivityLogs({
     form,
-    productTitle: product.title,
-    productCode: product.code,
   });
 
   function patchForm(key, value) {
@@ -296,6 +327,31 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     if (!canEdit) return;
     setDraftSaved(false);
     setForm((current) => ({ ...current, customClauses: current.customClauses.filter((item) => item.id !== id) }));
+  }
+
+  function patchActivityDraft(key, value) {
+    if (!canEdit) return;
+    setActivityDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function addWorkflowActivityLog() {
+    if (!canEdit || !activityDraft.actor.trim() || !activityDraft.title.trim()) return;
+    setDraftSaved(false);
+    const nextLog = {
+      id: `workflow-${Date.now().toString(36)}`,
+      actor: activityDraft.actor.trim(),
+      title: activityDraft.title.trim(),
+      timestamp: activityDraft.timestamp.trim(),
+      note: activityDraft.note.trim(),
+    };
+    setForm((current) => ({ ...current, workflowLogs: [...(current.workflowLogs || []), nextLog] }));
+    setActivityDraft({ actor: "", title: "", timestamp: "", note: "" });
+  }
+
+  function removeWorkflowActivityLog(id) {
+    if (!canEdit) return;
+    setDraftSaved(false);
+    setForm((current) => ({ ...current, workflowLogs: (current.workflowLogs || []).filter((item, index) => (item.id || `log-${index}`) !== id) }));
   }
 
   function fillSimulationForm() {
@@ -456,7 +512,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
           </div>
         </SectionPanel>
-        <WorkflowActivityLog logs={workflowActivityLogs} />
+        <WorkflowActivityLog
+          logs={workflowActivityLogs}
+          draft={activityDraft}
+          canEdit={canEdit}
+          onDraftChange={patchActivityDraft}
+          onAdd={addWorkflowActivityLog}
+          onRemove={removeWorkflowActivityLog}
+        />
       </div>
     );
   }
