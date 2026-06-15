@@ -241,7 +241,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       Number(form.ageMin || 0) > Number(form.ageMax || 0) && "Minimal usia tidak boleh melebihi maksimal.",
       !form.npCriteria && "Kriteria validasi santunan wajib dipilih.",
       !form.currencyCode && "Mata uang wajib dipilih.",
-      !form.npAMin && "NP meninggal dunia wajib diisi.",
+      !form.npAMin && "Nilai pertanggungan meninggal dunia wajib diisi.",
       !form.riskClass && "Kelas risiko wajib dipilih.",
       !form.riskExposure && "Risk exposure wajib dipilih.",
     ].filter(Boolean),
@@ -364,10 +364,10 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             <div className="grid gap-3 md:grid-cols-2">
               <FormSelect label="Kriteria Validasi Santunan" value={form.npCriteria} onChange={(value) => patchForm("npCriteria", value)} disabled={!canEdit} options={["setara", "antara", "lebih_besar", "kurang_dari"]} />
               <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
-              <FormInput label="NP Meninggal Dunia (A) - Min" value={form.npAMin} onChange={(value) => patchForm("npAMin", value.replace(/\D/g, ""))} readOnly={!canEdit} />
-              <FormInput label="NP Meninggal Dunia (A) - Maks" value={form.npAMax} onChange={(value) => patchForm("npAMax", value.replace(/\D/g, ""))} readOnly={!canEdit || form.npCriteria !== "antara"} />
-              <FormInput label="NP Cacat Tetap (B) %" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
-              <FormInput label="NP Pengobatan (C) %" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Min" value={form.npAMin} onChange={(value) => patchForm("npAMin", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Maks" value={form.npAMax} onChange={(value) => patchForm("npAMax", value.replace(/\D/g, ""))} readOnly={!canEdit || form.npCriteria !== "antara"} />
+              <FormInput label="Nilai Pertanggungan Cacat Tetap (B) (% dari Meninggal Dunia)" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+              <FormInput label="Nilai Pertanggungan Pengobatan (C) (% dari Meninggal Dunia)" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
             </div>
           </div>
           <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} />
