@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
+import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 import {
@@ -266,74 +267,71 @@ export default function AddPartnerMenu() {
   }
 
   return (
-    <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-[#6F7FA3]">
-        <span>Internal Workspace</span>
-        <span className="text-[#A7B3C8]">›</span>
-        <span className="text-[#0057C8]">Rekanan</span>
-      </div>
+    <div className="space-y-4">
+      <PageIntro
+        title="Rekanan"
+        description="Kelola pengaturan realisasi polis induk Rekanan."
+        action={
+          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F2A62A] px-4 text-[12px] font-black text-white transition hover:bg-[#DF9620]">
+            + Tambah Rekanan
+          </button>
+        }
+      />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 className="text-[26px] font-bold leading-tight text-[#061B49]">Rekanan</h1>
-          <p className="mt-1 text-[14px] leading-6 text-[#65759B]">Kelola pengaturan realisasi polis induk Rekanan.</p>
-        </div>
-        <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#005FD7] px-5 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA]">
-          + Tambah Rekanan
-        </button>
-      </div>
-
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {statusFilters.map((item) => (
-                <button key={item.label} type="button" onClick={() => setStatus(item.label)} className={cls("inline-flex h-10 items-center rounded-lg border px-4 text-[12px] font-bold transition", status === item.label ? "border-[#005FD7] bg-[#005FD7] text-white shadow-[0_6px_16px_rgba(0,95,215,0.18)]" : "border-[#D7E0ED] bg-white text-[#0C2454] hover:bg-[#F3F8FF]")}>{item.label} ({item.count})</button>
-              ))}
+      <WorkPanel>
+        <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {statusFilters.map((item) => (
+                  <button key={item.label} type="button" onClick={() => setStatus(item.label)} className={cls("inline-flex h-10 items-center rounded-full border px-4 text-[12px] font-black transition", status === item.label ? "border-[#004B78] bg-[#004B78] text-white shadow-[0_6px_14px_rgba(0,75,120,0.18)]" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>{item.label} ({item.count})</button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {categoryFilters.map((item) => (
+                  <button key={item.label} type="button" onClick={() => setCategory(item.label)} className={cls("inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[12px] font-black transition", category === item.label ? "border-[#004B78] bg-[#004B78] text-white shadow-[0_6px_14px_rgba(0,75,120,0.18)]" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {categoryFilters.map((item) => (
-                <button key={item.label} type="button" onClick={() => setCategory(item.label)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-[12px] font-bold transition", category === item.label ? "border-[#005FD7] bg-[#005FD7] text-white shadow-[0_6px_16px_rgba(0,95,215,0.18)]" : "border-[#D7E0ED] bg-white text-[#0C2454] hover:bg-[#F3F8FF]")}>
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 transition focus-within:border-[#005BAC] focus-within:ring-2 focus-within:ring-blue-100 lg:w-[360px]">
+              <Search className="h-4 w-4 shrink-0 text-[#5F7A99]" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari rekanan, produk, polis induk, PKS" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] font-semibold text-[#0C2454] outline-none placeholder:text-[#7E93AA]" />
+            </label>
           </div>
-          <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D7E0ED] bg-white px-3 shadow-[0_1px_2px_rgba(12,36,84,0.04)]">
-            <Search className="h-4 w-4 shrink-0 text-[#526488]" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari rekanan, produk, polis induk, PKS" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] font-medium text-[#0C2454] outline-none placeholder:text-[#6F7FA3]" />
-          </label>
         </div>
-      </section>
+      </WorkPanel>
 
-      <section className="overflow-hidden rounded-lg border border-[#DCE5F2] bg-white shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
-        <div className="overflow-auto">
-          <table className="w-full min-w-[940px] text-left text-[12px]">
-            <thead className="border-b border-[#DCE5F2] bg-[#F8FBFF] text-[11px] font-bold text-[#0C2454]">
-              <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-5 py-3">{item}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6EDF7] text-[#0C2454]">
+      <WorkPanel>
+        <section className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+          <div className="overflow-auto">
+            <table className="w-full min-w-[940px] text-left text-[12px]">
+              <thead className="border-b border-[#D9E1EA] bg-[#EEF5FA] text-[11px] font-bold text-[#004B78]">
+                <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-4 py-3">{item}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
               {filteredRows.map((row) => (
-                <tr key={row.id} className="hover:bg-[#F8FBFF]">
-                  <td className="whitespace-nowrap px-5 py-4 font-bold">{row.partnerName}</td>
-                  <td className="whitespace-nowrap px-5 py-4 font-semibold">{row.product}</td>
-                  <td className="whitespace-nowrap px-5 py-4 font-semibold">{row.policyNo}</td>
-                  <td className="whitespace-nowrap px-5 py-4"><span className={cls("inline-flex h-6 items-center rounded-md border px-3 text-[11px] font-bold", rekananStatusClass(row.status))}>{row.status}</span></td>
-                  <td className="whitespace-nowrap px-5 py-4">
+                <tr key={row.id} className="hover:bg-[#F8FAFC]">
+                  <td className="whitespace-nowrap px-4 py-4 font-bold">{row.partnerName}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.product}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.policyNo}</td>
+                  <td className="whitespace-nowrap px-4 py-4"><span className={cls("inline-flex h-6 items-center rounded-md border px-3 text-[11px] font-bold", rekananStatusClass(row.status))}>{row.status}</span></td>
+                  <td className="whitespace-nowrap px-4 py-4">
                     <div className="font-medium">{row.period}</div>
                     <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAt}</div>
                   </td>
-                  <td className="relative whitespace-nowrap px-5 py-4">
-                    <button type="button" onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))} aria-expanded={openActionId === row.id} aria-haspopup="menu" aria-label={`Kelola rekanan ${row.partnerName} - ${row.product}`} className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">
+                  <td className="relative whitespace-nowrap px-4 py-4">
+                    <button type="button" onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))} aria-expanded={openActionId === row.id} aria-haspopup="menu" aria-label={`Kelola rekanan ${row.partnerName} - ${row.product}`} className="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] hover:bg-[#EEF5FA]">
                       Kelola
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                     {openActionId === row.id ? (
-                      <div role="menu" className="absolute right-5 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#DCE5F2] bg-white py-1 shadow-xl">
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#0C2454] hover:bg-[#F3F8FF]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#0C2454] hover:bg-[#F3F8FF]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#0C2454] hover:bg-[#F3F8FF]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
+                      <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
+                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
                         <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
                       </div>
                     ) : null}
@@ -342,7 +340,7 @@ export default function AddPartnerMenu() {
               ))}
               {!filteredRows.length ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">
+                  <td colSpan={6} className="px-4 py-10 text-center text-[13px] font-semibold text-[#65759B]">
                     Tidak ada rekanan yang cocok dengan filter saat ini.
                   </td>
                 </tr>
@@ -350,15 +348,16 @@ export default function AddPartnerMenu() {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col gap-3 border-t border-[#E6EDF7] px-5 py-3 text-[12px] text-[#65759B] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[#E7EDF4] px-4 py-3 text-[12px] text-[#65759B] lg:flex-row lg:items-center lg:justify-between">
           <div>Menampilkan {filteredRows.length} dari {rows.length} konfigurasi rekanan</div>
           <div className="flex items-center gap-2">
-            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white px-3 font-bold text-[#A7B3C8]">Prev</button>
-            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-md bg-[#005FD7] px-3 font-bold text-white">1</button>
-            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white px-3 font-bold text-[#A7B3C8]">Next</button>
+            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-lg border border-[#D9E1EA] bg-white px-3 font-bold text-[#A7B3C8]">Prev</button>
+            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-lg bg-[#004B78] px-3 font-bold text-white">1</button>
+            <button type="button" className="grid h-8 min-w-8 place-items-center rounded-lg border border-[#D9E1EA] bg-white px-3 font-bold text-[#A7B3C8]">Next</button>
           </div>
         </div>
-      </section>
+        </section>
+      </WorkPanel>
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-end bg-[#061B49]/40 p-3 md:place-items-center">
