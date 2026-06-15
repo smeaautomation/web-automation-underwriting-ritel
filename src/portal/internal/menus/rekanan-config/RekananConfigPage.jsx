@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { AlertTriangle, BadgeCheck, ChevronDown, FileText, Shield, Upload, UserCog, Wand2, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ChevronDown, ClipboardList, FileText, ShieldCheck, Upload, UserCog, Wand2, X } from "lucide-react";
 
-import { PageIntro } from "../../menuShared.jsx";
+import { PageIntro, WorkPanel } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
 import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
 import { buildStepValidationMessages, buildWorkflowActivityLogs, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
@@ -18,6 +18,12 @@ const PRODUCT_PAGES = {
 };
 
 const FORM_STEPS = ["Informasi Umum", "Obyek Pertanggungan", "Wording & Klausula", "Ringkasan"];
+const FORM_STEP_TABS = [
+  { label: "Informasi Umum", icon: ClipboardList },
+  { label: "Obyek Pertanggungan", icon: ShieldCheck },
+  { label: "Wording & Klausula", icon: FileText },
+  { label: "Ringkasan", icon: BadgeCheck },
+];
 const ROLE_OPTIONS = ["Maker", "Checker", "Approver"];
 const CLAUSE_OPTIONS = ["Klausula 72 Jam", "Usia Peserta 5-24 Tahun", "Periode Tunggu 7 Hari", "Data Realisasi Dapat Diunggah Massal", "Endorsement Penambahan Peserta", "Wilayah Indonesia Saja", "No Claim Bonus Tidak Berlaku"];
 const ACQUISITION_OPTIONS = ["100 - PS Perseorangan", "110 - PS Perusahaan", "200 - Agent", "300 - Broker", "240 - Perbankan", "250 - Pembiayaan", "500 - Koas Masuk", "600 - Konsorsium", "700 - Online Channel"];
@@ -588,36 +594,31 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </div>
         }
       />
-      <section className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_8px_20px_rgba(12,36,84,0.04)]">
-        <div className="flex gap-1 overflow-x-auto">
-          {FORM_STEPS.map((step, index) => {
-            const tone = getTabTone({ index, activeIndex: stepIndex, completion: stepCompletion, validationAttempted });
-            const hasError = tone === "error" || tone === "activeError";
-            const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
-            const isComplete = tone === "complete" || tone === "activeComplete";
-            return (
-              <button key={step} type="button" onClick={() => goToStep(index)} className={cls("relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-bold transition", isActive ? "bg-[#F3F8FF] text-[#005FD7]" : hasError ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "text-[#65759B] hover:bg-[#F8FBFF] hover:text-[#0C2454]")}>
-                <span className={cls("h-2 w-2 shrink-0 rounded-full", hasError ? "bg-amber-500" : isActive ? "bg-[#005FD7]" : isComplete ? "bg-emerald-600" : "bg-[#C8D4E2]")} />
-                <span className="min-w-0 truncate">{step}</span>
-                {hasError ? <AlertTriangle className="ml-auto h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
-                {isComplete && !hasError ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
-                {isActive ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#005FD7]" /> : null}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]">
-              <Shield className="h-4 w-4 text-[#005FD7]" />
-              {FORM_STEPS[stepIndex]}
-            </div>
-            <div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
+      <WorkPanel>
+        <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
+          <div className="flex flex-wrap gap-2">
+            {FORM_STEP_TABS.map((tab, index) => {
+              const StepIcon = tab.icon;
+              const tone = getTabTone({ index, activeIndex: stepIndex, completion: stepCompletion, validationAttempted });
+              const hasError = tone === "error" || tone === "activeError";
+              const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
+              return (
+                <button key={tab.label} type="button" onClick={() => goToStep(index)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[12px] font-black transition", isActive ? "border-[#005BAC] bg-[#005BAC] text-white" : hasError ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-blue-50")}>
+                  <StepIcon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                  {tab.label}
+                  {hasError ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
           </div>
-          {draftSaved ? <div className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">Draf tersimpan</div> : null}
         </div>
+      </WorkPanel>
+      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
+        {draftSaved ? (
+          <div className="mb-4 flex justify-end">
+            <div className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">Draf tersimpan</div>
+          </div>
+        ) : null}
         {validationAttempted && noticeItems.length > 0 ? <RequiredItemsNotice items={noticeItems} /> : null}
         {renderStepContent()}
         <div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between">
