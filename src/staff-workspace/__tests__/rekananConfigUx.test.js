@@ -141,3 +141,29 @@ test("Rekanan summary reads workflow activity logs from form data", () => {
     },
   ]);
 });
+
+test("Rekanan summary accepts workflow logs with automatic actor and timestamp plus note only", () => {
+  const logs = buildWorkflowActivityLogs({
+    form: {
+      ...completeProcessForm,
+      workflowLogs: [
+        {
+          id: "log-auto-1",
+          actor: "Checker",
+          timestamp: "15 Jun 2026, 17.40",
+          note: "Catatan checker untuk review konfigurasi.",
+        },
+      ],
+    },
+  });
+
+  assert.deepEqual(logs, [
+    {
+      id: "log-auto-1",
+      actor: "Checker",
+      title: "",
+      timestamp: "15 Jun 2026, 17.40",
+      note: "Catatan checker untuk review konfigurasi.",
+    },
+  ]);
+});

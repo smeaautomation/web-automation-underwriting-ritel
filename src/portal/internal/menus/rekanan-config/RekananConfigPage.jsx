@@ -25,6 +25,12 @@ const COVERAGE_OPTIONS = ["70501 - KECELAKAAN DIRI", "70510 - KECELAKAAN DIRI + 
 const CURRENCY_OPTIONS = ["101 - RP.", "102 - DINAR", "104 - S.RUPE", "105 - M.RING", "108 - NPR", "109 - T.BATH", "111 - HK.$.", "113 - K.WON", "116 - SIN.$"];
 const WORDING_OPTIONS = ["PSAKDI", "PSAKDI Bilingual"];
 
+function formatWorkflowTimestamp(date = new Date()) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${pad(date.getDate())} ${months[date.getMonth()]} ${date.getFullYear()}, ${pad(date.getHours())}.${pad(date.getMinutes())}`;
+}
+
 function statusFromRow(row) {
   if (!row) return "Draft";
   if (row.workflowStatus) return row.workflowStatus;
@@ -194,18 +200,9 @@ function WorkflowActivityLog({ logs, draft, canEdit, onDraftChange, onAdd, onRem
       <div className="grid gap-3">
         {canEdit ? (
           <div className="rounded-lg border border-[#DCE5F2] bg-white p-3">
-            <div className="grid gap-3 md:grid-cols-2">
-              <FormInput label="Pelaksana / Peran" value={draft.actor} onChange={(value) => onDraftChange("actor", value)} placeholder="Contoh: RM / ROM / Checker" />
-              <FormInput label="Waktu Aktivitas" value={draft.timestamp} onChange={(value) => onDraftChange("timestamp", value)} placeholder="Contoh: 15 Jun 2026, 10.15" />
-              <div className="md:col-span-2">
-                <FormInput label="Aktivitas" value={draft.title} onChange={(value) => onDraftChange("title", value)} placeholder="Contoh: Data rekanan diperbarui untuk review." />
-              </div>
-              <div className="md:col-span-2">
-                <FormTextarea label="Catatan" value={draft.note} onChange={(value) => onDraftChange("note", value)} placeholder="Catatan aktivitas kerja" />
-              </div>
-            </div>
+            <FormTextarea label="Catatan" value={draft.note} onChange={(value) => onDraftChange("note", value)} placeholder="Tulis catatan aktivitas kerja" />
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onAdd} disabled={!draft.actor.trim() || !draft.title.trim()} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">
+              <button type="button" onClick={onAdd} disabled={!draft.note.trim()} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">
                 Tambah Log
               </button>
             </div>
@@ -216,7 +213,7 @@ function WorkflowActivityLog({ logs, draft, canEdit, onDraftChange, onAdd, onRem
           <div key={item.id || `${item.timestamp}-${item.title}`} className="flex gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
+              {item.title ? <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div> : null}
               {item.timestamp ? <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div> : null}
               {item.note ? <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div> : null}
             </div>
@@ -278,7 +275,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
-  const [activityDraft, setActivityDraft] = useState({ actor: "", title: "", timestamp: "", note: "" });
+  const [activityDraft, setActivityDraft] = useState({ note: "" });
   const stepValidationMessages = buildStepValidationMessages(form);
   const stepCompletion = getStepCompletion(stepValidationMessages);
   const { canEdit, actionLabel: finalActionLabel } = getRekananEditMode({ roleView, configStatus, detailOnly });
@@ -335,17 +332,17 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   }
 
   function addWorkflowActivityLog() {
-    if (!canEdit || !activityDraft.actor.trim() || !activityDraft.title.trim()) return;
+    if (!canEdit || !activityDraft.note.trim()) return;
     setDraftSaved(false);
     const nextLog = {
       id: `workflow-${Date.now().toString(36)}`,
-      actor: activityDraft.actor.trim(),
-      title: activityDraft.title.trim(),
-      timestamp: activityDraft.timestamp.trim(),
+      actor: roleView,
+      title: "",
+      timestamp: formatWorkflowTimestamp(),
       note: activityDraft.note.trim(),
     };
     setForm((current) => ({ ...current, workflowLogs: [...(current.workflowLogs || []), nextLog] }));
-    setActivityDraft({ actor: "", title: "", timestamp: "", note: "" });
+    setActivityDraft({ note: "" });
   }
 
   function removeWorkflowActivityLog(id) {

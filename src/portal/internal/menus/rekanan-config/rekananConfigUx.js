@@ -58,7 +58,7 @@ export function buildWorkflowActivityLogs({ form }) {
       note: String(item.note || "").trim(),
     }))
     .filter((item) => item.actor || item.title || item.timestamp || item.note)
-    .filter((item) => item.actor && item.title);
+    .filter((item) => item.actor && (item.title || item.note));
 }
 
 export function getRekananEditMode({ roleView, configStatus, detailOnly }) {
