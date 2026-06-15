@@ -161,8 +161,8 @@ function buildSubmittedForm(form) {
 function FormInput({ label, value, onChange, placeholder = "", readOnly = false, type = "text" }) {
   return (
     <label className="block">
-      <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
-      <input type={type} value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-2 h-10 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] placeholder:text-[#6F7FA3] read-only:bg-[#F8FBFF] read-only:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100" />
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <input type={type} value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10" />
     </label>
   );
 }
@@ -170,10 +170,13 @@ function FormInput({ label, value, onChange, placeholder = "", readOnly = false,
 function FormSelect({ label, value, onChange, options, disabled = false }) {
   return (
     <label className="block">
-      <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
-      <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] disabled:bg-[#F8FBFF] disabled:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100">
-        {options.map((option) => <option key={option}>{option}</option>)}
-      </select>
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <div className="relative">
+        <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} className="h-[44px] w-full appearance-none rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 pr-10 text-[14px] text-slate-800 outline-none transition disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10">
+          {options.map((option) => <option key={option}>{option}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+      </div>
     </label>
   );
 }
@@ -181,8 +184,8 @@ function FormSelect({ label, value, onChange, options, disabled = false }) {
 function FormTextarea({ label, value, onChange, placeholder = "", readOnly = false }) {
   return (
     <label className="block">
-      <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
-      <textarea value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} rows={4} className="mt-2 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 py-2 text-[12px] font-semibold leading-5 text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)] placeholder:text-[#6F7FA3] read-only:bg-[#F8FBFF] read-only:text-[#65759B] focus:border-[#005FD7] focus:ring-2 focus:ring-blue-100" />
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <textarea value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} rows={4} className="w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 py-3 text-[14px] leading-6 text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10" />
     </label>
   );
 }
@@ -192,15 +195,15 @@ function FormFileUpload({ label, value, onChange, disabled = false }) {
 
   return (
     <div className="block">
-      <span className="text-[12px] font-bold text-[#0C2454]">{label}</span>
-      <div className={cls("mt-2 rounded-lg border border-[#D7E0ED] bg-white p-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]", disabled && "bg-[#F8FBFF]")}>
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <div className={cls("rounded-[10px] border border-[#D5DDE6] bg-white p-2", disabled && "bg-slate-50")}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md bg-[#F8FBFF] px-3 text-[12px] font-semibold text-[#0C2454]">
-            <FileText className="h-4 w-4 shrink-0 text-[#005FD7]" aria-hidden="true" />
-            <span className={cls("min-w-0 truncate", !fileName && "text-[#6F7FA3]")}>{fileName || "Belum ada dokumen dipilih"}</span>
+          <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-slate-50 px-3.5 text-[14px] text-slate-800">
+            <FileText className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <span className={cls("min-w-0 truncate", !fileName && "text-slate-500")}>{fileName || "Belum ada dokumen dipilih"}</span>
           </div>
           <div className="flex gap-2">
-            <label className={cls("inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-[12px] font-bold transition", disabled ? "cursor-not-allowed bg-[#E6EDF7] text-[#A7B3C8]" : "bg-[#005FD7] text-white hover:bg-[#0052BA]")}>
+            <label className={cls("inline-flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-medium transition", disabled ? "cursor-not-allowed bg-slate-200 text-slate-400" : "border border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50")}>
               <Upload className="h-4 w-4" aria-hidden="true" />
               {fileName ? "Ganti Dokumen" : "Unggah Dokumen"}
               <input
@@ -216,7 +219,7 @@ function FormFileUpload({ label, value, onChange, disabled = false }) {
               />
             </label>
             {fileName && !disabled ? (
-              <button type="button" onClick={() => onChange("")} className="grid h-10 w-10 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#65759B] hover:bg-[#F3F8FF]" aria-label="Hapus dokumen">
+              <button type="button" onClick={() => onChange("")} className="grid h-[44px] w-[44px] place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-slate-500 hover:bg-slate-50" aria-label="Hapus dokumen">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : null}
@@ -229,14 +232,14 @@ function FormFileUpload({ label, value, onChange, disabled = false }) {
 
 function SectionPanel({ title, children, className = "" }) {
   return (
-    <div className={cls("rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] p-4", className)}>
+    <section className={cls("rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5", className)}>
       {title ? (
-        <div className="mb-3 border-b border-[#E6EDF7] pb-3">
-          <div className="text-[14px] font-bold text-[#061B49]">{title}</div>
+        <div className="mb-4">
+          <div className="text-[18px] font-bold tracking-tight text-slate-900">{title}</div>
         </div>
       ) : null}
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -245,10 +248,10 @@ function WorkflowActivityLog({ logs, draft, canEdit, onDraftChange, onAdd, onRem
     <SectionPanel title="Log Aktivitas Alur Kerja">
       <div className="grid gap-3">
         {canEdit ? (
-          <div className="rounded-lg border border-[#DCE5F2] bg-white p-3">
+          <div className="rounded-2xl border border-[#D8E1EA] bg-slate-50 p-4">
             <FormTextarea label="Catatan" value={draft.note} onChange={(value) => onDraftChange("note", value)} placeholder="Tulis catatan aktivitas kerja" />
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onAdd} disabled={!draft.note.trim()} className="h-9 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">
+              <button type="button" onClick={onAdd} disabled={!draft.note.trim()} className="h-10 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-slate-400">
                 Tambah Log
               </button>
             </div>
@@ -256,21 +259,21 @@ function WorkflowActivityLog({ logs, draft, canEdit, onDraftChange, onAdd, onRem
         ) : null}
 
         {logs.length ? logs.map((item) => (
-          <div key={item.id || `${item.timestamp}-${item.title}`} className="flex gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
+          <div key={item.id || `${item.timestamp}-${item.title}`} className="flex gap-3 rounded-2xl border border-[#D8E1EA] bg-white px-4 py-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F8FBFE] text-[11px] font-black text-[#0A4D82]">{item.actor}</div>
             <div className="min-w-0 flex-1">
-              {item.title ? <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div> : null}
-              {item.timestamp ? <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div> : null}
-              {item.note ? <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div> : null}
+              {item.title ? <div className="text-sm font-semibold text-slate-900">{item.title}</div> : null}
+              {item.timestamp ? <div className="mt-1 text-xs text-slate-500">{item.timestamp}</div> : null}
+              {item.note ? <div className="mt-2 text-sm italic leading-6 text-slate-600">"{item.note}"</div> : null}
             </div>
             {canEdit ? (
-              <button type="button" onClick={() => onRemove(item.id)} className="shrink-0 text-[11px] font-bold text-red-600 hover:text-red-700">
+              <button type="button" onClick={() => onRemove(item.id)} className="shrink-0 text-xs font-semibold text-red-600 hover:text-red-700">
                 Hapus
               </button>
             ) : null}
           </div>
         )) : (
-          <div className="rounded-lg border border-dashed border-[#C8D4E2] bg-white px-3 py-4 text-[12px] font-semibold text-[#65759B]">
+          <div className="rounded-2xl border border-dashed border-[#D8E1EA] bg-slate-50 px-4 py-4 text-sm font-medium text-slate-500">
             Belum ada log aktivitas kerja.
           </div>
         )}
@@ -512,9 +515,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <SectionPanel title="Klausula">
             <div className="grid gap-2 md:grid-cols-2">
               {CLAUSE_OPTIONS.map((clause) => (
-                <label key={clause} className={cls("flex items-start gap-3 rounded-lg border border-[#E7EDF4] px-3 py-2", canEdit ? "cursor-pointer hover:bg-[#F8FAFC]" : "bg-[#F8FAFC] text-[#5F7A99]")}>
+                <label key={clause} className={cls("flex items-start gap-3 rounded-[10px] border border-[#D5DDE6] px-3.5 py-3", canEdit ? "cursor-pointer bg-white hover:bg-slate-50" : "bg-slate-50 text-slate-500")}>
                   <input type="checkbox" disabled={!canEdit} checked={form.clauses.includes(clause)} onChange={() => toggleClause(clause)} className="mt-1 h-4 w-4 accent-[#004B78]" />
-                  <span className="text-[12px] font-bold leading-5">{clause}</span>
+                  <span className="text-sm font-medium leading-5 text-slate-700">{clause}</span>
                 </label>
               ))}
             </div>
@@ -523,15 +526,15 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
               <FormInput label="Judul Klausula Tambahan" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} />
               <FormInput label="Deskripsi Klausula Tambahan" value={form.additionalClauseDescription} onChange={(value) => patchForm("additionalClauseDescription", value)} readOnly={!canEdit} />
-              <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-10 rounded-lg bg-[#005FD7] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#C8D4E2]">Tambah</button>
+              <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-[44px] rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-slate-400">Tambah</button>
             </div>
           </SectionPanel>
           {form.customClauses.length ? (
             <div className="grid gap-2">
               {form.customClauses.map((item) => (
-                <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-[#DCE5F2] bg-white p-3">
-                  <div><div className="text-[12px] font-black text-[#0C2454]">{item.title}</div><div className="mt-1 text-[12px] font-semibold text-[#65759B]">{item.description || "-"}</div></div>
-                  <button type="button" onClick={() => removeCustomClause(item.id)} disabled={!canEdit} className="text-[11px] font-bold text-red-600 disabled:text-[#A7B3C8]">Hapus</button>
+                <div key={item.id} className="flex items-start justify-between gap-3 rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm">
+                  <div><div className="text-sm font-semibold text-slate-900">{item.title}</div><div className="mt-1 text-sm leading-6 text-slate-500">{item.description || "-"}</div></div>
+                  <button type="button" onClick={() => removeCustomClause(item.id)} disabled={!canEdit} className="text-xs font-semibold text-red-600 disabled:text-slate-400">Hapus</button>
                 </div>
               ))}
             </div>
@@ -574,17 +577,17 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         description="Atur data tertanggung, polis induk, obyek pertanggungan, wording, dan T&C khusus sebelum diproses Maker, Checker, dan Approver."
         action={
           <div className="flex shrink-0 items-center gap-2 pt-1 lg:pt-0">
-            <button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+            <button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
               <Wand2 className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="relative">
-              <button type="button" onClick={() => !detailOnly && setRoleMenuOpen((value) => !value)} disabled={detailOnly} title={`View as ${roleView}`} aria-label={`View as ${roleView}`} aria-expanded={roleMenuOpen} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+              <button type="button" onClick={() => !detailOnly && setRoleMenuOpen((value) => !value)} disabled={detailOnly} title={`View as ${roleView}`} aria-label={`View as ${roleView}`} aria-expanded={roleMenuOpen} className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
                 <UserCog className="h-4 w-4" aria-hidden="true" />
               </button>
               {roleMenuOpen ? (
-                <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-lg border border-[#DCE5F2] bg-white py-1 shadow-xl">
+                <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white py-1 shadow-xl">
                   {ROLE_OPTIONS.map((role) => (
-                    <button key={role} type="button" onClick={() => { setRoleView(role); setRoleMenuOpen(false); setDraftSaved(false); }} className={cls("flex h-9 w-full items-center px-3 text-left text-[12px] font-bold hover:bg-[#F3F8FF]", roleView === role ? "bg-[#EEF5FF] text-[#005FD7]" : "text-[#0C2454]")}>
+                    <button key={role} type="button" onClick={() => { setRoleView(role); setRoleMenuOpen(false); setDraftSaved(false); }} className={cls("flex h-9 w-full items-center px-3 text-left text-sm font-medium hover:bg-slate-50", roleView === role ? "bg-[#F8FBFE] text-[#0A4D82]" : "text-slate-700")}>
                       {role}
                     </button>
                   ))}
@@ -613,7 +616,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </div>
         </div>
       </WorkPanel>
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
+      <section className="space-y-5">
         {draftSaved ? (
           <div className="mb-4 flex justify-end">
             <div className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">Draf tersimpan</div>
@@ -621,20 +624,20 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         ) : null}
         {validationAttempted && noticeItems.length > 0 ? <RequiredItemsNotice items={noticeItems} /> : null}
         {renderStepContent()}
-        <div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between">
-          <button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
+          <button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-10 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
             {stepIndex === 0 ? "Kembali" : "Sebelumnya"}
           </button>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={saveDraft} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+            <button type="button" onClick={saveDraft} disabled={!canEdit} className="h-10 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
               Simpan Draf
             </button>
             {stepIndex < FORM_STEPS.length - 1 ? (
-              <button type="button" onClick={moveNextStep} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", currentStepErrors.length > 0 ? "bg-slate-400 hover:bg-slate-500" : "bg-[#005FD7] hover:bg-[#0052BA]")}>
+              <button type="button" onClick={moveNextStep} className={cls("h-10 rounded-[10px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", currentStepErrors.length > 0 ? "bg-slate-400 hover:bg-slate-500" : "bg-[#F5A623] hover:brightness-105")}>
                 Lanjut
               </button>
             ) : finalActionLabel ? (
-              <button type="button" onClick={submitConfig} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", canSubmit ? "bg-[#005FD7] hover:bg-[#0052BA]" : "bg-slate-400 hover:bg-slate-500")}>
+              <button type="button" onClick={submitConfig} className={cls("h-10 rounded-[10px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canSubmit ? "bg-[#F5A623] hover:brightness-105" : "bg-slate-400 hover:bg-slate-500")}>
                 {finalActionLabel}
               </button>
             ) : null}
