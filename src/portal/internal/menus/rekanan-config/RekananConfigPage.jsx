@@ -355,8 +355,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         <div className="grid gap-3 md:grid-cols-2">
           <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} />
           <FormInput label="Kode Produk" value={form.productCode} onChange={(value) => patchForm("productCode", value)} readOnly={!canEdit} />
-          <FormInput label="Batasan Usia Peserta - Min" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="5" />
-          <FormInput label="Batasan Usia Peserta - Maks" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
+          <FormInput label="Batasan Usia Peserta - Minimal" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="5" />
+          <FormInput label="Batasan Usia Peserta - Maksimal" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" />
           <div className="md:col-span-2 rounded-2xl border border-[#DCE5F2] bg-[#F8FBFF] p-4">
             <div className="mb-3 border-b border-[#E6EDF7] pb-3">
               <div className="text-[14px] font-bold text-[#061B49]">Nilai Pertanggungan</div>
@@ -364,8 +364,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             <div className="grid gap-3 md:grid-cols-2">
               <FormSelect label="Kriteria Validasi Santunan" value={form.npCriteria} onChange={(value) => patchForm("npCriteria", value)} disabled={!canEdit} options={["setara", "antara", "lebih_besar", "kurang_dari"]} />
               <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
-              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Min" value={form.npAMin} onChange={(value) => patchForm("npAMin", value.replace(/\D/g, ""))} readOnly={!canEdit} />
-              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Maks" value={form.npAMax} onChange={(value) => patchForm("npAMax", value.replace(/\D/g, ""))} readOnly={!canEdit || form.npCriteria !== "antara"} />
+              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Minimal" value={form.npAMin} onChange={(value) => patchForm("npAMin", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+              <FormInput label="Nilai Pertanggungan Meninggal Dunia (A) - Maksimal" value={form.npAMax} onChange={(value) => patchForm("npAMax", value.replace(/\D/g, ""))} readOnly={!canEdit || form.npCriteria !== "antara"} />
               <FormInput label="Nilai Pertanggungan Cacat Tetap (B) (% dari Meninggal Dunia)" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
               <FormInput label="Nilai Pertanggungan Pengobatan (C) (% dari Meninggal Dunia)" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
             </div>
