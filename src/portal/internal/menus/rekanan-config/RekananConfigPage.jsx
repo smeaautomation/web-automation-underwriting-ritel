@@ -4,7 +4,7 @@ import { AlertTriangle, BadgeCheck, ChevronDown, Shield, UserCog, Wand2 } from "
 import { PageIntro } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
 import { defaultRoleForWorkflowStatus, listStatusFromWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
-import { buildStepValidationMessages, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
+import { buildProcessReview, buildStepValidationMessages, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
 import eduProtect from "./EduProtectConfigPage.jsx";
@@ -200,6 +200,121 @@ function CompletionRow({ label, complete, missingCount }) {
   );
 }
 
+function ReviewKeyValue({ label, value }) {
+  return (
+    <div>
+      <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7B8DAA]">{label}</div>
+      <div className="mt-1 text-[12px] font-bold text-[#0C2454]">{value || "-"}</div>
+    </div>
+  );
+}
+
+function ProcessReviewCard({ review }) {
+  const summaryRows = [
+    ["Penerima Manfaat", review.summary.beneficiary],
+    ["Nomor Polis Induk / PKS", review.summary.masterPolicyNo],
+    ["Jenis Produk", review.summary.productType],
+    ["Kelas Risiko", review.summary.riskClass],
+    ["Biaya Polis", review.summary.policyFee],
+    ["Biaya Meterai", review.summary.stampDuty],
+    ["Brokerage / Komisi", review.summary.commission],
+    ["Estimasi Premi", review.summary.premiumEstimate],
+  ];
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#DCE5F2] bg-white shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
+      <div className="border-b border-[#E6EDF7] px-4 py-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EAF4FF] text-[#005FD7]">
+            <Shield className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="text-[18px] font-bold tracking-tight text-[#061B49]">Tinjauan Proses</div>
+            <p className="mt-1 text-[13px] leading-5 text-[#65759B]">Progress readiness, checklist review, dan catatan aktif untuk alur maker, checker, dan approval.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-5 px-4 py-4">
+        <div className="rounded-xl bg-[#F8FBFF] px-4 py-4">
+          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.18em] text-[#7B8DAA]">
+            <span>Readiness</span>
+            <span className="text-[#0C2454]">{review.readiness}%</span>
+          </div>
+          <div className="mt-3 h-2.5 rounded-full bg-[#DCE5F2]">
+            <div className="h-2.5 rounded-full bg-[#005FD7]" style={{ width: `${Math.max(8, review.readiness)}%` }} />
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <ReviewKeyValue label="Status" value={review.statusLabel} />
+            <ReviewKeyValue label="Peran Aktif" value={review.roleLabel} />
+            <div className="md:col-span-2">
+              <ReviewKeyValue label="Referensi" value={review.referenceCode} />
+            </div>
+            <div className="md:col-span-2">
+              <ReviewKeyValue label="Periode" value={review.periodLabel} />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-3 text-[11px] font-black uppercase tracking-[0.18em] text-[#7B8DAA]">Checklist Review</div>
+          <div className="grid gap-2">
+            {review.checklistItems.map((item) => (
+              <div key={item.key} className={cls("flex items-start gap-3 rounded-xl border px-4 py-3", item.checked ? "border-[#BFD8EE] bg-[#F4F9FE]" : "border-[#DCE5F2] bg-white")}>
+                <div className={cls("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", item.checked ? "border-[#005FD7] bg-[#005FD7] text-white" : "border-[#C8D4E2] bg-white text-transparent")}>
+                  {item.checked ? <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
+                  <div className="mt-1 text-[12px] leading-5 text-[#65759B]">{item.detail}</div>
+                  <div className={cls("mt-1.5 text-[10px] font-black uppercase tracking-[0.14em]", item.checked ? "text-emerald-600" : "text-amber-600")}>{item.checked ? "Sudah dicek" : "Masih pending"}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] px-4 py-4">
+          <div className="text-[11px] font-black uppercase tracking-[0.18em] text-[#005FD7]">{review.activeNoteLabel}</div>
+          <p className="mt-3 text-[13px] leading-6 text-[#65759B]">{review.activeNoteValue}</p>
+        </div>
+
+        <div>
+          <div className="mb-3 text-[15px] font-bold text-[#061B49]">Ringkasan</div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {summaryRows.map(([label, value]) => (
+              <SummaryTile key={label} label={label} value={value} />
+            ))}
+          </div>
+        </div>
+
+        {review.missingItems.length ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <div className="text-[12px] font-bold text-amber-900">Yang masih perlu dilengkapi</div>
+            <div className="mt-1 text-[12px] leading-5 text-amber-800">{review.missingItems.join(" ")}</div>
+          </div>
+        ) : null}
+
+        <div>
+          <div className="mb-3 text-[15px] font-bold text-[#061B49]">Log Aktivitas Alur Kerja</div>
+          <div className="grid gap-2">
+            {review.activityLogs.map((item) => (
+              <div key={`${item.timestamp}-${item.title}`} className="flex gap-3 rounded-xl border border-[#DCE5F2] bg-white px-4 py-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF4FF] text-[11px] font-black text-[#005FD7]">{item.actor}</div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-bold text-[#061B49]">{item.title}</div>
+                  <div className="mt-1 text-[12px] text-[#65759B]">{item.timestamp}</div>
+                  <div className="mt-2 text-[12px] italic text-[#65759B]">"{item.note}"</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RequiredItemsNotice({ items }) {
   const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
@@ -251,6 +366,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const allStepErrors = stepValidationMessages.flat();
   const noticeItems = stepIndex === FORM_STEPS.length - 1 ? allStepErrors : currentStepErrors;
   const canSubmit = canAdvanceRekananWorkflow({ actionLabel: finalActionLabel, stepValidationMessages });
+  const processReview = buildProcessReview({
+    form,
+    productTitle: product.title,
+    productCode: product.code,
+    roleView,
+    statusLabel: workflowStatusLabel,
+    canSubmit,
+  });
 
   function patchForm(key, value) {
     if (!canEdit) return;
@@ -419,6 +542,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     }
     return (
       <div className="grid gap-4">
+        <ProcessReviewCard review={processReview} />
         <div className="grid gap-2 md:grid-cols-4">
           {FORM_STEPS.map((step, index) => (
             <CompletionRow key={step} label={step} complete={stepCompletion[index]?.complete} missingCount={stepCompletion[index]?.missingCount || 0} />

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buildProcessReview,
   buildStepValidationMessages,
   canAdvanceRekananWorkflow,
   getRekananEditMode,
@@ -28,6 +29,22 @@ const completeForm = {
   wordingType: "PSAKDI",
   clauses: ["Klausula 72 Jam"],
   policyFee: "25000",
+};
+
+const completeProcessForm = {
+  ...completeForm,
+  product: "Life Guard",
+  productCode: "705",
+  insuredName: "PT MOMOTRIP AXIA INDONESIA",
+  masterPolicyNo: "P-MOMO-2026-001",
+  startDate: "2026-01-01",
+  endDate: "2027-01-01",
+  coverageType: "70501 - KECELAKAAN DIRI",
+  riskClass: "Kelas III",
+  policyFee: "5000",
+  stampDuty: "Sesuai STAR",
+  commissionPercent: "15",
+  underwritingNote: "Isian Life Guard sudah disesuaikan dengan referensi partner untuk review checker.",
 };
 
 test("Rekanan UX validation groups missing fields by tab", () => {
@@ -84,4 +101,39 @@ test("Rekanan edit mode follows Maker Checker Approver workflow", () => {
     actionLabel: "Setujui Rekanan",
     modeLabel: "Read only",
   });
+});
+
+test("Rekanan process review keeps the legacy review summary for Maker draft", () => {
+  const review = buildProcessReview({
+    form: completeProcessForm,
+    productTitle: "Life Guard",
+    productCode: "705",
+    roleView: "Maker",
+    statusLabel: "Draf",
+    canSubmit: true,
+  });
+
+  assert.equal(review.readiness, 92);
+  assert.equal(review.statusLabel, "DRAFT");
+  assert.equal(review.roleLabel, "ROM (Maker)");
+  assert.equal(review.referenceCode, "C-705-MOMO-2026-001");
+  assert.equal(review.periodLabel, "2026-01-01 s/d 2027-01-01");
+  assert.deepEqual(
+    review.checklistItems.map((item) => [item.title, item.checked]),
+    [
+      ["Mapping Reviewed", true],
+      ["Document Bound", true],
+      ["Partner UAT", false],
+      ["Sync Ready", false],
+    ],
+  );
+  assert.equal(review.summary.beneficiary, "PT MOMOTRIP AXIA INDONESIA");
+  assert.equal(review.summary.productType, "70501 - KECELAKAAN DIRI");
+  assert.equal(review.summary.policyFee, "RP. 5.000");
+  assert.equal(review.summary.stampDuty, "Sesuai STAR");
+  assert.equal(review.summary.commission, "15%");
+  assert.equal(review.summary.premiumEstimate, "RP. 150.000 - 375.000");
+  assert.deepEqual(review.missingItems, ["Konfigurasi belum ditandai siap diproses."]);
+  assert.equal(review.activityLogs.length, 2);
+  assert.equal(review.activeNoteLabel, "Analisa Maker (ROM)");
 });
