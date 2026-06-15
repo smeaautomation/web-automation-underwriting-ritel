@@ -3,7 +3,8 @@ import { AlertTriangle, BadgeCheck, ChevronDown, Shield, UserCog, Wand2 } from "
 
 import { PageIntro } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
-import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
+import { defaultRoleForWorkflowStatus, listStatusFromWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
+import { buildStepValidationMessages, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
 import tripGuard from "./TripGuardConfigPage.jsx";
 import eduProtect from "./EduProtectConfigPage.jsx";
@@ -171,11 +172,30 @@ function FormTextarea({ label, value, onChange, placeholder = "", readOnly = fal
   );
 }
 
-function DetailItem({ label, value }) {
+function SummaryTile({ label, value, tone = "default" }) {
+  const toneClass = tone === "warning"
+    ? "border-amber-200 bg-amber-50 text-amber-900"
+    : tone === "success"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+      : "border-[#DCE5F2] bg-white text-[#0C2454]";
   return (
-    <div className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]">
-      <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#65759B]">{label}</div>
-      <div className="mt-1 text-[13px] font-bold text-[#0C2454]">{value || "-"}</div>
+    <div className={cls("rounded-lg border px-3 py-2 shadow-[0_1px_2px_rgba(12,36,84,0.04)]", toneClass)}>
+      <div className="text-[10px] font-black uppercase tracking-[0.14em] opacity-70">{label}</div>
+      <div className="mt-1 text-[13px] font-bold">{value || "-"}</div>
+    </div>
+  );
+}
+
+function CompletionRow({ label, complete, missingCount }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#DCE5F2] bg-white px-3 py-2">
+      <div className="flex min-w-0 items-center gap-2">
+        {complete ? <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
+        <span className="truncate text-[12px] font-bold text-[#0C2454]">{label}</span>
+      </div>
+      <span className={cls("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black", complete ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
+        {complete ? "Lengkap" : `${missingCount} kurang`}
+      </span>
     </div>
   );
 }
@@ -219,48 +239,28 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [configStatus, setConfigStatus] = useState(resolvedConfigStatus);
   const [stepIndex, setStepIndex] = useState(0);
-  const [showValidationNotice, setShowValidationNotice] = useState(false);
-  const [simulationActive, setSimulationActive] = useState(false);
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
   const [form, setForm] = useState(() => makeInitialForm(product, row));
-  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker"));
-  const finalActionLabel = roleView === "Maker" ? "Kirim ke Checker" : roleView === "Checker" ? "Kirim ke Approver" : "Setujui Rekanan";
-  const stepValidationMessages = [
-    [
-      !form.insuredCode && "Kode tertanggung wajib diisi.",
-      !form.correspondenceEmail && "Email korespondensi wajib diisi.",
-      !form.acquisitionCode && "Kode akuisisi wajib dipilih.",
-      !form.masterPolicyNo && "Nomor polis induk / nomor PKS wajib diisi.",
-      !form.startDate && "Tanggal mulai pertanggungan wajib diisi.",
-      !form.endDate && "Tanggal akhir pertanggungan wajib diisi.",
-      !form.pksDocumentName && "Dokumen PKS & lampiran wajib diunggah.",
-    ].filter(Boolean),
-    [
-      !form.coverageType && "Jenis pertanggungan wajib dipilih.",
-      !form.ageMin && "Usia minimum peserta wajib diisi.",
-      !form.ageMax && "Usia maksimum peserta wajib diisi.",
-      Number(form.ageMin || 0) > Number(form.ageMax || 0) && "Minimal usia tidak boleh melebihi maksimal.",
-      !form.npCriteria && "Kriteria validasi santunan wajib dipilih.",
-      !form.currencyCode && "Mata uang wajib dipilih.",
-      !form.npAMin && "Nilai pertanggungan meninggal dunia wajib diisi.",
-      !form.riskClass && "Kelas risiko wajib dipilih.",
-      !form.riskExposure && "Risk exposure wajib dipilih.",
-    ].filter(Boolean),
-    [!form.wordingType && "Wording wajib dipilih.", !form.clauses.length && "Minimal satu klausula wajib dipilih."].filter(Boolean),
-    [!form.policyFee && "Biaya polis wajib diisi."].filter(Boolean),
-  ];
+  const stepValidationMessages = buildStepValidationMessages(form);
+  const stepCompletion = getStepCompletion(stepValidationMessages);
+  const { canEdit, actionLabel: finalActionLabel } = getRekananEditMode({ roleView, configStatus, detailOnly });
+  const workflowStatusLabel = listStatusFromWorkflowStatus(configStatus);
+  const coveragePeriod = [form.startDate, form.endDate].filter(Boolean).join(" - ") || "-";
   const currentStepErrors = stepValidationMessages[stepIndex] || [];
-  const canSubmit = !detailOnly && !currentStepErrors.length && Boolean(nextWorkflowStatus(roleView, configStatus));
+  const allStepErrors = stepValidationMessages.flat();
+  const noticeItems = stepIndex === FORM_STEPS.length - 1 ? allStepErrors : currentStepErrors;
+  const canSubmit = canAdvanceRekananWorkflow({ actionLabel: finalActionLabel, stepValidationMessages });
 
   function patchForm(key, value) {
     if (!canEdit) return;
-    setSimulationActive(false);
-    setShowValidationNotice(false);
+    setDraftSaved(false);
     setForm((current) => ({ ...current, [key]: value }));
   }
 
   function toggleClause(clause) {
     if (!canEdit) return;
-    setSimulationActive(false);
+    setDraftSaved(false);
     setForm((current) => ({
       ...current,
       clauses: current.clauses.includes(clause) ? current.clauses.filter((item) => item !== clause) : [...current.clauses, clause],
@@ -269,7 +269,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
 
   function addCustomClause() {
     if (!canEdit || !form.additionalClauseTitle.trim()) return;
-    setSimulationActive(false);
+    setDraftSaved(false);
     setForm((current) => ({
       ...current,
       additionalClauseTitle: "",
@@ -287,35 +287,39 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
 
   function removeCustomClause(id) {
     if (!canEdit) return;
-    setSimulationActive(false);
+    setDraftSaved(false);
     setForm((current) => ({ ...current, customClauses: current.customClauses.filter((item) => item.id !== id) }));
   }
 
   function fillSimulationForm() {
     if (!canEdit) return;
-    setSimulationActive(true);
-    setShowValidationNotice(false);
+    setDraftSaved(false);
+    setValidationAttempted(false);
     setForm(makeSimulationForm(product));
   }
 
   function goToStep(targetIndex) {
-    setShowValidationNotice(false);
     setStepIndex(targetIndex);
   }
 
   function moveNextStep() {
     if (currentStepErrors.length) {
-      setShowValidationNotice(true);
+      setValidationAttempted(true);
       return;
     }
-    setShowValidationNotice(false);
     setStepIndex((current) => current + 1);
+  }
+
+  function saveDraft() {
+    if (!canEdit) return;
+    onStatusChange?.(configStatus, buildSubmittedForm(form));
+    setDraftSaved(true);
   }
 
   function submitConfig() {
     if (stepIndex < FORM_STEPS.length - 1) return;
-    if (currentStepErrors.length) {
-      setShowValidationNotice(true);
+    if (!canSubmit) {
+      setValidationAttempted(true);
       return;
     }
     if (detailOnly) return;
@@ -323,6 +327,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     if (!nextStatus) return;
     setConfigStatus(nextStatus);
     setRoleView(defaultRoleForWorkflowStatus(nextStatus));
+    setDraftSaved(false);
     onStatusChange?.(nextStatus, buildSubmittedForm(form));
   }
 
@@ -372,7 +377,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </div>
           <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} />
           <FormSelect label="Risk Exposure" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} />
-          <FormInput label="Rate Premi (‰)" value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} />
+          <FormInput label={"Rate Premi (\u2030)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} />
           <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} />
         </div>
       );
@@ -413,20 +418,114 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       );
     }
     return (
-      <div className="grid gap-3 md:grid-cols-2">
-        <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="25000" />
-        <FormInput label="Biaya Materai (Sesuai Star)" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly />
-        <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
-        <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+      <div className="grid gap-4">
+        <div className="grid gap-2 md:grid-cols-4">
+          {FORM_STEPS.map((step, index) => (
+            <CompletionRow key={step} label={step} complete={stepCompletion[index]?.complete} missingCount={stepCompletion[index]?.missingCount || 0} />
+          ))}
+        </div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <SummaryTile label="Tertanggung" value={form.insuredName} />
+          <SummaryTile label="Polis Induk / PKS" value={form.masterPolicyNo} />
+          <SummaryTile label="Periode" value={coveragePeriod} />
+          <SummaryTile label="Produk" value={form.product || product.title} />
+          <SummaryTile label="Status" value={workflowStatusLabel} tone={workflowStatusLabel === "Aktif" ? "success" : "warning"} />
+          <SummaryTile label="Aksi Role" value={finalActionLabel || "Tidak ada aksi lanjutan"} />
+          <SummaryTile label="Kode Tertanggung" value={form.insuredCode} />
+          <SummaryTile label="Email Korespondensi" value={form.correspondenceEmail} />
+        </div>
+        <div className="rounded-xl border border-[#DCE5F2] bg-[#F8FBFF] p-4">
+          <div className="mb-3 text-[13px] font-bold text-[#061B49]">Biaya dan Komisi</div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="25000" />
+            <FormInput label="Biaya Materai (Sesuai Star)" value={form.stampDuty} onChange={(value) => patchForm("stampDuty", value)} readOnly />
+            <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+            <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} />
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
-      <PageIntro title={`${detailOnly ? "Detail" : renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`} description="" action={<div className="flex items-center gap-2"><button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]"><Wand2 className="h-4 w-4" aria-hidden="true" /></button><div className="relative"><button type="button" onClick={() => !detailOnly && setRoleMenuOpen((value) => !value)} disabled={detailOnly} title={`View as ${roleView}`} aria-label={`View as ${roleView}`} aria-expanded={roleMenuOpen} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]"><UserCog className="h-4 w-4" aria-hidden="true" /></button>{roleMenuOpen ? <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-lg border border-[#DCE5F2] bg-white py-1 shadow-xl">{ROLE_OPTIONS.map((role) => <button key={role} type="button" onClick={() => { setRoleView(role); setRoleMenuOpen(false); }} className={cls("flex h-9 w-full items-center px-3 text-left text-[12px] font-bold hover:bg-[#F3F8FF]", roleView === role ? "bg-[#EEF5FF] text-[#005FD7]" : "text-[#0C2454]")}>{role}</button>)}</div> : null}</div></div>} />
-      <section className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_8px_20px_rgba(12,36,84,0.04)]"><div className="flex gap-1 overflow-x-auto">{FORM_STEPS.map((step, index) => <button key={step} type="button" onClick={() => goToStep(index)} className={cls("relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-bold transition", stepIndex === index ? "bg-[#F3F8FF] text-[#005FD7]" : "text-[#65759B] hover:bg-[#F8FBFF] hover:text-[#0C2454]")}><span className={cls("h-2 w-2 shrink-0 rounded-full", index < stepIndex ? "bg-emerald-600" : stepIndex === index ? "bg-[#005FD7]" : "bg-[#C8D4E2]")} /><span className="min-w-0 truncate">{step}</span>{index < stepIndex ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : null}{stepIndex === index ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#005FD7]" /> : null}</button>)}</div></section>
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]"><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3"><div><div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><Shield className="h-4 w-4 text-[#005FD7]" />{FORM_STEPS[stepIndex]}</div><div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div></div></div>{canEdit && showValidationNotice ? <RequiredItemsNotice items={currentStepErrors} /> : null}{renderStepContent()}<div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between"><button type="button" onClick={stepIndex === 0 ? onBack : () => { setShowValidationNotice(false); setStepIndex((current) => current - 1); }} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">{stepIndex === 0 ? "Kembali" : "Sebelumnya"}</button><div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={onBack} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">Simpan Draf</button>{stepIndex < FORM_STEPS.length - 1 ? <button type="button" onClick={moveNextStep} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", currentStepErrors.length > 0 ? "bg-slate-400 hover:bg-slate-500" : "bg-[#005FD7] hover:bg-[#0052BA]")}>Lanjut</button> : <button type="button" onClick={submitConfig} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", canSubmit ? "bg-[#005FD7] hover:bg-[#0052BA]" : "bg-slate-400 hover:bg-slate-500")}>{finalActionLabel}</button>}</div></div></section>
+      <PageIntro
+        title={`${detailOnly ? "Detail" : renewal ? "Perpanjang" : "Konfigurasi"} Rekanan - ${product.title}`}
+        description=""
+        action={
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+              <Wand2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="relative">
+              <button type="button" onClick={() => !detailOnly && setRoleMenuOpen((value) => !value)} disabled={detailOnly} title={`View as ${roleView}`} aria-label={`View as ${roleView}`} aria-expanded={roleMenuOpen} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D7E0ED] bg-white text-[#005FD7] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+                <UserCog className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {roleMenuOpen ? (
+                <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-lg border border-[#DCE5F2] bg-white py-1 shadow-xl">
+                  {ROLE_OPTIONS.map((role) => (
+                    <button key={role} type="button" onClick={() => { setRoleView(role); setRoleMenuOpen(false); setDraftSaved(false); }} className={cls("flex h-9 w-full items-center px-3 text-left text-[12px] font-bold hover:bg-[#F3F8FF]", roleView === role ? "bg-[#EEF5FF] text-[#005FD7]" : "text-[#0C2454]")}>
+                      {role}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        }
+      />
+      <section className="rounded-lg border border-[#DCE5F2] bg-white px-3 py-2 shadow-[0_8px_20px_rgba(12,36,84,0.04)]">
+        <div className="flex gap-1 overflow-x-auto">
+          {FORM_STEPS.map((step, index) => {
+            const tone = getTabTone({ index, activeIndex: stepIndex, completion: stepCompletion, validationAttempted });
+            const hasError = tone === "error" || tone === "activeError";
+            const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
+            const isComplete = tone === "complete" || tone === "activeComplete";
+            return (
+              <button key={step} type="button" onClick={() => goToStep(index)} className={cls("relative flex min-w-[160px] flex-1 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[12px] font-bold transition", isActive ? "bg-[#F3F8FF] text-[#005FD7]" : hasError ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "text-[#65759B] hover:bg-[#F8FBFF] hover:text-[#0C2454]")}>
+                <span className={cls("h-2 w-2 shrink-0 rounded-full", hasError ? "bg-amber-500" : isActive ? "bg-[#005FD7]" : isComplete ? "bg-emerald-600" : "bg-[#C8D4E2]")} />
+                <span className="min-w-0 truncate">{step}</span>
+                {hasError ? <AlertTriangle className="ml-auto h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
+                {isComplete && !hasError ? <BadgeCheck className="ml-auto h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
+                {isActive ? <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#005FD7]" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF7] pb-3">
+          <div>
+            <div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]">
+              <Shield className="h-4 w-4 text-[#005FD7]" />
+              {FORM_STEPS[stepIndex]}
+            </div>
+            <div className="mt-1 text-[12px] text-[#65759B]">Step {stepIndex + 1} dari {FORM_STEPS.length}</div>
+          </div>
+          {draftSaved ? <div className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">Draf tersimpan</div> : null}
+        </div>
+        {validationAttempted && noticeItems.length > 0 ? <RequiredItemsNotice items={noticeItems} /> : null}
+        {renderStepContent()}
+        <div className="mt-5 flex flex-col gap-2 border-t border-[#E6EDF7] pt-4 sm:flex-row sm:justify-between">
+          <button type="button" onClick={stepIndex === 0 ? onBack : () => setStepIndex((current) => current - 1)} className="h-9 rounded-lg border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">
+            {stepIndex === 0 ? "Kembali" : "Sebelumnya"}
+          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={saveDraft} disabled={!canEdit} className="h-9 rounded-lg border border-[#D7E0ED] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF] disabled:cursor-not-allowed disabled:text-[#A7B3C8]">
+              Simpan Draf
+            </button>
+            {stepIndex < FORM_STEPS.length - 1 ? (
+              <button type="button" onClick={moveNextStep} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", currentStepErrors.length > 0 ? "bg-slate-400 hover:bg-slate-500" : "bg-[#005FD7] hover:bg-[#0052BA]")}>
+                Lanjut
+              </button>
+            ) : finalActionLabel ? (
+              <button type="button" onClick={submitConfig} className={cls("h-9 rounded-lg px-4 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)]", canSubmit ? "bg-[#005FD7] hover:bg-[#0052BA]" : "bg-slate-400 hover:bg-slate-500")}>
+                {finalActionLabel}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
