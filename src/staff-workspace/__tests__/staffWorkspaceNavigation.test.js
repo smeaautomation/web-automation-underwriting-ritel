@@ -29,3 +29,17 @@ test("partner menu is labeled Rekanan while keeping add-partner route key", () =
   assert.equal(item.label, "Rekanan");
   assert.equal(item.slug, "add-partner");
 });
+
+test("workspace menu reads Rekanan product paths as the Rekanan menu", () => {
+  const menu = readPortalMenuFromUrl("http://localhost/dashboard/rekanan/life-guard?journey=internal-workspace", "dashboard");
+
+  assert.equal(menu, "add-partner");
+});
+
+test("workspace menu preserves Rekanan product path while staying on Rekanan", () => {
+  const url = portalMenuUrlFromUrl("http://localhost/dashboard/rekanan/life-guard?journey=internal-workspace&menu=add-partner", "add-partner");
+
+  assert.equal(url.pathname, "/dashboard/rekanan/life-guard");
+  assert.equal(url.searchParams.get("journey"), "internal-workspace");
+  assert.equal(url.searchParams.has("menu"), false);
+});

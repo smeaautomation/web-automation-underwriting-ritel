@@ -17,6 +17,11 @@ const PORTAL_MENU_KEYS = STAFF_NAV_ITEMS.map((item) => item.key);
 const PORTAL_MENU_SLUGS = STAFF_NAV_ITEMS.reduce((map, item) => ({ ...map, [item.key]: item.slug }), {});
 const STAFF_WORKSPACE_BASE_PATH = "/dashboard";
 
+function isRekananConfigPath(url) {
+  const pathParts = url.pathname.split("/").filter(Boolean);
+  return pathParts[0] === "dashboard" && pathParts[1] === "rekanan";
+}
+
 export function normalizePortalMenu(value, fallback = "dashboard") {
   if (PORTAL_MENU_KEYS.includes(value)) return value;
   return Object.entries(PORTAL_MENU_SLUGS).find(([, slug]) => slug === value)?.[0] || fallback;
@@ -28,6 +33,7 @@ function portalMenuSlug(menu) {
 
 export function readPortalMenuFromUrl(urlInput, defaultTab) {
   const url = urlInput instanceof URL ? urlInput : new URL(urlInput, "http://localhost/");
+  if (isRekananConfigPath(url)) return "add-partner";
   const pathSlug = url.pathname.split("/").filter(Boolean).pop();
   const menuParam = url.searchParams.get("menu");
   const journey = url.searchParams.get("journey");
@@ -38,8 +44,11 @@ export function readPortalMenuFromUrl(urlInput, defaultTab) {
 export function portalMenuUrlFromUrl(urlInput, menu) {
   const nextUrl = urlInput instanceof URL ? new URL(urlInput.toString()) : new URL(urlInput, "http://localhost/");
   const normalizedMenu = normalizePortalMenu(menu);
-  nextUrl.pathname = STAFF_WORKSPACE_BASE_PATH;
-  if (normalizedMenu === "dashboard") nextUrl.searchParams.delete("menu");
+  const preserveRekananPath = normalizedMenu === "add-partner" && isRekananConfigPath(nextUrl);
+  if (!preserveRekananPath) {
+    nextUrl.pathname = STAFF_WORKSPACE_BASE_PATH;
+  }
+  if (normalizedMenu === "dashboard" || preserveRekananPath) nextUrl.searchParams.delete("menu");
   else nextUrl.searchParams.set("menu", normalizedMenu);
   return nextUrl;
 }
