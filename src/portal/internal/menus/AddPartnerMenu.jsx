@@ -16,7 +16,6 @@ import {
   Shield,
   User,
   X,
-  Settings,
 } from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
@@ -108,8 +107,8 @@ const REKANAN_ROWS = [
   },
 ];
 
-const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
 const ALL_FILTER_LABEL = "Semua";
+const SUPPORTED_REKANAN_PRODUCT_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { icon: Shield, code: "705", template: "Polis Induk Kecelakaan Diri" },
   "Trip Guard": { icon: Route, code: "728", template: "Paket Perjalanan" },
@@ -126,7 +125,7 @@ function productSlug(title) {
 }
 
 function productTitleFromSlug(slug) {
-  return PRODUCT_PICKER_TITLES.find((title) => productSlug(title) === slug) || "";
+  return PRODUCTS.find((product) => productSlug(product.title) === slug)?.title || "";
 }
 
 function readConfigParams() {
@@ -141,15 +140,21 @@ function replaceLegacyConfigUrl() {
 
 function categoryIcon(label) {
   if (label === "Properti") return Building2;
-  if (label === "Mobil") return Car;
-  if (label === "Motor") return Settings;
+  if (label === "Kendaraan") return Car;
   if (label === "Personal") return User;
   if (label === "Lainnya") return CreditCard;
   return CreditCard;
 }
 
 function isVehicleCategory(category) {
-  return category === "Mobil" || category === "Motor";
+  return category === "Kendaraan";
+}
+
+function pickerCategoryLabel(category) {
+  if (category === "Kecelakaan Diri") return "Personal";
+  if (category === "Harta Benda") return "Properti";
+  if (category === "Kendaraan") return "Kendaraan";
+  return "Lainnya";
 }
 
 function rekananStatusClass(status) {
@@ -202,8 +207,7 @@ export default function AddPartnerMenu() {
   const categoryFilters = [
     { label: ALL_FILTER_LABEL, icon: categoryIcon(ALL_FILTER_LABEL) },
     { label: "Properti", icon: categoryIcon("Properti") },
-    { label: "Mobil", icon: categoryIcon("Mobil") },
-    { label: "Motor", icon: categoryIcon("Motor") },
+    { label: "Kendaraan", icon: categoryIcon("Kendaraan") },
     { label: "Personal", icon: categoryIcon("Personal") },
     { label: "Lainnya", icon: categoryIcon("Lainnya") },
   ];
@@ -214,15 +218,21 @@ export default function AddPartnerMenu() {
     const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
     return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
   });
-  const pickerProducts = PRODUCT_PICKER_TITLES.map((title) => {
-    const product = productByTitle(title);
-    return { ...product, pickerTitle: title, meta: PRODUCT_TEMPLATE_META[title] || { icon: Shield, code: "", template: "Template Rekanan" } };
+  const pickerProducts = PRODUCTS.map((product) => {
+    const defaultIcon = product.category === "Kendaraan" ? Car : product.category === "Harta Benda" ? Building2 : Shield;
+    return {
+      ...product,
+      pickerCategory: pickerCategoryLabel(product.category),
+      pickerTitle: product.title,
+      supported: SUPPORTED_REKANAN_PRODUCT_TITLES.includes(product.title),
+      meta: PRODUCT_TEMPLATE_META[product.title] || { icon: defaultIcon, code: "", template: "" },
+    };
   });
-  const pickerCategories = [ALL_FILTER_LABEL, ...Array.from(new Set(pickerProducts.map((product) => product.category).filter(Boolean)))];
+  const pickerCategories = categoryFilters.map((item) => item.label);
   const filteredPickerProducts = pickerProducts.filter((product) => {
     const keyword = productSearch.trim().toLowerCase();
-    const matchesCategory = productCategory === ALL_FILTER_LABEL || product.category === productCategory;
-    const searchable = [product.title, product.category, product.desc, product.meta.code, product.meta.template].join(" ").toLowerCase();
+    const matchesCategory = productCategory === ALL_FILTER_LABEL || product.pickerCategory === productCategory;
+    const searchable = [product.title, product.category, product.pickerCategory, product.desc, product.meta.code, product.meta.template].join(" ").toLowerCase();
     return matchesCategory && (!keyword || searchable.includes(keyword));
   });
 
@@ -346,12 +356,12 @@ export default function AddPartnerMenu() {
               <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
               {filteredRows.map((row) => (
                 <tr key={row.id} className="hover:bg-[#F8FAFC]">
-                  <td className="whitespace-nowrap px-4 py-4 font-bold">{row.partnerName}</td>
-                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.product}</td>
-                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.policyNo}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-medium">{row.partnerName}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-medium">{row.product}</td>
+                  <td className="whitespace-nowrap px-4 py-4 font-medium">{row.policyNo}</td>
                   <td className="whitespace-nowrap px-4 py-4"><span className={cls("inline-flex h-6 items-center rounded-md border px-3 text-[11px] font-bold", rekananStatusClass(row.status))}>{row.status}</span></td>
                   <td className="whitespace-nowrap px-4 py-4">
-                    <div className="font-medium">{row.period}</div>
+                    <div>{row.period}</div>
                     <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAt}</div>
                   </td>
                   <td className="relative whitespace-nowrap px-4 py-4">
@@ -397,8 +407,8 @@ export default function AddPartnerMenu() {
           <div className="relative max-h-[calc(100vh-48px)] w-full max-w-[760px] overflow-hidden rounded-xl border border-[#DCE5F2] bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[#E6EDF7] px-4 py-4">
               <div>
-                <div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><BadgeCheck className="h-4 w-4 text-[#005FD7]" />Pilih Produk Rekanan</div>
-                <div className="mt-1 text-[12px] font-semibold text-[#65759B]">Pilih produk yang akan dikonfigurasi untuk rekanan ini. {PRODUCT_PICKER_TITLES.length} produk tersedia.</div>
+                <div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><BadgeCheck className="h-4 w-4 text-[#005FD7]" />Pilih Produk</div>
+                <div className="mt-1 text-[12px] font-semibold text-[#65759B]">Pilih produk yang akan dikonfigurasi untuk rekanan ini.</div>
               </div>
               <button type="button" onClick={() => setModalOpen(false)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#DCE5F2] bg-white text-[#526488] hover:bg-[#F3F8FF]" aria-label="Tutup pilih produk"><X className="h-4 w-4" /></button>
             </div>
@@ -409,31 +419,25 @@ export default function AddPartnerMenu() {
               </label>
               <div className="flex flex-wrap gap-2">
                 {pickerCategories.map((item) => (
-                  <button key={item} type="button" onClick={() => setProductCategory(item)} className={cls("h-8 rounded-full border px-3 text-[11px] font-bold transition", productCategory === item ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#DCE5F2] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
+                  <button key={item} type="button" onClick={() => setProductCategory(item)} className={cls("h-8 rounded-full border px-3 text-[11px] font-medium transition", productCategory === item ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#DCE5F2] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
                     {item}
                   </button>
                 ))}
               </div>
               {filteredPickerProducts.length ? (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-2">
                   {filteredPickerProducts.map((product) => {
                 const ProductIcon = product.meta.icon;
                 return (
-                  <button key={product.pickerTitle} type="button" onClick={() => openConfigPage(product.pickerTitle)} className="group grid min-h-[150px] gap-3 rounded-xl border border-[#DCE5F2] bg-white p-3 text-left transition hover:border-[#005FD7] hover:shadow-[0_10px_24px_rgba(0,95,215,0.12)]">
-                    <span className="flex items-start gap-3">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#EEF5FF] text-[#005FD7] transition group-hover:bg-[#005FD7] group-hover:text-white">
+                  <button key={product.pickerTitle} type="button" onClick={() => product.supported && openConfigPage(product.pickerTitle)} disabled={!product.supported} className={cls("group flex min-h-[72px] items-center gap-3 rounded-xl border px-4 py-3 text-left transition", product.supported ? "border-[#DCE5F2] bg-white hover:border-[#005FD7] hover:bg-[#F8FBFF]" : "cursor-not-allowed border-[#E5EAF1] bg-[#F8FAFC] text-[#9AAAC0]")}>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF5FF] text-[#005FD7] transition group-hover:bg-[#005FD7] group-hover:text-white">
                       <ProductIcon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-black text-[#061B49]">{product.title}</span>
-                        <span className="mt-1 inline-flex rounded-full bg-[#EEF5FA] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#004B78]">{product.category}</span>
-                      </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cls("block truncate text-[15px] font-semibold", product.supported ? "text-[#061B49]" : "text-[#7E93AA]")}>{product.title}</span>
+                      <span className={cls("mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium", product.supported ? "bg-[#EEF5FA] text-[#004B78]" : "bg-[#EEF2F6] text-[#7E93AA]")}>{product.pickerCategory}</span>
                     </span>
-                    <span className="text-[12px] font-medium leading-5 text-[#5F7A99]">{product.desc || "Konfigurasi produk rekanan."}</span>
-                    <span className="flex flex-wrap items-center gap-2">
-                      {product.meta.code ? <span className="rounded-md border border-[#DCE5F2] bg-[#F8FBFF] px-2 py-1 text-[10px] font-black text-[#526488]">COB {product.meta.code}</span> : null}
-                      <span className="rounded-md bg-[#F3F8FF] px-2 py-1 text-[10px] font-black text-[#005FD7] transition group-hover:bg-[#005FD7] group-hover:text-white">{product.meta.template}</span>
-                    </span>
+                    <span className={cls("text-[18px] font-medium transition", product.supported ? "text-[#9AAAC0] group-hover:text-[#005FD7]" : "text-[#C1CDD9]")}>{product.supported ? "+" : "-"}</span>
                   </button>
                 );
                   })}

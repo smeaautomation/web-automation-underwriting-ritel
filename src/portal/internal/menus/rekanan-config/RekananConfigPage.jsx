@@ -1252,7 +1252,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </SectionPanel>
           <SectionPanel title="Polis Induk">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
+              <div className="md:col-span-2">
+                <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
+              </div>
               <div className="md:col-span-2">
                 <ToggleQuestionCard checked={form.hasPolicyReference} disabled={!canEdit} title="Apakah terdapat Polis Induk atau PKS?" description="Centang jika rekanan sudah memiliki nomor Polis Induk, PKS, atau keduanya." onToggle={togglePolicyReference}>
                   <div className="grid gap-3">
@@ -1285,7 +1287,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 </ToggleQuestionCard>
               </div>
               <div className="md:col-span-2">
-                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu Pertanggungan</div>
+                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu</div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
                   <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
