@@ -90,7 +90,7 @@ const TRAVEL_SAFE_COVERAGE_RULES = {
 function normalizeTravelCoverageType(value) {
   const coverage = String(value || "").trim().toLowerCase();
   if (coverage.includes("domestik")) return "Domestik";
-  if (coverage.includes("internasional")) return "International";
+  if (coverage.includes("internasional") || coverage.includes("international")) return "International";
   return "";
 }
 
@@ -199,6 +199,7 @@ export function buildStepValidationMessages(form) {
   return [
     [
       !form.insuredCode && "Kode tertanggung wajib diisi.",
+      !form.correspondencePhone && "Nomor handphone wajib diisi.",
       !form.correspondenceEmail && "Alamat email wajib diisi.",
       form.correspondenceEmail && !isValidEmail(form.correspondenceEmail) && "Format alamat email tidak valid.",
       !form.acquisitionCode && "Sumber bisnis wajib dipilih.",
@@ -331,7 +332,7 @@ export function buildWorkflowActivityLogs({ form }) {
 }
 
 export function getRekananEditMode({ roleView, configStatus, detailOnly }) {
-  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker") || (roleView === "Approver" && configStatus === "Approval"));
+  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker"));
   const actionLabel = detailOnly
     ? ""
     : roleView === "Maker" && configStatus === "Draft"
