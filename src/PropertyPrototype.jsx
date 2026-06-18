@@ -10,11 +10,13 @@ import {
   ArrowLeft,
   Bell,
   Building2,
+  Calculator,
   Camera,
   CameraOff,
   Check,
   CheckCircle2,
   ChevronDown,
+  CreditCard,
   FileText,
   Flame,
   Home,
@@ -29,6 +31,7 @@ import {
   Trash2,
   User,
   Wallet,
+  Wand2,
   Waves,
   X,
   Car,
@@ -38,6 +41,7 @@ import { getPropertyExtensions, getPropertyVariant } from "./propertyProductConf
 import { CustomerDataJourneyShell } from "./components/CustomerDataJourneyShell.jsx";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import { PremiumBreakdown, PremiumPriceHero } from "./components/PremiumSummaryBlocks.jsx";
+import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
 
 const PROPERTY_TYPES = ["Rumah Tinggal", "Ruko", "Toko", "Kantor", "Kos-kosan"];
 const OBJECT_TYPES = ["Bangunan", "Inventaris / Isi", "Stok", "Mesin / Peralatan"];
@@ -695,10 +699,21 @@ function CurrencyInput({ value, onChange, placeholder = "", invalid = false }) {
 function StepNode({ step, title, subtitle, active, done, icon, onClick }) {
   const content = (
     <div className="relative flex flex-1 flex-col items-center text-center">
-      <div className={cls("flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white", done ? "border-green-600 text-green-600" : active ? "border-[#0A4D82] text-[#0A4D82]" : "border-slate-300 text-slate-300")}>{done ? <CheckCircle2 className="h-4 w-4" /> : icon}</div>
-      <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{step}</div>
-      <div className={cls("mt-0.5 text-[14px] font-bold", active || done ? "text-slate-900" : "text-slate-500")}>{title}</div>
-      <div className={cls("mt-0.5 text-[12px]", active ? "text-[#E8A436]" : done ? "text-green-600" : "text-slate-400")}>{subtitle}</div>
+      <div
+        className={cls(
+          "flex h-[42px] w-[42px] items-center justify-center rounded-full border-2 bg-white",
+          done
+            ? "border-green-600 text-green-600"
+            : active
+              ? "border-[#0A4D82] text-[#0A4D82] shadow-[0_0_0_4px_rgba(10,77,130,0.16)]"
+              : "border-[#C4D3E3] text-[#8EA4BD]"
+        )}
+      >
+        {done ? <CheckCircle2 className="h-[17px] w-[17px]" /> : icon}
+      </div>
+      <div className="mt-[11px] text-[13px] font-medium uppercase leading-none tracking-[0.02em] text-[#6F88A2]">{step}</div>
+      <div className="mt-[7px] text-[17px] font-bold leading-none text-[#071323]">{title}</div>
+      <div className={cls("mt-[8px] text-[13px] font-medium leading-none", active ? "text-[#FF8A00]" : done ? "text-green-600" : "text-[#6F88A2]")}>{subtitle}</div>
     </div>
   );
   if (!onClick) return content;
@@ -1536,44 +1551,26 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
           </div>
 
           <div className="relative flex items-center justify-end gap-2 md:gap-3">
-            <div className="relative hidden md:block">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginMenuOpen(false);
-                  setViewerMenuOpen((current) => !current);
-                }}
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-white/15"
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">View as</span>
-                <span className="max-w-[126px] truncate font-semibold">{isInternalPreview ? "Internal" : "Calon Tertanggung"}</span>
-                <ChevronDown className={cls("h-4 w-4 text-white/85 transition", viewerMenuOpen && "rotate-180")} />
-              </button>
-              {viewerMenuOpen ? (
-                <div className="absolute right-0 top-[calc(100%+10px)] z-40 w-[220px] rounded-[14px] border border-[#D9E1EA] bg-white p-2 shadow-[0_20px_45px_rgba(15,23,42,0.16)]">
-                  {[
-                    { key: "internal", label: "Internal" },
-                    { key: "customer", label: "Calon Tertanggung" },
-                  ].map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        setViewerMenuOpen(false);
-                        setLoginMenuOpen(false);
-                        onViewerModeChange(item.key);
-                      }}
-                      className={cls(
-                        "flex w-full items-center justify-center rounded-[10px] px-3 py-3 text-center text-sm font-semibold hover:bg-[#F7FAFD]",
-                        (isInternalPreview ? "internal" : "customer") === item.key ? "bg-[#F7FAFD] text-[#0A4D82]" : "text-slate-700"
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <ToolbarRoleMenu
+              title={`View as ${isInternalPreview ? "Internal" : "Calon Tertanggung"}`}
+              open={viewerMenuOpen}
+              onToggle={() => {
+                setLoginMenuOpen(false);
+                setViewerMenuOpen((current) => !current);
+              }}
+              options={[
+                { key: "internal", label: "Internal" },
+                { key: "customer", label: "Calon Tertanggung" },
+              ]}
+              selectedKey={isInternalPreview ? "internal" : "customer"}
+              onSelect={(role) => {
+                setViewerMenuOpen(false);
+                setLoginMenuOpen(false);
+                onViewerModeChange(role);
+              }}
+              className="hidden md:block"
+              menuClassName="w-[220px]"
+            />
             {isInternalPreview ? (
               <>
                 <button type="button" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-slate-800 shadow-sm md:px-4">
@@ -2048,7 +2045,7 @@ function ExternalPaymentPage({
             <button type="button" onClick={onNavigateProducts} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button>
           </div>
           <div className="flex items-center justify-end gap-3 text-white">
-            {onSimulate ? <button type="button" onClick={onSimulate} className="hidden h-10 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-white/15 md:inline-flex">Simulasi</button> : null}
+            {onSimulate ? <ToolbarIconButton title="Simulasi" onClick={onSimulate} className="hidden shadow-sm transition md:grid" /> : null}
             {guestMode ? (
               <button
                 type="button"
@@ -2304,7 +2301,6 @@ export default function PropertyStepOneFrontendCompact({
   onOperatingSignal = () => {},
   onOpenWorkspace = () => {},
   onOpenQueue = () => {},
-  onOpenPartnerConfig = () => {},
 }) {
   const availablePropertyTypes = useMemo(() => {
     const filtered = allowedPropertyTypes.filter((item) => PROPERTY_TYPES.includes(item));
@@ -3243,7 +3239,15 @@ export default function PropertyStepOneFrontendCompact({
           </div>
           <div className="hidden items-center gap-3 md:flex"><button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><Home className="h-4 w-4" />Beranda</button><button type="button" onClick={() => { if (embedded && onExit) onExit(); else setScreen("catalog"); }} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button></div>
           <div className="relative flex items-center justify-end gap-4 text-white">
-            <button type="button" onClick={fillDemoForCurrentStep} className="hidden rounded-[10px] border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 md:inline-flex md:text-sm">Simulasi</button>
+            <button
+              type="button"
+              onClick={fillDemoForCurrentStep}
+              title="Simulasi"
+              aria-label="Simulasi"
+              className="hidden h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 md:grid"
+            >
+              <Wand2 className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button type="button" onClick={() => setShowUserMenu((prev) => !prev)} className="relative inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">ID</span>{sessionName}{helpRequestSent ? <span className="absolute -right-1 -top-1 inline-flex h-3 w-3 rounded-full bg-red-500 ring-2 ring-white" /> : null}</button>
             <button type="button" aria-label="Lihat notifikasi" className="hidden h-11 w-11 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 text-white shadow-sm hover:bg-white/15 md:inline-flex"><Bell className="h-4 w-4" /></button>
             <UserMenu
@@ -3262,13 +3266,6 @@ export default function PropertyStepOneFrontendCompact({
                   onClick: () => {
                     setShowUserMenu(false);
                     onOpenQueue();
-                  },
-                },
-                {
-                  label: "Konfigurasi Partner",
-                  onClick: () => {
-                    setShowUserMenu(false);
-                    onOpenPartnerConfig();
                   },
                 },
               ]}
@@ -3293,17 +3290,14 @@ export default function PropertyStepOneFrontendCompact({
                 <button type="button" tabIndex={-1} aria-hidden="true" className="pointer-events-none invisible inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
               </div>
               <div className="mt-6 text-center text-white"><div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">Selamat datang kembali, {sessionName}</div><h1 className="mt-4 text-[32px] font-bold tracking-tight md:text-[40px]">{activeVariant.title}</h1><p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeVariant.heroSubtitle}</p></div>
-              <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-7 md:max-w-4xl md:p-5">
-                <div className="rounded-2xl border border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5">
-                  <div className="flex flex-col gap-5 md:flex-row md:gap-5">
-                    <StepNode step="Langkah 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Sedang diisi" : "Selesai"} active={internalStep === 1} done={internalStep > 1} icon={<Wallet className="h-4 w-4" />} onClick={() => { if (internalStep !== 1) setInternalStep(1); }} />
-                    <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-                    <StepNode step="Langkah 2" title="Data Lanjutan" subtitle={internalStep === 2 ? "Sedang diisi" : "Menunggu"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} icon={<FileText className="h-4 w-4" />} onClick={() => { if (quoted || multiPolicyForm.quoted) setInternalStep(2); }} />
-                    {!isInternalMode ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
+              <div className="mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]">
+                <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
+                    <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
+                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} icon={<Calculator className="h-[17px] w-[17px]" />} onClick={() => { if (internalStep !== 1) setInternalStep(1); }} />
+                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} icon={<FileText className="h-[17px] w-[17px]" />} onClick={() => { if (quoted || multiPolicyForm.quoted) setInternalStep(2); }} />
                     {!isInternalMode ? (
-                      <StepNode step="Langkah 3" title="Pembayaran" subtitle="Menunggu" active={false} done={false} icon={<Wallet className="h-4 w-4" />} />
+                      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                     ) : null}
-                  </div>
                 </div>
               </div>
             </div>
