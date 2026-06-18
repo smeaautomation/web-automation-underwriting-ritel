@@ -6,9 +6,12 @@ import {
   ChevronDown,
   CreditCard,
   Eye,
+  GraduationCap,
   Pencil,
+  Plane,
   Power,
   RefreshCw,
+  Route,
   Search,
   Shield,
   User,
@@ -109,9 +112,9 @@ const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Trave
 const ALL_FILTER_LABEL = "Semua";
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { icon: Shield, code: "705", template: "Polis Induk Kecelakaan Diri" },
-  "Trip Guard": { icon: User, code: "728", template: "Paket Perjalanan" },
-  "Edu Protect": { icon: BadgeCheck, code: "705", template: "Paket Pendidikan" },
-  "Travel Safe": { icon: Car, code: "794", template: "Paket Travel" },
+  "Trip Guard": { icon: Route, code: "728", template: "Paket Perjalanan" },
+  "Edu Protect": { icon: GraduationCap, code: "705", template: "Paket Pendidikan" },
+  "Travel Safe": { icon: Plane, code: "794", template: "Paket Travel" },
 };
 
 function productByTitle(title) {

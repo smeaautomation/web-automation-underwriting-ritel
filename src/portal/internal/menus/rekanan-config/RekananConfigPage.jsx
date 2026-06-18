@@ -33,6 +33,12 @@ const WORKFLOW_ACTOR_NAME_BY_ROLE = {
   Checker: "Dita",
   Approver: "Ridho",
 };
+const WORKFLOW_STATUS_LABELS = {
+  Draft: "Draft",
+  Checker: "Checker",
+  Approval: "Approval",
+  Active: "Active",
+};
 const CLAUSE_LIBRARY = [
   { title: "Klausul Batasan Tanggung Jawab", wording: "Wording klausul akan ditampilkan dari database referensi." },
   { title: "Klausul Batasan Waktu Pertanggungan", wording: "Wording klausul akan ditampilkan dari database referensi." },
@@ -215,7 +221,7 @@ const CURRENCY_VALUE_ALIASES = {
 };
 const CURRENCY_SYMBOLS = {
   IDR: "Rp",
-  USD: "USD",
+  USD: "$",
   DINAR: "DINAR",
   "S.RUPE": "Rs",
   "M.RING": "RM",
@@ -343,7 +349,7 @@ function fromDateInputValue(value) {
 function normalizeTravelCoverageType(value) {
   const coverage = String(value || "").trim().toLowerCase();
   if (coverage.includes("domestik")) return "Domestik";
-  if (coverage.includes("internasional")) return "International";
+  if (coverage.includes("internasional") || coverage.includes("international")) return "International";
   return "";
 }
 
@@ -455,10 +461,12 @@ function makeInitialForm(product, row = null) {
     pksDocumentNames: [],
     pksDocuments: [],
     coverageType: "",
-    travelNpCriteria: "Minimum dan Maksimum",
+    travelNpCriteria: product.slug === TRAVEL_SAFE_SLUG ? "Minimum dan Maksimum" : "",
     travelAccidentMin: "",
     travelAccidentMax: "",
     travelAccidentRate: "",
+    travelMedicalMin: "",
+    travelMedicalMax: "",
     travelMedicalPercent: "50",
     travelMedicalRate: "0,10",
     hasTravelMedicalSetting: false,
@@ -516,12 +524,17 @@ function makeInitialForm(product, row = null) {
     pksNo: savedForm.pksNo || baseForm.pksNo,
   };
 
+  const travelCoverageDefaults = product.slug === TRAVEL_SAFE_SLUG ? applyTravelCoverageDefaults(mergedForm.coverageType) : {};
+
   return {
     ...mergedForm,
     acquisitionCode: normalizeAcquisitionSource(mergedForm.acquisitionCode),
     coverageType: product.slug === TRAVEL_SAFE_SLUG ? mergedForm.coverageType : normalizeCoverageType(mergedForm.coverageType),
     wordingType: product.slug === TRAVEL_SAFE_SLUG ? TRAVEL_SAFE_WORDING_OPTIONS[0] : normalizeWordingType(mergedForm.wordingType),
-    currencyCode: normalizeCurrencyCode(mergedForm.currencyCode),
+    currencyCode: normalizeCurrencyCode(mergedForm.currencyCode || travelCoverageDefaults.currencyCode),
+    travelAccidentMin: mergedForm.travelAccidentMin || travelCoverageDefaults.travelAccidentMin || "",
+    travelAccidentMax: mergedForm.travelAccidentMax || travelCoverageDefaults.travelAccidentMax || "",
+    travelAccidentRate: mergedForm.travelAccidentRate || travelCoverageDefaults.travelAccidentRate || "",
     hasPolicyReference: Boolean(mergedForm.hasPolicyReference || mergedForm.hasMasterPolicyNo || mergedForm.hasPksNo || mergedForm.masterPolicyNo || mergedForm.pksNo),
     hasMasterPolicyNo: Boolean(mergedForm.hasMasterPolicyNo || mergedForm.masterPolicyNo),
     hasPksNo: Boolean(mergedForm.hasPksNo || mergedForm.pksNo),
@@ -589,10 +602,12 @@ function makeSimulationForm(product) {
     ageMax: "65",
     npCriteria: "antara",
     currencyCode: product.slug === "travel-safe" ? travelSafeAccidentDefaults.currencyCode : "Rupiah Indonesia (IDR)",
-    travelNpCriteria: "Minimum dan Maksimum",
+    travelNpCriteria: "",
     travelAccidentMin: travelSafeAccidentDefaults.travelAccidentMin || "100.000",
     travelAccidentMax: travelSafeAccidentDefaults.travelAccidentMax || "200.000",
     travelAccidentRate: travelSafeAccidentDefaults.travelAccidentRate || "0,07",
+    travelMedicalMin: travelSafeAccidentDefaults.travelAccidentMin ? formatNumberInput(String(Math.round(numberValue(travelSafeAccidentDefaults.travelAccidentMin) * 0.5))) : "",
+    travelMedicalMax: travelSafeAccidentDefaults.travelAccidentMax ? formatNumberInput(String(Math.round(numberValue(travelSafeAccidentDefaults.travelAccidentMax) * 0.5))) : "",
     hasTravelMedicalSetting: true,
     travelMedicalPercent: "50",
     travelMedicalRate: travelSafeAccidentDefaults.travelMedicalRate || "0,10",
@@ -655,10 +670,13 @@ function buildSubmittedForm(form) {
   };
 }
 
-function FormInput({ label, value, onChange, placeholder = "", readOnly = false, type = "text", icon: Icon = null, prefix = "" }) {
+function FormInput({ label, value, onChange, placeholder = "", readOnly = false, type = "text", icon: Icon = null, prefix = "", required = false }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">
+        {label}
+        {required ? <span className="ml-1 text-red-500">*</span> : null}
+      </span>
       <div className="relative">
         {Icon ? <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E9AB6]" aria-hidden="true" /> : null}
         {prefix ? <span className={cls("pointer-events-none absolute top-1/2 -translate-y-1/2 text-[13px] text-slate-500", Icon ? "left-9" : "left-3.5")} aria-hidden="true">{prefix}</span> : null}
@@ -668,18 +686,23 @@ function FormInput({ label, value, onChange, placeholder = "", readOnly = false,
           readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={cls("h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10", (Icon || prefix) ? "pl-10" : "", prefix ? "pl-14" : "")}
+          className={cls("h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10", Icon ? "pl-10" : "", prefix && Icon ? "pl-[4.75rem]" : "", prefix && !Icon ? "pl-10" : "")}
         />
       </div>
     </label>
   );
 }
 
-function FormSelect({ label, value, onChange, options, disabled = false, placeholder = "" }) {
+function FormSelect({ label, value, onChange, options, disabled = false, placeholder = "", required = false }) {
   const isPlaceholder = !value;
   return (
     <label className="block">
-      {label ? <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span> : null}
+      {label ? (
+        <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">
+          {label}
+          {required ? <span className="ml-1 text-red-500">*</span> : null}
+        </span>
+      ) : null}
       <div className="relative">
         <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} className={cls("h-[44px] w-full appearance-none rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 pr-10 text-[14px] outline-none transition disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10", isPlaceholder ? "text-slate-500" : "text-slate-800")}>
           {placeholder ? <option value="" disabled hidden>{placeholder}</option> : null}
@@ -691,16 +714,19 @@ function FormSelect({ label, value, onChange, options, disabled = false, placeho
   );
 }
 
-function FormTextarea({ label, value, onChange, placeholder = "", readOnly = false }) {
+function FormTextarea({ label, value, onChange, placeholder = "", readOnly = false, required = false }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">
+        {label}
+        {required ? <span className="ml-1 text-red-500">*</span> : null}
+      </span>
       <textarea value={value} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} rows={4} className="w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 py-3 text-[14px] leading-6 text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10" />
     </label>
   );
 }
 
-function FormFileUpload({ label, value, onChange, disabled = false, multiple = false }) {
+function FormFileUpload({ label, value, onChange, disabled = false, multiple = false, required = false }) {
   const documents = Array.isArray(value)
     ? value.map((item) => typeof item === "string" ? { name: item, note: "" } : item).filter((item) => item?.name)
     : value?.trim()
@@ -709,7 +735,12 @@ function FormFileUpload({ label, value, onChange, disabled = false, multiple = f
 
   return (
     <div className="block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">{label}</span>
+      {label ? (
+        <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">
+          {label}
+          {required ? <span className="ml-1 text-red-500">*</span> : null}
+        </span>
+      ) : null}
       <div className={cls("rounded-[10px] border border-[#D5DDE6] bg-white p-2", disabled && "bg-slate-50")}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-slate-50 px-3 text-[13px] text-slate-800">
@@ -719,7 +750,7 @@ function FormFileUpload({ label, value, onChange, disabled = false, multiple = f
           <div className="flex gap-2">
             <label className={cls("inline-flex h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium transition", disabled ? "cursor-not-allowed bg-slate-200 text-slate-400" : "border border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50")}>
               <Upload className="h-4 w-4" aria-hidden="true" />
-              {documents.length ? "Tambah Dokumen" : "Unggah Dokumen"}
+              {documents.length ? "Tambah Dokumen" : ""}
               <input
                 type="file"
                 className="sr-only"
@@ -785,6 +816,20 @@ function SectionPanel({ title, children, className = "" }) {
   );
 }
 
+function WorkflowStatusPanel({ configStatus, canEdit }) {
+  const statusLabel = WORKFLOW_STATUS_LABELS[configStatus] || "Draft";
+
+  return (
+    <SectionPanel title="Status">
+      <div className="inline-flex items-center gap-1 rounded-[10px] border border-[#D8E1EA] bg-[#F8FBFE] px-3 py-2 text-[12px] font-medium text-[#304B68]">
+        <span>Status:</span>
+        <span className="font-semibold text-[#0A4D82]">{statusLabel}</span>
+        {!canEdit ? <span className="text-[#64748B]">Read only</span> : null}
+      </div>
+    </SectionPanel>
+  );
+}
+
 function WorkflowActivityLog({ logs, draft, canEdit, configStatus, onDraftChange, onAdd, onEdit, onCancelEdit, onRemove }) {
   const isEditing = Boolean(draft.editingId);
   const pageSize = 10;
@@ -794,7 +839,7 @@ function WorkflowActivityLog({ logs, draft, canEdit, configStatus, onDraftChange
   const pagedLogs = logs.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
-    <SectionPanel title="Catatan">
+    <SectionPanel title="Catatan *">
       <div className="grid gap-3">
         {canEdit ? (
           <div className="rounded-2xl border border-[#D8E1EA] bg-slate-50 p-4">
@@ -908,7 +953,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   const [openClauseWordings, setOpenClauseWordings] = useState({});
   const [clauseSearch, setClauseSearch] = useState("");
   const [clauseLibraryOpen, setClauseLibraryOpen] = useState(false);
-  const [travelExtensionOpen, setTravelExtensionOpen] = useState("Ketidaknyamanan Perjalanan");
+  const [travelExtensionOpen, setTravelExtensionOpen] = useState("");
   const activeClauseLibrary = isTravelSafeProduct ? [] : CLAUSE_LIBRARY;
   const stepValidationMessages = buildStepValidationMessages(form);
   const stepCompletion = getStepCompletion(stepValidationMessages);
@@ -1173,7 +1218,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <SectionPanel title="Data Tertanggung">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="md:col-span-2">
-                <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={patchInsuredCode} readOnly={!canEdit} placeholder="009281" icon={Hash} />
+                <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={patchInsuredCode} readOnly={!canEdit} placeholder="009281" icon={Hash} required />
               </div>
               {form.insuredCode ? (
                 form.insuredName || form.npwp || form.correspondenceAddress ? (
@@ -1200,14 +1245,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 )
               ) : null}
               <div className="md:col-span-2 grid gap-3 md:grid-cols-2">
-                <FormInput label="Nomor Handphone" value={form.correspondencePhone} onChange={(value) => patchForm("correspondencePhone", value.replace(/[^0-9+]/g, ""))} readOnly={!canEdit} placeholder="08xxxxxxxxxx" icon={Phone} />
-                <FormInput label="Alamat Email" value={form.correspondenceEmail} onChange={(value) => patchForm("correspondenceEmail", value)} readOnly={!canEdit} placeholder="nama@email.com" icon={Mail} type="email" />
+                <FormInput label="Nomor Handphone" value={form.correspondencePhone} onChange={(value) => patchForm("correspondencePhone", value.replace(/[^0-9+]/g, ""))} readOnly={!canEdit} placeholder="08xxxxxxxxxx" icon={Phone} required />
+                <FormInput label="Alamat Email" value={form.correspondenceEmail} onChange={(value) => patchForm("correspondenceEmail", value)} readOnly={!canEdit} placeholder="nama@email.com" icon={Mail} type="email" required />
               </div>
             </div>
           </SectionPanel>
           <SectionPanel title="Polis Induk">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" />
+              <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
               <div className="md:col-span-2">
                 <ToggleQuestionCard checked={form.hasPolicyReference} disabled={!canEdit} title="Apakah terdapat Polis Induk atau PKS?" description="Centang jika rekanan sudah memiliki nomor Polis Induk, PKS, atau keduanya." onToggle={togglePolicyReference}>
                   <div className="grid gap-3">
@@ -1219,7 +1264,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                       </span>
                     </label>
                     {form.hasMasterPolicyNo ? (
-                      <FormInput label="Nomor Polis Induk" value={form.masterPolicyNo} onChange={(value) => patchForm("masterPolicyNo", value.toUpperCase())} readOnly={!canEdit} placeholder="705.601.110.26.00001/000/000" icon={FileText} />
+                      <FormInput label="Nomor Polis Induk" value={form.masterPolicyNo} onChange={(value) => patchForm("masterPolicyNo", value.toUpperCase())} readOnly={!canEdit} placeholder="705.601.110.26.00001/000/000" icon={FileText} required={form.hasMasterPolicyNo} />
                     ) : null}
                     <label className={cls("flex items-start gap-3 rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 py-3", canEdit ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed bg-slate-50")}>
                       <input type="checkbox" checked={Boolean(form.hasPksNo)} disabled={!canEdit} onChange={(event) => togglePolicyIdentifier("hasPksNo", "pksNo", event.target.checked)} className="mt-1 h-4 w-4 accent-[#004B78]" />
@@ -1229,21 +1274,21 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                       </span>
                     </label>
                     {form.hasPksNo ? (
-                      <FormInput label="Nomor PKS" value={form.pksNo} onChange={(value) => patchForm("pksNo", value.toUpperCase())} readOnly={!canEdit} placeholder="PKS/705/VI/2026/001" icon={FileText} />
+                      <FormInput label="Nomor PKS" value={form.pksNo} onChange={(value) => patchForm("pksNo", value.toUpperCase())} readOnly={!canEdit} placeholder="PKS/705/VI/2026/001" icon={FileText} required={form.hasPksNo} />
                     ) : null}
                   </div>
                 </ToggleQuestionCard>
               </div>
               <div className="md:col-span-2">
                 <ToggleQuestionCard checked={form.hasQqTambahan} disabled={!canEdit} title="Apakah terdapat QQ tambahan?" description="Centang jika polis induk membutuhkan daftar QQ tambahan." onToggle={(checked) => toggleOptionalFields("hasQqTambahan", checked, ["qqTambahan"])}>
-                  <FormTextarea label="Daftar QQ Tambahan" value={form.qqTambahan} onChange={(value) => patchForm("qqTambahan", value)} readOnly={!canEdit} placeholder="Contoh: QQ peserta rekanan" />
+                  <FormTextarea label="Daftar QQ Tambahan" value={form.qqTambahan} onChange={(value) => patchForm("qqTambahan", value)} readOnly={!canEdit} placeholder="Contoh: QQ peserta rekanan" required={form.hasQqTambahan} />
                 </ToggleQuestionCard>
               </div>
               <div className="md:col-span-2">
                 <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu Pertanggungan</div>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} />
-                  <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} />
+                  <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
+                  <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
                 </div>
               </div>
             </div>
@@ -1253,8 +1298,12 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     }
   if (stepIndex === 1) {
       if (isTravelSafeProduct) {
-        const medicalMin = form.travelAccidentMin && form.travelMedicalPercent ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMin) * Number(String(form.travelMedicalPercent).replace(",", ".")) / 100))) : "";
-        const medicalMax = form.travelAccidentMax && form.travelMedicalPercent ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMax) * Number(String(form.travelMedicalPercent).replace(",", ".")) / 100))) : "";
+        const effectiveTravelMedicalPercent = String(form.travelMedicalPercent || "50");
+        const computedMedicalMin = form.travelAccidentMin ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMin) * Number(effectiveTravelMedicalPercent.replace(",", ".")) / 100))) : "";
+        const computedMedicalMax = form.travelAccidentMax ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMax) * Number(effectiveTravelMedicalPercent.replace(",", ".")) / 100))) : "";
+        const medicalMin = form.travelMedicalMin || computedMedicalMin;
+        const medicalMax = form.travelMedicalMax || computedMedicalMax;
+        const hasTravelNpCriteria = Boolean(form.travelNpCriteria);
         const setTravelCoverage = (value) => {
           const defaults = applyTravelCoverageDefaults(value);
           setDraftSaved(false);
@@ -1309,38 +1358,40 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         return (
           <div className="grid gap-4">
             <SectionPanel title="Detail Pertanggungan">
-              <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={setTravelCoverage} disabled={!canEdit} options={TRAVEL_SAFE_COVERAGE_LABELS} />
+              <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={setTravelCoverage} disabled={!canEdit} options={TRAVEL_SAFE_COVERAGE_LABELS} required />
             </SectionPanel>
             <SectionPanel title="Nilai Pertanggungan">
               <div className="grid gap-3">
-                <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
+                <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} required />
                 <div className="rounded-[10px] border border-[#D5DDE6] bg-white p-3.5">
                   <div className="grid gap-3">
-                    <FormSelect label="Nilai Pertanggungan Kecelakaan Diri" value={form.travelNpCriteria} onChange={(value) => patchForm("travelNpCriteria", value)} disabled={!canEdit} options={TRAVEL_SAFE_NP_CRITERIA_OPTIONS} />
+                    <FormSelect label="Metode" value={form.travelNpCriteria} onChange={(value) => patchForm("travelNpCriteria", value)} disabled={!canEdit} options={TRAVEL_SAFE_NP_CRITERIA_OPTIONS} placeholder="Pilih metode nilai pertanggungan" required />
                     <div className="grid gap-3 md:grid-cols-3">
-                      {form.travelNpCriteria !== "Maksimum" ? (
+                      {hasTravelNpCriteria && form.travelNpCriteria !== "Maksimum" ? (
                         <FormInput
                           label={form.travelNpCriteria === "Setara dengan" ? "Nilai Pertanggungan" : "Minimum"}
                           value={form.travelAccidentMin}
                           onChange={(value) => patchForm("travelAccidentMin", formatNumberInput(value))}
                           readOnly={!canEdit}
-                          placeholder="100.000"
+                          required
+                          placeholder="Masukkan Nominal"
                           icon={Wallet}
                           prefix={travelCurrencyPrefix}
                         />
                       ) : null}
-                      {form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum" ? (
+                      {hasTravelNpCriteria && (form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum") ? (
                         <FormInput
                           label="Maksimum"
                           value={form.travelAccidentMax}
                           onChange={(value) => patchForm("travelAccidentMax", formatNumberInput(value))}
                           readOnly={!canEdit}
-                          placeholder="200.000"
+                          required={form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum"}
+                          placeholder="Masukkan Nominal"
                           icon={Wallet}
                           prefix={travelCurrencyPrefix}
                         />
                       ) : null}
-                      <FormInput label="Tarif (%)" value={form.travelAccidentRate} onChange={(value) => patchForm("travelAccidentRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,15" icon={Percent} />
+                      <FormInput label="Tarif (%)" value={form.travelAccidentRate} onChange={(value) => patchForm("travelAccidentRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,15" icon={Percent} required />
                     </div>
                   </div>
                 </div>
@@ -1348,34 +1399,50 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                   checked={form.hasTravelMedicalSetting}
                   disabled={!canEdit}
                   title="Apakah terdapat pengaturan khusus Nilai Pertanggungan Perlindungan Medis?"
-                  description={`Bawaan pengaturan khusus adalah ${form.travelMedicalPercent || "50"}% dari nilai pertanggungan kecelakaan diri dan tarif ${form.travelMedicalRate || "0,10"}% terhadap bagian ini.`}
-                  onToggle={(checked) => toggleOptionalFields("hasTravelMedicalSetting", checked, ["travelMedicalPercent", "travelMedicalRate"], { travelMedicalPercent: "50", travelMedicalRate: "0,10" })}
+                  description=""
+                  onToggle={(checked) => {
+                    if (!canEdit) return;
+                    setDraftSaved(false);
+                    setForm((current) => {
+                      const defaultPercent = current.travelMedicalPercent || "50";
+                      const numericPercent = Number(String(defaultPercent).replace(",", ".")) || 50;
+                      const nextComputedMin = current.travelAccidentMin ? formatNumberInput(String(Math.round(numberValue(current.travelAccidentMin) * numericPercent / 100))) : "";
+                      const nextComputedMax = current.travelAccidentMax ? formatNumberInput(String(Math.round(numberValue(current.travelAccidentMax) * numericPercent / 100))) : "";
+                      return {
+                        ...current,
+                        hasTravelMedicalSetting: checked,
+                        travelMedicalPercent: checked ? defaultPercent : "50",
+                        travelMedicalRate: checked ? current.travelMedicalRate || "0,10" : "0,10",
+                        travelMedicalMin: checked ? current.travelMedicalMin || nextComputedMin : "",
+                        travelMedicalMax: checked ? current.travelMedicalMax || nextComputedMax : "",
+                      };
+                    });
+                  }}
                 >
-                  <div className="grid gap-3 md:grid-cols-4">
-                    <FormInput label="% dari Nilai Pertanggungan Utama" value={form.travelMedicalPercent} onChange={(value) => patchForm("travelMedicalPercent", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="50" icon={Percent} />
-                    {form.travelNpCriteria !== "Maksimum" ? (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {hasTravelNpCriteria && form.travelNpCriteria !== "Maksimum" ? (
                       <FormInput
                         label={form.travelNpCriteria === "Setara dengan" ? "Nilai Pertanggungan" : "Minimum"}
                         value={medicalMin}
-                        onChange={() => {}}
-                        readOnly
-                        placeholder="Otomatis"
+                        onChange={(value) => patchForm("travelMedicalMin", formatNumberInput(value))}
+                        readOnly={!canEdit}
+                        placeholder="Masukkan Nominal"
                         icon={Wallet}
                         prefix={travelCurrencyPrefix}
                       />
                     ) : null}
-                    {form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum" ? (
+                    {hasTravelNpCriteria && (form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum") ? (
                       <FormInput
                         label="Maksimum"
                         value={medicalMax}
-                        onChange={() => {}}
-                        readOnly
-                        placeholder="Otomatis"
+                        onChange={(value) => patchForm("travelMedicalMax", formatNumberInput(value))}
+                        readOnly={!canEdit}
+                        placeholder="Masukkan Nominal"
                         icon={Wallet}
                         prefix={travelCurrencyPrefix}
                       />
                     ) : null}
-                    <FormInput label="Tarif (%)" value={form.travelMedicalRate} onChange={(value) => patchForm("travelMedicalRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,10" icon={Percent} />
+                    <FormInput label="Tarif (%)" value={form.travelMedicalRate} onChange={(value) => patchForm("travelMedicalRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,10" icon={Percent} required={form.hasTravelMedicalSetting} />
                   </div>
                 </ToggleQuestionCard>
               </div>
@@ -1413,14 +1480,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                             </button>
                             {selection.enabled ? (
                               <div className="mt-2 grid gap-2 md:grid-cols-3">
-                                <FormInput label="Nilai Pertanggungan" value={selection.limit || ""} onChange={(value) => patchTravelExtension(item, { limit: formatNumberInput(value) })} readOnly={!canEdit} placeholder="10.000" prefix={travelCurrencyPrefix} />
+                                <FormInput label="Nilai Pertanggungan" value={selection.limit || ""} onChange={(value) => patchTravelExtension(item, { limit: formatNumberInput(value) })} readOnly={!canEdit} placeholder="Masukkan Nominal" prefix={travelCurrencyPrefix} />
                                 <FormInput label="Tarif (%)" value={selection.rate || ""} onChange={(value) => patchTravelExtension(item, { rate: value.replace(/[^0-9,]/g, "") })} readOnly={!canEdit} placeholder="0,05" icon={Percent} />
                                 <FormInput
                                   label="Premi"
                                   value={selection.premium || ""}
                                   onChange={(value) => patchTravelExtension(item, { premium: formatNumberInput(value) })}
                                   readOnly={!canEdit}
-                                  placeholder="0"
+                                  placeholder="Masukkan Nominal"
                                   icon={Wallet}
                                   prefix={travelCurrencyPrefix}
                                 />
@@ -1437,16 +1504,16 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             </SectionPanel>
             <SectionPanel title="Penilaian Risiko">
               <div className="grid gap-3 md:grid-cols-2">
-                <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} placeholder="Pilih kelas risiko" />
-                <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} placeholder="Pilih sebaran risiko" />
-                <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} placeholder="Pilih risk appetite" />
-                <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="85" icon={BadgeCheck} />
-                <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} placeholder="Pilih risk classification" />
+                <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} placeholder="Pilih kelas risiko" required />
+                <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} placeholder="Pilih sebaran risiko" required />
+                <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} placeholder="Pilih risk appetite" required />
+                <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="85" icon={BadgeCheck} required />
+                <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} placeholder="Pilih risk classification" required />
               </div>
             </SectionPanel>
             <SectionPanel title="Risiko Sendiri">
               <ToggleQuestionCard checked={form.hasDeductible} disabled={!canEdit} title="Apakah terdapat risiko sendiri?" description="Centang jika pertanggungan memiliki deductible atau risiko sendiri." onToggle={(checked) => toggleOptionalFields("hasDeductible", checked, ["deductible"])}>
-                <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} placeholder="Ketik risiko sendiri atau nihil" />
+                <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} placeholder="Ketik risiko sendiri atau nihil" required={form.hasDeductible} />
               </ToggleQuestionCard>
             </SectionPanel>
           </div>
@@ -1456,7 +1523,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         return (
           <div className="grid gap-4">
             <SectionPanel title="Jenis Pertanggungan">
-              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} />
+              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} required />
             </SectionPanel>
             <SectionPanel title="Risiko Sendiri">
               <ToggleQuestionCard checked={form.hasDeductible} disabled={!canEdit} title="Apakah terdapat risiko sendiri?" description="Centang jika pertanggungan memiliki deductible atau risiko sendiri." onToggle={(checked) => toggleOptionalFields("hasDeductible", checked, ["deductible"])}>
@@ -1465,11 +1532,11 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
             </SectionPanel>
             <SectionPanel title="Parameter Risiko">
               <div className="grid gap-3 md:grid-cols-2">
-                <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV"]} />
-                <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terkonsentrasi"]} />
-                <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} />
-                <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Masukkan scoring" />
-                <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} />
+                <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV"]} required />
+                <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terkonsentrasi"]} required />
+                <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} required />
+                <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Masukkan scoring" required />
+                <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} required />
               </div>
             </SectionPanel>
           </div>
@@ -1480,7 +1547,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <SectionPanel title="Detail Pertanggungan">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="md:col-span-2">
-                <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} placeholder="Pilih jenis asuransi sesuai polis induk" />
+              <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} placeholder="Pilih jenis asuransi sesuai polis induk" required />
               </div>
               <div className={cls("md:col-span-2 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white", form.hasAgeLimit && "border-[#0A4D82] ring-4 ring-[#0A4D82]/10")}>
                 <label className={cls("flex min-h-[54px] items-center gap-3 px-3.5 py-3", canEdit ? "cursor-pointer" : "cursor-not-allowed bg-slate-50")}>
@@ -1508,8 +1575,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 </label>
                 {form.hasAgeLimit ? (
                   <div className="grid gap-3 border-t border-[#D5DDE6] bg-slate-50 p-3.5 md:grid-cols-2">
-                    <FormInput label="Usia Minimum Kepesertaan" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="18" icon={UserCog} />
-                    <FormInput label="Usia Maksimum Kepesertaan" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" icon={UserCog} />
+                    <FormInput label="Usia Minimum Kepesertaan" value={form.ageMin} onChange={(value) => patchForm("ageMin", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="18" icon={UserCog} required={form.hasAgeLimit} />
+                    <FormInput label="Usia Maksimum Kepesertaan" value={form.ageMax} onChange={(value) => patchForm("ageMax", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="65" icon={UserCog} required={form.hasAgeLimit} />
                   </div>
                 ) : null}
               </div>
@@ -1517,39 +1584,39 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </SectionPanel>
           <SectionPanel title="Nilai Pertanggungan">
             <div className="grid gap-3">
-              <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
+              <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} required />
               <div className="rounded-[10px] border border-[#D5DDE6] bg-white p-3.5">
                 <div className="grid gap-3">
-                  <FormSelect label="Nilai Pertanggungan Meninggal Dunia (A)" value={form.npAMode || "Setara dengan nilai tertentu"} onChange={patchDeathBenefitMode} disabled={!canEdit} options={NP_A_MODE_OPTIONS} />
+                  <FormSelect label="Nilai Pertanggungan Meninggal Dunia (A)" value={form.npAMode || "Setara dengan nilai tertentu"} onChange={patchDeathBenefitMode} disabled={!canEdit} options={NP_A_MODE_OPTIONS} required />
                   {form.npAMode === "Memiliki nilai maksimum" ? (
-                    <FormInput label="Maksimum" value={form.npAMax} onChange={(value) => patchForm("npAMax", formatNumberInput(value))} readOnly={!canEdit} placeholder="50.000.000" icon={Wallet} />
+                    <FormInput label="Maksimum" value={form.npAMax} onChange={(value) => patchForm("npAMax", formatNumberInput(value))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required />
                   ) : form.npAMode === "Memiliki rentang minimum dan maksimum" ? (
                     <div className="grid gap-3 md:grid-cols-2">
-                      <FormInput label="Minimum" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="10.000.000" icon={Wallet} />
-                      <FormInput label="Maksimum" value={form.npAMax} onChange={(value) => patchForm("npAMax", formatNumberInput(value))} readOnly={!canEdit} placeholder="50.000.000" icon={Wallet} />
+                      <FormInput label="Minimum" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required />
+                      <FormInput label="Maksimum" value={form.npAMax} onChange={(value) => patchForm("npAMax", formatNumberInput(value))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required />
                     </div>
                   ) : form.npAMode === "Memiliki nilai minimum" ? (
-                    <FormInput label="Minimum" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="10.000.000" icon={Wallet} />
+                    <FormInput label="Minimum" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required />
                   ) : (
-                    <FormInput label="Nilai Pertanggungan Meninggal Dunia (A)" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="10.000.000" icon={Wallet} />
+                    <FormInput label="Nilai Pertanggungan Meninggal Dunia (A)" value={form.npAMin} onChange={(value) => patchForm("npAMin", formatNumberInput(value))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required />
                   )}
                 </div>
               </div>
               <ToggleQuestionCard checked={form.hasNpBPercent} disabled={!canEdit} title="Apakah terdapat pengaturan khusus Cacat Tetap (B)?" description={`Bawaan Cacat Tetap (B) adalah ${form.npBPercent || "100"}% terhadap A.`} onToggle={(checked) => toggleSpecialPercent("hasNpBPercent", "npBPercent", "100", checked)}>
-                <FormInput label="Persentase Cacat Tetap (B) terhadap A" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="100" icon={Percent} />
+                <FormInput label="Persentase Cacat Tetap (B) terhadap A" value={form.npBPercent} onChange={(value) => patchForm("npBPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="100" icon={Percent} required={form.hasNpBPercent} />
               </ToggleQuestionCard>
               <ToggleQuestionCard checked={form.hasNpCPercent} disabled={!canEdit} title="Apakah terdapat pengaturan khusus Biaya Pengobatan (C)?" description={`Bawaan Biaya Pengobatan (C) adalah ${form.npCPercent || "10"}% terhadap A.`} onToggle={(checked) => toggleSpecialPercent("hasNpCPercent", "npCPercent", "10", checked)}>
-                <FormInput label="Persentase Biaya Pengobatan (C) terhadap A" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="10" icon={Percent} />
+                <FormInput label="Persentase Biaya Pengobatan (C) terhadap A" value={form.npCPercent} onChange={(value) => patchForm("npCPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="10" icon={Percent} required={form.hasNpCPercent} />
               </ToggleQuestionCard>
             </div>
           </SectionPanel>
           <SectionPanel title="Penilaian Risiko">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} placeholder="Pilih kelas risiko" />
-              <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} placeholder="Pilih sebaran risiko" />
-              <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} placeholder="Pilih risk appetite" />
-              <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="85" icon={BadgeCheck} />
-              <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} placeholder="Pilih risk classification" />
+              <FormSelect label="Kelas Risiko" value={form.riskClass} onChange={(value) => patchForm("riskClass", value)} disabled={!canEdit} options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]} placeholder="Pilih kelas risiko" required />
+              <FormSelect label="Sebaran Risiko" value={form.riskExposure} onChange={(value) => patchForm("riskExposure", value)} disabled={!canEdit} options={["Tersebar", "Terlokalisir"]} placeholder="Pilih sebaran risiko" required />
+              <FormSelect label="Risk Appetite" value={form.riskAppetite} onChange={(value) => patchForm("riskAppetite", value)} disabled={!canEdit} options={RISK_APPETITE_OPTIONS} placeholder="Pilih risk appetite" required />
+              <FormInput label="Scoring" value={form.riskScoring} onChange={(value) => patchForm("riskScoring", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="85" icon={BadgeCheck} required />
+              <FormSelect label="Risk Classification" value={form.riskClassification} onChange={(value) => patchForm("riskClassification", value)} disabled={!canEdit} options={RISK_CLASSIFICATION_OPTIONS} placeholder="Pilih risk classification" required />
               <div className="md:col-span-2">
                 <FormSelect label="Dasar Perhitungan Premi" value={form.premiumBasis} onChange={(value) => {
                   setDraftSaved(false);
@@ -1559,23 +1626,23 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                     baseRate: value === "Tarif premi dari nilai pertanggungan" || value === "Tarif premi dengan minimum premi" ? current.baseRate : "",
                     fixedPremium: value === "Premi nominal tetap" || value === "Tarif premi dengan minimum premi" ? current.fixedPremium : "",
                   }));
-                }} disabled={!canEdit} options={PREMIUM_BASIS_OPTIONS} placeholder="Pilih dasar perhitungan premi" />
+                }} disabled={!canEdit} options={PREMIUM_BASIS_OPTIONS} placeholder="Pilih dasar perhitungan premi" required />
               </div>
               {form.premiumBasis === "Premi nominal tetap" ? (
-                <FormInput label="Premi Nominal Tetap" value={form.fixedPremium} onChange={(value) => patchForm("fixedPremium", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="1000" icon={Wallet} />
+                <FormInput label="Premi Nominal Tetap" value={form.fixedPremium} onChange={(value) => patchForm("fixedPremium", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required={form.premiumBasis === "Premi nominal tetap"} />
               ) : form.premiumBasis === "Tarif premi dari nilai pertanggungan" ? (
-                <FormInput label={"Tarif Premi (%)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,124" icon={Percent} />
+                <FormInput label={"Tarif Premi (%)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,124" icon={Percent} required={form.premiumBasis === "Tarif premi dari nilai pertanggungan"} />
               ) : form.premiumBasis === "Tarif premi dengan minimum premi" ? (
                 <div className="grid gap-3 md:col-span-2 md:grid-cols-2">
-                  <FormInput label={"Tarif Premi (%)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,124" icon={Percent} />
-                  <FormInput label="Minimum Premi" value={form.fixedPremium} onChange={(value) => patchForm("fixedPremium", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="1000" icon={Wallet} />
+                  <FormInput label={"Tarif Premi (%)"} value={form.baseRate} onChange={(value) => patchForm("baseRate", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="0,124" icon={Percent} required={form.premiumBasis === "Tarif premi dengan minimum premi"} />
+                  <FormInput label="Minimum Premi" value={form.fixedPremium} onChange={(value) => patchForm("fixedPremium", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required={form.premiumBasis === "Tarif premi dengan minimum premi"} />
                 </div>
               ) : null}
             </div>
           </SectionPanel>
           <SectionPanel title="Risiko Sendiri">
             <ToggleQuestionCard checked={form.hasDeductible} disabled={!canEdit} title="Apakah terdapat risiko sendiri?" description="Centang jika pertanggungan memiliki deductible atau risiko sendiri." onToggle={(checked) => toggleOptionalFields("hasDeductible", checked, ["deductible"])}>
-              <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} placeholder="Ketik risiko sendiri atau nihil" />
+              <FormTextarea label="Risiko Sendiri (Deductible)" value={form.deductible} onChange={(value) => patchForm("deductible", value)} readOnly={!canEdit} placeholder="Ketik risiko sendiri atau nihil" required={form.hasDeductible} />
             </ToggleQuestionCard>
           </SectionPanel>
         </div>
@@ -1585,7 +1652,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       return (
         <div className="grid gap-4">
             <SectionPanel title="Wording Polis">
-            <FormSelect label="" value={form.wordingType} onChange={(value) => patchForm("wordingType", value)} disabled={!canEdit} options={isTravelSafeProduct ? TRAVEL_SAFE_WORDING_OPTIONS : WORDING_OPTIONS} />
+            <FormSelect label="" value={form.wordingType} onChange={(value) => patchForm("wordingType", value)} disabled={!canEdit} options={isTravelSafeProduct ? TRAVEL_SAFE_WORDING_OPTIONS : WORDING_OPTIONS} required />
           </SectionPanel>
           <SectionPanel title="Klausul / Endorsemen">
             <div className="grid gap-3">
@@ -1653,7 +1720,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 <ToggleQuestionCard checked={form.hasAdditionalClauses} disabled={!canEdit} title="Apakah terdapat klausul dan/atau endorsemen yang melekat?" description="Centang jika terdapat klausul atau endorsemen yang melekat pada polis?" onToggle={(checked) => toggleOptionalFields("hasAdditionalClauses", checked, ["additionalClauseTitle", "additionalClauseDescription", "customClauses"])}>
               <div className="grid gap-3">
                 <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-                  <FormInput label="Judul Klausul / Endorsemen" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} placeholder="Masukkan judul klausul atau endorsemen" />
+                  <FormInput label="Judul Klausul / Endorsemen" value={form.additionalClauseTitle} onChange={(value) => patchForm("additionalClauseTitle", value)} readOnly={!canEdit} placeholder="Masukkan judul klausul atau endorsemen" required={form.hasAdditionalClauses && Boolean(form.additionalClauseDescription)} />
                   <FormInput label="Deskripsi Klausul / Endorsemen" value={form.additionalClauseDescription} onChange={(value) => patchForm("additionalClauseDescription", value)} readOnly={!canEdit} placeholder="Ketik isi klausul atau endorsemen" />
                   <button type="button" onClick={addCustomClause} disabled={!canEdit} className="h-[44px] rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-slate-400">Tambahkan Klausul</button>
                 </div>
@@ -1674,7 +1741,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 <div className="mb-3 text-sm font-semibold text-slate-900">Warranty dan/atau Ketentuan Khusus</div>
                 <ToggleQuestionCard checked={form.hasSpecialTerms} disabled={!canEdit} title="Apakah terdapat warranty atau ketentuan khusus?" description="Centang jika ada warranty, ketentuan khusus." onToggle={(checked) => toggleOptionalFields("hasSpecialTerms", checked, ["specialTerms", "underwritingNote"])}>
               <div className="grid gap-3">
-                <FormTextarea label="Warranty dan/atau Ketentuan Khusus" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} placeholder="Ketik warranty atau ketentuan khusus" />
+                <FormTextarea label="Warranty dan/atau Ketentuan Khusus" value={form.specialTerms} onChange={(value) => patchForm("specialTerms", value)} readOnly={!canEdit} placeholder="Ketik warranty atau ketentuan khusus" required={form.hasSpecialTerms && !form.underwritingNote} />
                 <FormTextarea label="Catatan Underwriting" value={form.underwritingNote} onChange={(value) => patchForm("underwritingNote", value)} readOnly={!canEdit} placeholder="Ketik catatan underwriting" />
               </div>
                 </ToggleQuestionCard>
@@ -1691,7 +1758,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <div className="grid gap-3">
             <div>
               <ToggleQuestionCard checked={form.hasPolicyFeeSetting} disabled={!canEdit} title="Apakah terdapat pengaturan biaya polis?" description="Centang jika rekanan memiliki biaya polis yang perlu ditentukan." onToggle={(checked) => toggleOptionalFields("hasPolicyFeeSetting", checked, ["policyFee"], { policyFee: "0" })}>
-                <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="0" icon={Wallet} />
+                <FormInput label="Biaya Polis" value={form.policyFee} onChange={(value) => patchForm("policyFee", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="Masukkan Nominal" icon={Wallet} required={form.hasPolicyFeeSetting} />
               </ToggleQuestionCard>
             </div>
           </div>
@@ -1700,12 +1767,12 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <div className="grid gap-3">
             <div>
               <ToggleQuestionCard checked={form.hasDiscountSetting} disabled={!canEdit} title="Apakah terdapat diskon?" description="Centang jika rekanan memiliki diskon." onToggle={(checked) => toggleOptionalFields("hasDiscountSetting", checked, ["discountPercent"], { discountPercent: "0" })}>
-                <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="0" icon={Percent} />
+                <FormInput label="Diskon (%)" value={form.discountPercent} onChange={(value) => patchForm("discountPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="0" icon={Percent} required={form.hasDiscountSetting} />
               </ToggleQuestionCard>
             </div>
             <div>
               <ToggleQuestionCard checked={form.hasCommissionSetting} disabled={!canEdit} title="Apakah terdapat komisi?" description="Centang jika rekanan memiliki brokerage atau komisi." onToggle={(checked) => toggleOptionalFields("hasCommissionSetting", checked, ["commissionPercent"], { commissionPercent: "0" })}>
-                <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="0" icon={Percent} />
+                <FormInput label="Brokerage / Komisi (%)" value={form.commissionPercent} onChange={(value) => patchForm("commissionPercent", value.replace(/\D/g, ""))} readOnly={!canEdit} placeholder="0" icon={Percent} required={form.hasCommissionSetting} />
               </ToggleQuestionCard>
             </div>
           </div>
@@ -1715,8 +1782,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     }
     return (
       <div className="grid gap-4">
+        <WorkflowStatusPanel configStatus={configStatus} canEdit={canEdit} />
         <SectionPanel title="Dokumen">
-          <FormFileUpload label="Unggah Dokumen" value={form.pksDocuments} onChange={(value) => {
+          <FormFileUpload label="" value={form.pksDocuments} onChange={(value) => {
             const documents = Array.isArray(value) ? value : [];
             setDraftSaved(false);
             setForm((current) => ({
