@@ -12,6 +12,10 @@ dist
 dist-review
 dist-ssr
 *.local
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
 
 # Editor directories and files
 .vscode/*
@@ -30,7 +34,10 @@ scripts/openclaw-codex-vision-service.mjs
 scripts/openclaw-vision-frontend-server.mjs
 scripts/vision-*.mjs
 test-results
+tmp-*/
+tmp-*.xlsx
 tmp-*.png
 tmp-*.mjs
 audit-*.png
 smoke-*.png
+.codex-remote-attachments/

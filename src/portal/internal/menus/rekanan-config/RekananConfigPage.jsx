@@ -33,6 +33,12 @@ const WORKFLOW_ACTOR_NAME_BY_ROLE = {
   Checker: "Dita",
   Approver: "Ridho",
 };
+const WORKFLOW_STATUS_STEPS = [
+  { value: "Draft", label: "DRAFT" },
+  { value: "Checker", label: "CHECKER" },
+  { value: "Approval", label: "APPROVAL" },
+  { value: "Active", label: "ACTIVE" },
+];
 const CLAUSE_LIBRARY = [
   { title: "Klausul Batasan Tanggung Jawab", wording: "Wording klausul akan ditampilkan dari database referensi." },
   { title: "Klausul Batasan Waktu Pertanggungan", wording: "Wording klausul akan ditampilkan dari database referensi." },
@@ -215,7 +221,7 @@ const CURRENCY_VALUE_ALIASES = {
 };
 const CURRENCY_SYMBOLS = {
   IDR: "Rp",
-  USD: "USD",
+  USD: "$",
   DINAR: "DINAR",
   "S.RUPE": "Rs",
   "M.RING": "RM",
@@ -455,7 +461,7 @@ function makeInitialForm(product, row = null) {
     pksDocumentNames: [],
     pksDocuments: [],
     coverageType: "",
-    travelNpCriteria: "Minimum dan Maksimum",
+    travelNpCriteria: "",
     travelAccidentMin: "",
     travelAccidentMax: "",
     travelAccidentRate: "",
@@ -589,7 +595,7 @@ function makeSimulationForm(product) {
     ageMax: "65",
     npCriteria: "antara",
     currencyCode: product.slug === "travel-safe" ? travelSafeAccidentDefaults.currencyCode : "Rupiah Indonesia (IDR)",
-    travelNpCriteria: "Minimum dan Maksimum",
+    travelNpCriteria: "",
     travelAccidentMin: travelSafeAccidentDefaults.travelAccidentMin || "100.000",
     travelAccidentMax: travelSafeAccidentDefaults.travelAccidentMax || "200.000",
     travelAccidentRate: travelSafeAccidentDefaults.travelAccidentRate || "0,07",
@@ -668,7 +674,7 @@ function FormInput({ label, value, onChange, placeholder = "", readOnly = false,
           readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={cls("h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10", (Icon || prefix) ? "pl-10" : "", prefix ? "pl-14" : "")}
+          className={cls("h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 read-only:cursor-not-allowed read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10", Icon ? "pl-10" : "", prefix && Icon ? "pl-[4.75rem]" : "", prefix && !Icon ? "pl-10" : "")}
         />
       </div>
     </label>
@@ -782,6 +788,39 @@ function SectionPanel({ title, children, className = "" }) {
       ) : null}
       {children}
     </section>
+  );
+}
+
+function WorkflowStatusPanel({ configStatus, canEdit }) {
+  const activeIndex = Math.max(0, WORKFLOW_STATUS_STEPS.findIndex((item) => item.value === configStatus));
+  const statusLabel = WORKFLOW_STATUS_STEPS[activeIndex]?.label || "DRAFT";
+
+  return (
+    <SectionPanel title="Status">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <span className="inline-flex h-6 items-center rounded-full bg-[#F3F7FB] px-2.5 text-[12px] font-medium text-[#304B68]">
+          {statusLabel.charAt(0) + statusLabel.slice(1).toLowerCase()}
+        </span>
+        <span className={cls("inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold", canEdit ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>
+          {canEdit ? "Editable" : "Read only"}
+        </span>
+      </div>
+      <div className="rounded-2xl border border-[#D8E1EA] bg-[#F8FBFE] p-3">
+        <div className="grid gap-2 md:grid-cols-4">
+          {WORKFLOW_STATUS_STEPS.map((step, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <div key={step.value} className={cls("flex h-[42px] items-center gap-2 rounded-[10px] border px-3 text-[12px] font-bold transition", isActive ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#D8E1EA] bg-white text-[#466482]")}>
+                <span className={cls("grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-black", isActive ? "bg-white/20 text-white" : "bg-[#EDF3F9] text-[#304B68]")}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>{step.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </SectionPanel>
   );
 }
 
@@ -1255,6 +1294,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       if (isTravelSafeProduct) {
         const medicalMin = form.travelAccidentMin && form.travelMedicalPercent ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMin) * Number(String(form.travelMedicalPercent).replace(",", ".")) / 100))) : "";
         const medicalMax = form.travelAccidentMax && form.travelMedicalPercent ? formatNumberInput(String(Math.round(numberValue(form.travelAccidentMax) * Number(String(form.travelMedicalPercent).replace(",", ".")) / 100))) : "";
+        const hasTravelNpCriteria = Boolean(form.travelNpCriteria);
         const setTravelCoverage = (value) => {
           const defaults = applyTravelCoverageDefaults(value);
           setDraftSaved(false);
@@ -1316,9 +1356,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 <FormSelect label="Mata Uang" value={form.currencyCode} onChange={(value) => patchForm("currencyCode", value)} disabled={!canEdit} options={CURRENCY_OPTIONS} />
                 <div className="rounded-[10px] border border-[#D5DDE6] bg-white p-3.5">
                   <div className="grid gap-3">
-                    <FormSelect label="Nilai Pertanggungan Kecelakaan Diri" value={form.travelNpCriteria} onChange={(value) => patchForm("travelNpCriteria", value)} disabled={!canEdit} options={TRAVEL_SAFE_NP_CRITERIA_OPTIONS} />
+                    <FormSelect label="Metode" value={form.travelNpCriteria} onChange={(value) => patchForm("travelNpCriteria", value)} disabled={!canEdit} options={TRAVEL_SAFE_NP_CRITERIA_OPTIONS} placeholder="Pilih metode nilai pertanggungan" />
                     <div className="grid gap-3 md:grid-cols-3">
-                      {form.travelNpCriteria !== "Maksimum" ? (
+                      {hasTravelNpCriteria && form.travelNpCriteria !== "Maksimum" ? (
                         <FormInput
                           label={form.travelNpCriteria === "Setara dengan" ? "Nilai Pertanggungan" : "Minimum"}
                           value={form.travelAccidentMin}
@@ -1329,7 +1369,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                           prefix={travelCurrencyPrefix}
                         />
                       ) : null}
-                      {form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum" ? (
+                      {hasTravelNpCriteria && (form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum") ? (
                         <FormInput
                           label="Maksimum"
                           value={form.travelAccidentMax}
@@ -1353,7 +1393,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 >
                   <div className="grid gap-3 md:grid-cols-4">
                     <FormInput label="% dari Nilai Pertanggungan Utama" value={form.travelMedicalPercent} onChange={(value) => patchForm("travelMedicalPercent", value.replace(/[^0-9,]/g, ""))} readOnly={!canEdit} placeholder="50" icon={Percent} />
-                    {form.travelNpCriteria !== "Maksimum" ? (
+                    {hasTravelNpCriteria && form.travelNpCriteria !== "Maksimum" ? (
                       <FormInput
                         label={form.travelNpCriteria === "Setara dengan" ? "Nilai Pertanggungan" : "Minimum"}
                         value={medicalMin}
@@ -1364,7 +1404,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                         prefix={travelCurrencyPrefix}
                       />
                     ) : null}
-                    {form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum" ? (
+                    {hasTravelNpCriteria && (form.travelNpCriteria === "Maksimum" || form.travelNpCriteria === "Minimum dan Maksimum") ? (
                       <FormInput
                         label="Maksimum"
                         value={medicalMax}
@@ -1715,6 +1755,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     }
     return (
       <div className="grid gap-4">
+        <WorkflowStatusPanel configStatus={configStatus} canEdit={canEdit} />
         <SectionPanel title="Dokumen">
           <FormFileUpload label="Unggah Dokumen" value={form.pksDocuments} onChange={(value) => {
             const documents = Array.isArray(value) ? value : [];
