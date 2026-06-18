@@ -32,6 +32,7 @@ import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import { PremiumBreakdown, PremiumPriceHero, ProposalRow } from "./components/PremiumSummaryBlocks.jsx";
 import { SentOffersHistoryModal, UserPillMenu } from "./components/UserPillMenu.jsx";
 import { VehicleYearPicker } from "./components/VehicleYearPicker.jsx";
+import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
 import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthority, evaluateDocumentRead, summarizeFraudSignals } from "./platform/securityControls.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
 import MultiVehicleFlow from "./vehicle/MultiVehicleFlow.jsx";
@@ -4257,15 +4258,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             <button onClick={returnToLauncher} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button>
           </div>
           <div className="flex items-center justify-end gap-4 text-white">
-            {screen === "flow" ? (
-              <button
-                type="button"
-                onClick={fillDemoForCurrentStep}
-                className="hidden h-11 items-center justify-center rounded-[10px] border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-white/15 md:inline-flex"
-              >
-                Simulasi
-              </button>
-            ) : null}
+            {screen === "flow" ? <ToolbarIconButton title="Simulasi" onClick={fillDemoForCurrentStep} className="hidden md:grid" /> : null}
             {isGuestExternalSession ? (
               <button
                 type="button"
@@ -4328,10 +4321,23 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               <div className="flex items-center justify-between gap-3">
                 <button type="button" onClick={returnToLauncher} className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
                 {!isInternalMode && !isGuestExternalSession ? (
-                  <div className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-3 py-2 text-sm font-medium text-white shadow-sm">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">View as</span>
-                    <span>Calon Pemegang Polis</span>
-                  </div>
+                  <ToolbarRoleMenu
+                    title={`View as ${viewerMode === "internal" ? "Internal" : "Calon Tertanggung"}`}
+                    open={viewerMenuOpen}
+                    onToggle={() => {
+                      setShowUserMenu(false);
+                      setViewerMenuOpen((prev) => !prev);
+                    }}
+                    options={[
+                      { key: "internal", label: "Internal" },
+                      { key: "customer", label: "Calon Tertanggung" },
+                    ]}
+                    selectedKey={viewerMode === "internal" ? "internal" : "customer"}
+                    onSelect={(role) => {
+                      setViewerMenuOpen(false);
+                      setViewerMode(role === "internal" ? "internal" : "customer");
+                    }}
+                  />
                 ) : null}
               </div>
               <div className="mt-6 text-center text-white">

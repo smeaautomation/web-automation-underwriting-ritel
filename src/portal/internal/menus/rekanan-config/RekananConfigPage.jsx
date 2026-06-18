@@ -1,8 +1,9 @@
 ﻿import React, { useState } from "react";
-import { AlertTriangle, BadgeCheck, CalendarDays, ChevronDown, ClipboardList, FileText, Hash, Mail, Pencil, Percent, Phone, ShieldCheck, Trash2, Upload, UserCog, Wallet, Wand2, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CalendarDays, ChevronDown, ClipboardList, FileText, Hash, Mail, Pencil, Percent, Phone, ShieldCheck, Trash2, Upload, Wallet, X } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
+import { ToolbarIconButton, ToolbarRoleMenu } from "../../../../components/ToolbarControls.jsx";
 import { defaultRoleForWorkflowStatus, nextWorkflowStatus } from "../rekananWorkflow.js";
 import { buildStepValidationMessages, buildWorkflowActivityLogs, canAdvanceRekananWorkflow, getRekananEditMode, getStepCompletion, getTabTone } from "./rekananConfigUx.js";
 import lifeGuard from "./LifeGuardConfigPage.jsx";
@@ -1264,7 +1265,9 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </SectionPanel>
           <SectionPanel title="Polis Induk">
             <div className="grid gap-3 md:grid-cols-2">
-              <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
+              <div className="md:col-span-2">
+                <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
+              </div>
               <div className="md:col-span-2">
                 <ToggleQuestionCard checked={form.hasPolicyReference} disabled={!canEdit} title="Apakah terdapat Polis Induk atau PKS?" description="Centang jika rekanan sudah memiliki nomor Polis Induk, PKS, atau keduanya." onToggle={togglePolicyReference}>
                   <div className="grid gap-3">
@@ -1297,7 +1300,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 </ToggleQuestionCard>
               </div>
               <div className="md:col-span-2">
-                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu Pertanggungan</div>
+                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu</div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
                   <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
@@ -1829,23 +1832,20 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         description="Atur data rekanan sesuai dengan persetujuan akseptasi."
         action={
           <div className="flex shrink-0 items-center gap-2 pt-1 lg:pt-0">
-            <button type="button" onClick={fillSimulationForm} disabled={!canEdit} title="Simulasi isi semua field" aria-label="Simulasi isi semua field" className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
-              <Wand2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div className="relative">
-              <button type="button" onClick={() => !detailOnly && setRoleMenuOpen((value) => !value)} disabled={detailOnly} title={`View as ${roleView}`} aria-label={`View as ${roleView}`} aria-expanded={roleMenuOpen} className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
-                <UserCog className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {roleMenuOpen ? (
-                <div className="absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white py-1 shadow-xl">
-                  {ROLE_OPTIONS.map((role) => (
-                    <button key={role} type="button" onClick={() => { setRoleView(role); setRoleMenuOpen(false); setDraftSaved(false); }} className={cls("flex h-9 w-full items-center px-3 text-left text-sm font-medium hover:bg-slate-50", roleView === role ? "bg-[#F8FBFE] text-[#0A4D82]" : "text-slate-700")}>
-                      {role}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <ToolbarIconButton title="Simulasi isi semua field" onClick={fillSimulationForm} disabled={!canEdit} />
+            <ToolbarRoleMenu
+              title={`View as ${roleView}`}
+              open={roleMenuOpen}
+              onToggle={() => !detailOnly && setRoleMenuOpen((value) => !value)}
+              disabled={detailOnly}
+              options={ROLE_OPTIONS.map((role) => ({ key: role, label: role }))}
+              selectedKey={roleView}
+              onSelect={(role) => {
+                setRoleView(role);
+                setRoleMenuOpen(false);
+                setDraftSaved(false);
+              }}
+            />
           </div>
         }
       />
