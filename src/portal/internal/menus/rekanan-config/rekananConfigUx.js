@@ -331,7 +331,7 @@ export function buildWorkflowActivityLogs({ form }) {
 }
 
 export function getRekananEditMode({ roleView, configStatus, detailOnly }) {
-  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker"));
+  const canEdit = !detailOnly && ((roleView === "Maker" && configStatus === "Draft") || (roleView === "Checker" && configStatus === "Checker") || (roleView === "Approver" && configStatus === "Approval"));
   const actionLabel = detailOnly
     ? ""
     : roleView === "Maker" && configStatus === "Draft"

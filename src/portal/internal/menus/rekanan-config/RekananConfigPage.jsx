@@ -33,12 +33,12 @@ const WORKFLOW_ACTOR_NAME_BY_ROLE = {
   Checker: "Dita",
   Approver: "Ridho",
 };
-const WORKFLOW_STATUS_STEPS = [
-  { value: "Draft", label: "DRAFT" },
-  { value: "Checker", label: "CHECKER" },
-  { value: "Approval", label: "APPROVAL" },
-  { value: "Active", label: "ACTIVE" },
-];
+const WORKFLOW_STATUS_LABELS = {
+  Draft: "Draft",
+  Checker: "Checker",
+  Approval: "Approval",
+  Active: "Active",
+};
 const CLAUSE_LIBRARY = [
   { title: "Klausul Batasan Tanggung Jawab", wording: "Wording klausul akan ditampilkan dari database referensi." },
   { title: "Klausul Batasan Waktu Pertanggungan", wording: "Wording klausul akan ditampilkan dari database referensi." },
@@ -725,7 +725,7 @@ function FormFileUpload({ label, value, onChange, disabled = false, multiple = f
           <div className="flex gap-2">
             <label className={cls("inline-flex h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium transition", disabled ? "cursor-not-allowed bg-slate-200 text-slate-400" : "border border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50")}>
               <Upload className="h-4 w-4" aria-hidden="true" />
-              {documents.length ? "Tambah Dokumen" : "Unggah Dokumen"}
+              {documents.length ? "Tambah Dokumen" : ""}
               <input
                 type="file"
                 className="sr-only"
@@ -792,33 +792,16 @@ function SectionPanel({ title, children, className = "" }) {
 }
 
 function WorkflowStatusPanel({ configStatus, canEdit }) {
-  const activeIndex = Math.max(0, WORKFLOW_STATUS_STEPS.findIndex((item) => item.value === configStatus));
-  const statusLabel = WORKFLOW_STATUS_STEPS[activeIndex]?.label || "DRAFT";
+  const statusLabel = WORKFLOW_STATUS_LABELS[configStatus] || "Draft";
 
   return (
     <SectionPanel title="Status">
-      <div className="mb-4 flex flex-wrap gap-2">
-        <span className="inline-flex h-6 items-center rounded-full bg-[#F3F7FB] px-2.5 text-[12px] font-medium text-[#304B68]">
-          {statusLabel.charAt(0) + statusLabel.slice(1).toLowerCase()}
+      <div className="inline-flex items-center gap-2 rounded-[10px] border border-[#D8E1EA] bg-[#F8FBFE] px-3 py-2 text-[12px] font-medium text-[#304B68]">
+        <span className="inline-flex h-5 items-center rounded-full bg-[#EAF1F9] px-2.5 py-0.5 text-[11px] font-bold text-[#0A4D82]">
+          Status saat ini
         </span>
-        <span className={cls("inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold", canEdit ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>
-          {canEdit ? "Editable" : "Read only"}
-        </span>
-      </div>
-      <div className="rounded-2xl border border-[#D8E1EA] bg-[#F8FBFE] p-3">
-        <div className="grid gap-2 md:grid-cols-4">
-          {WORKFLOW_STATUS_STEPS.map((step, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <div key={step.value} className={cls("flex h-[42px] items-center gap-2 rounded-[10px] border px-3 text-[12px] font-bold transition", isActive ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#D8E1EA] bg-white text-[#466482]")}>
-                <span className={cls("grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-black", isActive ? "bg-white/20 text-white" : "bg-[#EDF3F9] text-[#304B68]")}>
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span>{step.label}</span>
-              </div>
-            );
-          })}
-        </div>
+        <span className="font-semibold text-[#0A4D82]">{statusLabel}</span>
+        {!canEdit ? <span className="text-[#64748B]">Read only</span> : null}
       </div>
     </SectionPanel>
   );
@@ -1757,7 +1740,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       <div className="grid gap-4">
         <WorkflowStatusPanel configStatus={configStatus} canEdit={canEdit} />
         <SectionPanel title="Dokumen">
-          <FormFileUpload label="Unggah Dokumen" value={form.pksDocuments} onChange={(value) => {
+          <FormFileUpload label="" value={form.pksDocuments} onChange={(value) => {
             const documents = Array.isArray(value) ? value : [];
             setDraftSaved(false);
             setForm((current) => ({
