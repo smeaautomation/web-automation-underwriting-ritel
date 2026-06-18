@@ -974,14 +974,26 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
 
   function patchInsuredCode(value) {
     if (!canEdit) return;
-    const code = value.replace(/\D/g, "");
-    const lookup = getInsuredLookup(code);
+    const nextValue = String(value || "");
+    const trimmedValue = nextValue.trim();
+    const lookup = /^\d+$/.test(trimmedValue) ? getInsuredLookup(trimmedValue) : null;
     setDraftSaved(false);
-    setForm((current) => ({
-      ...current,
-      insuredCode: code,
-      ...(lookup || {}),
-    }));
+    setForm((current) => {
+      if (lookup) {
+        return {
+          ...current,
+          insuredCode: nextValue,
+          ...lookup,
+        };
+      }
+      return {
+        ...current,
+        insuredCode: nextValue,
+        insuredName: trimmedValue ? nextValue : "",
+        npwp: "",
+        correspondenceAddress: "",
+      };
+    });
   }
 
   function toggleFormField(flagKey, valueKey, checked) {
@@ -1218,7 +1230,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           <SectionPanel title="Data Tertanggung">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="md:col-span-2">
-                <FormInput label="Kode Tertanggung" value={form.insuredCode} onChange={patchInsuredCode} readOnly={!canEdit} placeholder="009281" icon={Hash} required />
+                <FormInput label="Nama Rekanan" value={form.insuredCode} onChange={patchInsuredCode} readOnly={!canEdit} placeholder="PT Momotrip Axia Indonesia" icon={Hash} required />
               </div>
               {form.insuredCode ? (
                 form.insuredName || form.npwp || form.correspondenceAddress ? (
@@ -1252,9 +1264,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           </SectionPanel>
           <SectionPanel title="Polis Induk">
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
-              </div>
+              <FormSelect label="Sumber Bisnis" value={form.acquisitionCode} onChange={(value) => patchForm("acquisitionCode", value)} disabled={!canEdit} options={ACQUISITION_OPTIONS} placeholder="Pilih sumber bisnis" required />
               <div className="md:col-span-2">
                 <ToggleQuestionCard checked={form.hasPolicyReference} disabled={!canEdit} title="Apakah terdapat Polis Induk atau PKS?" description="Centang jika rekanan sudah memiliki nomor Polis Induk, PKS, atau keduanya." onToggle={togglePolicyReference}>
                   <div className="grid gap-3">
@@ -1287,7 +1297,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                 </ToggleQuestionCard>
               </div>
               <div className="md:col-span-2">
-                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu</div>
+                <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu Pertanggungan</div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
                   <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
