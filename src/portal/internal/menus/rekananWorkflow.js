@@ -40,6 +40,10 @@ export function buildSubmittedRekananRow({ form, productTitle, productCategory =
   const policyNo = form?.policyNo || form?.pksNo || existingRow?.policyNo || "-";
   const pksNo = form?.pksNo || form?.policyNo || existingRow?.pksNo || "-";
   const id = existingRow?.id || `rkn-${slugify(partnerCode)}-${slugify(product)}-${Date.now().toString(36)}`;
+  const resolvedCategory =
+    productCategory === "Kendaraan"
+      ? (String(product).includes("Motor") ? "Motor" : "Mobil")
+      : productCategory;
 
   return {
     ...existingRow,
@@ -47,7 +51,7 @@ export function buildSubmittedRekananRow({ form, productTitle, productCategory =
     partnerName: form?.partnerName || existingRow?.partnerName || "Rekanan Baru",
     partnerCode,
     product,
-    category: existingRow?.category || productCategory,
+    category: existingRow?.category || resolvedCategory,
     policyNo,
     pksNo,
     channel: form?.channel || existingRow?.channel || "Partner Portal",
