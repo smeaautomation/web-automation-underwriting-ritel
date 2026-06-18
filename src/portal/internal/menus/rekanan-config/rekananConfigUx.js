@@ -15,6 +15,11 @@ function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 }
 
+function isValidPhone(value) {
+  const text = String(value || "").trim();
+  return /^(\+62|62|0)\d{8,13}$/.test(text);
+}
+
 function parseDateValue(value) {
   const text = String(value || "").trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
@@ -200,6 +205,7 @@ export function buildStepValidationMessages(form) {
     [
       !form.insuredCode && "Kode tertanggung wajib diisi.",
       !form.correspondencePhone && "Nomor handphone wajib diisi.",
+      form.correspondencePhone && !isValidPhone(form.correspondencePhone) && "Format nomor handphone tidak valid.",
       !form.correspondenceEmail && "Alamat email wajib diisi.",
       form.correspondenceEmail && !isValidEmail(form.correspondenceEmail) && "Format alamat email tidak valid.",
       !form.acquisitionCode && "Sumber bisnis wajib dipilih.",
