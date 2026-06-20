@@ -39,7 +39,7 @@ export default function App() {
     () => sanitizeJourneyForRole(activeJourney, sessionRole, { allowSharedOfferJourney }),
     [activeJourney, allowSharedOfferJourney, sessionRole],
   );
-  const activeSessionName = sessionRole === "internal" && ssoSession?.name ? `${ssoSession.name} (Internal)` : resolveSessionName(sessionRole);
+  const activeSessionName = resolveSessionName(sessionRole);
   const activeSessionProfile = useMemo(() => {
     const baseProfile = resolveSessionProfile(sessionRole);
     if (sessionRole !== "internal" || !ssoSession) return baseProfile;

@@ -4,10 +4,15 @@ export const PRODUCTION_ASSETS = {
   jasindoPositive: "/production-assets/Jasindo_Positive-2.adb9525c.png",
   iso: "/production-assets/iso-jasindo.0f9f4aa7.png",
   mari: "/production-assets/logo-mari-berasuransi.803b8b56.png",
-  lifeGuard: "/production-assets/product-lintasan.df53665c.jpg",
-  tripGuard: "/production-assets/product-kecelakaan-diri.31916e3d.jpg",
-  eduProtect: "/production-assets/product-anak-sekolah.56785bac.jpg",
-  travelSafe: "/production-assets/product-travel.51b3edff.jpg",
+  lifeGuard: "/production-assets/life-guard.dbed72c2.png",
+  tripGuard: "/production-assets/trip-guard.21c88137.png",
+  eduProtect: "/production-assets/edu-protect.36fb7eb9.png",
+  travelSafe: "/production-assets/travel-safe.fcb1349a.png",
+  propertySafe: "/production-assets/kebakaran.be307c51.png",
+  propertyAllRisk: "/production-assets/property-all-risk.eae3ed74.png",
+  motorTlo: "/production-assets/motor-tlo.f2939ad0.png",
+  carTlo: "/production-assets/mobil-tlo.d2369095.png",
+  carComprehensive: "/production-assets/mobil-komprehensif.83700204.png",
 };
 
 const PERSONAL_PRODUCT_IMAGE_BY_TITLE = {
@@ -18,5 +23,11 @@ const PERSONAL_PRODUCT_IMAGE_BY_TITLE = {
 };
 
 export function productionImageFor(item) {
-  return PERSONAL_PRODUCT_IMAGE_BY_TITLE[item.title] || item.image;
+  if (PERSONAL_PRODUCT_IMAGE_BY_TITLE[item.title]) return PERSONAL_PRODUCT_IMAGE_BY_TITLE[item.title];
+  if (item.key === "property" || item.key === "property-external" || item.key === "property-internal") return PRODUCTION_ASSETS.propertySafe;
+  if (item.key === "property-all-risk" || item.key === "property-all-risk-external" || item.key === "property-all-risk-internal") return PRODUCTION_ASSETS.propertyAllRisk;
+  if (item.key === "motor-tlo" || item.key === "motor-external" || item.key === "motor-internal") return PRODUCTION_ASSETS.motorTlo;
+  if (item.key === "mobil-tlo" || item.key === "car-tlo-external" || item.key === "car-tlo-internal") return PRODUCTION_ASSETS.carTlo;
+  if (item.key === "mobil-comp" || item.key === "car-comp-internal") return PRODUCTION_ASSETS.carComprehensive;
+  return item.image;
 }

@@ -1,14 +1,14 @@
 export const SESSION_OPTIONS = [
   { key: "internal", label: "Internal" },
   { key: "external", label: "Eksternal" },
-  { key: "partner", label: "Partner" },
+  { key: "partner", label: "Rekanan" },
   { key: "guest", label: "Tanpa Login" },
 ];
 
 export function resolveSessionName(sessionRole) {
-  if (sessionRole === "internal") return "Taqwim (Internal)";
-  if (sessionRole === "external") return "Dita (External)";
-  if (sessionRole === "partner") return "Irwan (Partner)";
+  if (sessionRole === "internal") return "Internal";
+  if (sessionRole === "external") return "Eksternal";
+  if (sessionRole === "partner") return "Rekanan";
   return "Tamu (Tanpa Login)";
 }
 

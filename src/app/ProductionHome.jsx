@@ -1,4 +1,4 @@
-import { Building2, Car, Shield } from "lucide-react";
+import { Building2, Car, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import { buildPropertyCatalog, buildVehicleCatalog, PERSONAL_PRODUCTS } from "./catalogData.js";
 import ProductionFooter from "./ProductionFooter.jsx";
@@ -58,7 +58,7 @@ export default function ProductionHome({
       <main className="production-main">
         <h1>Pilihan Produk Asuransi Jasindo</h1>
         <ProductionProductSection
-          icon={Shield}
+          icon={ShieldCheck}
           title="Asuransi Kecelakaan Diri"
           subtitle="Perlindungan biaya pengobatan akibat kecelakaan"
           items={productionPersonalProducts}
@@ -66,8 +66,8 @@ export default function ProductionHome({
         />
         <ProductionProductSection
           icon={Building2}
-          title="Asuransi Harta Benda"
-          subtitle="Perlindungan bangunan dan isi properti dengan simulasi premi dan penawaran digital."
+          title="Asuransi Properti"
+          subtitle="Perlindungan biaya pengobatan akibat kecelakaan"
           items={productionPropertyProducts}
           onOpen={onOpenJourney}
         />
