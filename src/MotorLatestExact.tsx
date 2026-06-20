@@ -1,4 +1,4 @@
-import React, { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import {
   AlertTriangle,
@@ -33,6 +33,7 @@ import { PremiumBreakdown, PremiumPriceHero, ProposalRow } from "./components/Pr
 import { SentOffersHistoryModal, UserPillMenu } from "./components/UserPillMenu.jsx";
 import { VehicleYearPicker } from "./components/VehicleYearPicker.jsx";
 import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
+import ProductionHeader from "./app/ProductionHeader.jsx";
 import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthority, evaluateDocumentRead, summarizeFraudSignals } from "./platform/securityControls.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
 import MultiVehicleFlow from "./vehicle/MultiVehicleFlow.jsx";
@@ -341,7 +342,7 @@ const CONSENT_SECTIONS = [
     title: "Pemahaman Produk",
     summary: "Calon pemegang polis menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi.",
     detailLines: [
-      'Menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi PT Asuransi Jasa Indonesia (“Penanggung”) ini;',
+      'Menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi PT Asuransi Jasa Indonesia (â€œPenanggungâ€) ini;',
     ],
   },
   {
@@ -374,10 +375,10 @@ function cls(...args: Array<string | false | null | undefined>) {
 
 function normalizeConsentTextLine(line: string) {
   return String(line || "")
-    .replaceAll("â€œ", "“")
-    .replaceAll("â€", "”")
-    .replaceAll("Ã¢â‚¬Å“", "“")
-    .replaceAll("Ã¢â‚¬Â", "”");
+    .replaceAll("Ã¢â‚¬Å“", "â€œ")
+    .replaceAll("Ã¢â‚¬Â", "â€")
+    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ", "â€œ")
+    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â", "â€");
 }
 
 function normalizeConsentLine(line: string) {
@@ -1397,7 +1398,7 @@ function VehicleAutocomplete({
                   </div>
                   <div className="text-xs leading-5 text-slate-500">
                     {item.ojkCategory}
-                    {item.bodyType ? ` · ${item.bodyType}` : ""}
+                    {item.bodyType ? ` Â· ${item.bodyType}` : ""}
                   </div>
                 </button>
               ))}
@@ -1746,6 +1747,7 @@ export default function MotorLatestExact({
   operatingRecord = null,
   onOperatingSignal = () => {},
   accountMenuItems = [],
+  onSelectRole = null,
 }: {
   onExit?: () => void;
   sessionName?: string;
@@ -1755,6 +1757,7 @@ export default function MotorLatestExact({
   operatingRecord?: any;
   onOperatingSignal?: (signal: any) => void;
   accountMenuItems?: Array<{ label: string; onClick: () => void; primary?: boolean }>;
+  onSelectRole?: ((role: string) => void) | null;
 }) {
   const initialFlowUrlState = useMemo(() => readVehicleFlowUrlState(), []);
   const [screen, setScreen] = useState<"catalog" | "flow">("flow");
@@ -4247,55 +4250,27 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         onShowQrInfo={() => setShareFeedback(`QR Code belum digenerate otomatis. Untuk handoff ke IT, tautan yang akan diencode adalah: ${shareUrl}`)}
         feedback={shareFeedback}
       />
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A4D82] shadow-sm">
-        <div className="mx-auto grid max-w-[1800px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-3 text-white">
-              <div className="text-[15px] font-black leading-tight md:text-[18px]">Danantara<div className="-mt-1 text-[15px] md:text-[18px]">Indonesia</div></div>
-              <div className="hidden text-[15px] font-semibold text-white/95 sm:block">asuransi jasindo</div>
-          </div>
-          <div className="hidden items-center gap-3 md:flex">
-            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><Home className="h-4 w-4" />Beranda</button>
-            <button onClick={returnToLauncher} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button>
-          </div>
-          <div className="flex items-center justify-end gap-4 text-white">
-            {screen === "flow" ? <ToolbarIconButton title="Simulasi" onClick={fillDemoForCurrentStep} className="hidden md:grid" /> : null}
-            {isGuestExternalSession ? (
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = "https://esppa.asuransijasindo.co.id/";
-                }}
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white shadow-sm ring-1 ring-white/20 hover:bg-[#0C5D9E]"
-              >
-                <Home className="h-4 w-4" aria-hidden="true" />
-                Masuk
-              </button>
-            ) : (
-              <div className="relative">
-                <button type="button" onClick={() => setShowUserMenu((prev) => !prev)} className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">ID</span>
-                  {displayUserName}
-                </button>
-                <UserPillMenu
-                  open={showUserMenu}
-                  items={accountMenuItems.map((item) => ({
-                    ...item,
-                    onClick: () => {
-                      setShowUserMenu(false);
-                      item.onClick();
-                    },
-                  }))}
-                />
-              </div>
-            )}
-            {!isGuestExternalSession ? (
-              <button type="button" aria-label="Lihat notifikasi" className="hidden h-11 w-11 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 text-white shadow-sm hover:bg-white/15 md:inline-flex">
-                <Bell className="h-4 w-4" />
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </header>
+      <ProductionHeader
+        sessionRole={isInternalMode ? "internal" : isGuestExternalSession ? "guest" : "external"}
+        sessionName={displayUserName}
+        onOpenProducts={returnToLauncher}
+        onSelectRole={(nextRole: string) => {
+          if (onSelectRole) {
+            onSelectRole(nextRole);
+            return;
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set("role", nextRole);
+          window.location.href = url.toString();
+        }}
+        onGuestLogin={() => {
+          const url = new URL(window.location.href);
+          url.searchParams.set("role", "external");
+          window.location.href = url.toString();
+        }}
+        onOpenJourney={() => {}}
+        onSimulate={screen === "flow" ? fillDemoForCurrentStep : null}
+      />
 
       {screen === "catalog" ? (
         <div className="mx-auto max-w-[1800px] px-4 py-8 md:px-6">
@@ -4763,7 +4738,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   <SummaryRow label="Kode Wilayah" value={selected.quote.plateRegion || "-"} />
                   <SummaryRow label="Penggunaan" value={selected.quote.usage || "-"} />
                   {flowType !== "motor" ? <SummaryRow label="Nilai yang Dilindungi" value={formatRupiah(calc?.details?.insuredValue || Number(selected.quote.marketValue || 0))} /> : null}
-                  {flowType !== "motor" && selectedVehicleMeta ? <SummaryRow label="Kategori Kendaraan" value={`${selectedVehicleMeta.ojkCategory} · ${selectedVehicleMeta.fuelType}`} /> : null}
+                  {flowType !== "motor" && selectedVehicleMeta ? <SummaryRow label="Kategori Kendaraan" value={`${selectedVehicleMeta.ojkCategory} Â· ${selectedVehicleMeta.fuelType}`} /> : null}
                 </div>
                 <div className="mt-3 border-t border-slate-100 pt-2.5">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rincian</div>
@@ -4830,6 +4805,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     </div>
   );
 }
+
 
 
 

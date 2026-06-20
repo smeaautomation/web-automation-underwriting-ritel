@@ -1,10 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createEmptyDocumentCheck, createLocationEvidence, createPhotoEvidence, createTransactionAuthority, summarizeFraudSignals } from "./platform/securityControls.js";
 import { buildPropertyTerms } from "./propertyTerms.js";
-import MultiPropertyFlow from "./property/MultiPropertyFlow.jsx";
-import PropertyFlowModeSwitch from "./property/components/PropertyFlowModeSwitch.jsx";
-import { createMultiPropertyDraft } from "./property/multiPropertyDomain.js";
-import { readPropertyFlowUrlState, replacePropertyFlowUrlState } from "./property/propertyFlowNavigation.js";
+import { pushPropertyFlowUrlState, readPropertyFlowUrlState, replacePropertyFlowUrlState } from "./property/propertyFlowNavigation.js";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -25,11 +22,13 @@ import {
   Package,
   Phone,
   Plus,
+  LogIn,
   Search,
   Shield,
   Sparkles,
   Trash2,
   User,
+  UserCog,
   Wallet,
   Wand2,
   Waves,
@@ -42,6 +41,7 @@ import { CustomerDataJourneyShell } from "./components/CustomerDataJourneyShell.
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import { PremiumBreakdown, PremiumPriceHero } from "./components/PremiumSummaryBlocks.jsx";
 import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
+import ProductionHeader from "./app/ProductionHeader.jsx";
 
 const PROPERTY_TYPES = ["Rumah Tinggal", "Ruko", "Toko", "Kantor", "Kos-kosan"];
 const OBJECT_TYPES = ["Bangunan", "Inventaris / Isi", "Stok", "Mesin / Peralatan"];
@@ -476,6 +476,39 @@ function shortObjectLabel(type) {
   return "Jenis Objek";
 }
 
+function createObjectRowDraft(index = 1, prefix = "obj") {
+  return { id: `${prefix}-${index}`, type: "", amount: "", note: "" };
+}
+
+function createPropertyCardDraft(index = 0, overrides = {}) {
+  const propertyNumber = index + 1;
+  return {
+    id: overrides.id || `property-${propertyNumber}`,
+    title: overrides.title || `Properti ${propertyNumber}`,
+    detailsOpen: index === 0,
+    propertyType: "",
+    occupancy: "",
+    locationSearch: "",
+    constructionClass: "",
+    wallMaterial: "",
+    structureMaterial: "",
+    roofMaterial: "",
+    flammableMaterial: "",
+    objectRows: [createObjectRowDraft(1, `property-${propertyNumber}-obj`)],
+    ...overrides,
+  };
+}
+
+function flattenPropertyObjectRows(properties = []) {
+  return properties.flatMap((property) =>
+    (property.objectRows || []).map((row) => ({
+      ...row,
+      id: `${property.id}-${row.id}`,
+      propertyTitle: property.title,
+    })),
+  );
+}
+
 function isFloorRelevant(propertyType, occupancy) {
   if (propertyType === "Rumah Tinggal" || propertyType === "Kos-kosan") return false;
   if (occupancy === "Warung / Kelontong") return false;
@@ -560,31 +593,52 @@ function calculateCoverageEnd(startDate) {
   return formatDateInput(date);
 }
 
-function SectionCard({ title, subtitle, children, action, headerAlign = "left", className = "", compactHeader = false, heroHeader = false }) {
+function SectionCard({ title, subtitle, children, action, headerAlign = "left", className = "", compactHeader = false, heroHeader = false, variant = "default" }) {
+  const isEsppaSection = variant === "esppa";
+  const isEsppaNotice = variant === "esppaNotice";
+  const isEsppaTitle = variant === "esppaTitle";
+  const isEsppaPanel = variant === "esppaPanel";
+  const isEsppaSummary = variant === "esppaSummary";
   return (
     <section
       className={cls(
-        compactHeader
-          ? "rounded-2xl border border-[#D8E1EA] bg-white px-4 py-3.5 md:px-5"
-          : "rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5",
+        isEsppaTitle
+          ? "border-0 bg-transparent px-4 pb-7 pt-2 shadow-none"
+          : isEsppaNotice
+            ? "rounded-[6px] border border-[#E6D4AE] bg-[#FFF7E6] px-4 py-4 shadow-none"
+          : isEsppaSection
+            ? "border-t border-dotted border-[#C9D5E3] bg-transparent px-0 pb-0 pt-6 shadow-none"
+            : isEsppaPanel
+              ? "rounded-[6px] border border-[#D5DDE6] bg-[#FAFBFC] p-4 shadow-none"
+              : isEsppaSummary
+                ? "h-fit rounded-[6px] border-0 bg-[#004B78] p-5 text-white shadow-none"
+              : compactHeader
+                ? "rounded-2xl border border-[#D8E1EA] bg-white px-4 py-3.5 md:px-5"
+                : "rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5",
         className
       )}
     >
       <div
         className={cls(
           "flex items-start gap-4",
-          action ? "justify-between" : headerAlign === "center" ? "justify-center" : "justify-start"
+          action ? "justify-between" : headerAlign === "center" || isEsppaTitle ? "justify-center" : "justify-start"
         )}
       >
-        <div className={cls(headerAlign === "center" ? "text-center" : "", heroHeader ? "w-full" : "")}>
+        <div className={cls(headerAlign === "center" || isEsppaTitle ? "text-center" : "", heroHeader || isEsppaTitle ? "w-full" : "")}>
           <div
             className={cls(
-              heroHeader
+              isEsppaTitle
+                ? "text-[24px] font-bold leading-tight tracking-normal text-[#071323] md:text-[28px]"
+                : heroHeader
                 ? "text-[26px] font-bold tracking-tight md:text-[30px]"
-                : compactHeader
+                : isEsppaSummary
+                  ? "text-[18px] font-bold"
+                : isEsppaNotice || isEsppaSection || isEsppaPanel
+                  ? "text-[18px] font-bold"
+                  : compactHeader
                   ? "text-[15px] font-semibold"
                   : "text-[18px] font-bold",
-              "text-slate-900"
+              isEsppaSummary ? "text-white" : "text-slate-900"
             )}
           >
             {title}
@@ -592,8 +646,14 @@ function SectionCard({ title, subtitle, children, action, headerAlign = "left", 
           {subtitle ? (
             <div
               className={cls(
-                heroHeader
+                isEsppaTitle
+                  ? "mx-auto mt-3 max-w-[880px] text-[14px] leading-[1.65] text-[#47627D] md:mt-3.5 md:text-[16px]"
+                  : heroHeader
                   ? "mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]"
+                  : isEsppaNotice
+                    ? "mt-2 max-w-none text-[14px] leading-5 text-[#8B8F98]"
+                    : isEsppaSection || isEsppaPanel
+                      ? "mt-2 text-[14px] leading-5 text-[#8B8F98]"
                   : compactHeader
                     ? "mt-1 text-[13px] leading-5"
                     : "mt-1 text-sm text-slate-500",
@@ -606,15 +666,16 @@ function SectionCard({ title, subtitle, children, action, headerAlign = "left", 
         </div>
         {action ? <div>{action}</div> : null}
       </div>
-      <div className="mt-4">{children}</div>
+      {children ? <div className={cls(isEsppaTitle ? "mt-8" : isEsppaNotice ? "mt-0" : "mt-4")}>{children}</div> : null}
     </section>
   );
 }
 
-function FieldLabel({ label, required, helpText }) {
+function FieldLabel({ label, required, helpText, icon = null }) {
   return (
     <div className="mb-1.5 flex items-center gap-2">
-      <label className="text-[13px] font-semibold text-slate-800">
+      {icon ? <span className="shrink-0 text-[#F5A623]">{icon}</span> : null}
+      <label className="text-[13px] font-semibold text-slate-900">
         {label}
         {required ? <span className="text-[#E66A1E]"> *</span> : null}
       </label>
@@ -696,12 +757,100 @@ function CurrencyInput({ value, onChange, placeholder = "", invalid = false }) {
   );
 }
 
-function StepNode({ step, title, subtitle, active, done, icon, onClick }) {
+function PropertyActionGroup({ onAddProperty }) {
+  return (
+    <button
+      type="button"
+      aria-label="Tambah Properti"
+      title="Tambah Properti"
+      onClick={onAddProperty}
+      className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-[#C8D6E5] bg-white px-4 text-sm font-semibold text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE]"
+    >
+      <Plus className="h-4 w-4" />
+      Properti
+    </button>
+  );
+}
+
+function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide }) {
+  return (
+    <div className="space-y-3">
+      {properties.map((property, index) => {
+        const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === property.constructionClass);
+        const propertyTotal = (property.objectRows || []).reduce((sum, row) => sum + parseNumber(row.amount), 0);
+        return (
+          <div key={property.id} className="overflow-hidden rounded-[12px] border border-[#C8D6E5] bg-white">
+            <div className="flex items-center justify-between gap-3 border-b border-[#DDE6F0] bg-[#F8FBFE] px-4 py-3">
+              <button type="button" onClick={() => onToggleProperty(property.id)} className="flex min-w-0 items-center gap-2 text-left text-[15px] font-bold text-[#0A4D82]">
+                <Building2 className="h-4 w-4 shrink-0" />
+                <span>{property.title || `Properti ${index + 1}`}</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => onToggleProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-slate-500 hover:bg-white" aria-label={property.detailsOpen ? "Tutup detail properti" : "Buka detail properti"}>
+                  <ChevronDown className={cls("h-4 w-4 transition-transform", property.detailsOpen && "rotate-180")} />
+                </button>
+                <button type="button" onClick={() => onRemoveProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50" aria-label="Hapus properti" title="Hapus properti">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            {property.detailsOpen ? (
+              <div className="p-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="md:max-w-[360px]">
+                    <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
+                    <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih penggunaan properti" />
+                  </div>
+                  <div />
+                  <div><FieldLabel label="Dinding Utama" required /><SelectInput value={property.wallMaterial} onChange={(value) => onUpdateProperty(property.id, { wallMaterial: value })} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih material dinding" /></div>
+                  <div><FieldLabel label="Struktur / Lantai Utama" required /><SelectInput value={property.structureMaterial} onChange={(value) => onUpdateProperty(property.id, { structureMaterial: value })} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih material struktur" /></div>
+                  <div><FieldLabel label="Atap Bangunan" required /><SelectInput value={property.roofMaterial} onChange={(value) => onUpdateProperty(property.id, { roofMaterial: value })} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih material atap" /></div>
+                  <div><FieldLabel label="Bagian mudah terbakar lainnya?" required /><SelectInput value={property.flammableMaterial} onChange={(value) => onUpdateProperty(property.id, { flammableMaterial: value })} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih kondisi material" /></div>
+                  <div className="md:col-span-2">
+                    <button type="button" onClick={onToggleConstructionGuide} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-1 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
+                      {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
+                    </button>
+                    {constructionInfo ? <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] px-4 py-3 text-[13px] leading-6 text-slate-700"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
+                    {showConstructionGuide ? <div className="mt-3 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white">{CONSTRUCTION_GUIDE.map((item, guideIndex) => <div key={item.title} className={cls("grid gap-1.5 px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)] md:items-start md:gap-x-4", guideIndex !== 0 && "border-t border-[#E2E8F0]")}><div className="text-[13px] font-semibold text-[#0A4D82]">{item.title}</div><div className="text-[12px] leading-6 text-slate-600">{item.desc}</div></div>)}</div> : null}
+                  </div>
+                  <div className="md:col-span-2"><FieldLabel label="Alamat / Lokasi Objek" required /><TextInput value={property.locationSearch} onChange={(value) => onUpdateProperty(property.id, { locationSearch: value })} placeholder="Ketik alamat, nama jalan, atau nama gedung" icon={<Search className="h-4 w-4" />} /></div>
+                </div>
+                <div className="mt-4 rounded-xl border border-[#D5DDE6] bg-[#FAFBFC] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-[15px] font-bold text-slate-900">Rincian Objek</div>
+                    <button type="button" onClick={() => onAddObjectRow(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Objek</button>
+                  </div>
+                  <div className="mt-3 space-y-2.5">
+                    {(property.objectRows || []).map((row) => (
+                      <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                        <div className="grid gap-2.5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1.2fr)_40px] lg:items-start">
+                          <SelectInput value={row.type} onChange={(value) => onUpdateObjectRow(property.id, row.id, { type: value })} options={OBJECT_TYPES} placeholder="Jenis objek" />
+                          <CurrencyInput value={row.amount} onChange={(value) => onUpdateObjectRow(property.id, row.id, { amount: value })} placeholder="Harga pertanggungan" />
+                          <TextInput value={row.note} onChange={(value) => onUpdateObjectRow(property.id, row.id, { note: value })} placeholder="Keterangan objek" />
+                          <button type="button" onClick={() => onRemoveObjectRow(property.id, row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-3 rounded-[10px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(propertyTotal)}</span></div></div>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function StepNode({ step, title, subtitle, active, done, icon, onClick, variant = "default" }) {
+  const isEsppa = variant === "esppa";
   const content = (
     <div className="relative flex flex-1 flex-col items-center text-center">
       <div
         className={cls(
-          "flex h-[42px] w-[42px] items-center justify-center rounded-full border-2 bg-white",
+          "flex items-center justify-center rounded-full border-2 bg-white",
+          isEsppa ? "h-10 w-10" : "h-[42px] w-[42px]",
           done
             ? "border-green-600 text-green-600"
             : active
@@ -709,11 +858,11 @@ function StepNode({ step, title, subtitle, active, done, icon, onClick }) {
               : "border-[#C4D3E3] text-[#8EA4BD]"
         )}
       >
-        {done ? <CheckCircle2 className="h-[17px] w-[17px]" /> : icon}
+        {done ? <CheckCircle2 className={cls(isEsppa ? "h-[15px] w-[15px]" : "h-[17px] w-[17px]")} /> : icon}
       </div>
-      <div className="mt-[11px] text-[13px] font-medium uppercase leading-none tracking-[0.02em] text-[#6F88A2]">{step}</div>
-      <div className="mt-[7px] text-[17px] font-bold leading-none text-[#071323]">{title}</div>
-      <div className={cls("mt-[8px] text-[13px] font-medium leading-none", active ? "text-[#FF8A00]" : done ? "text-green-600" : "text-[#6F88A2]")}>{subtitle}</div>
+      <div className={cls("uppercase leading-none", isEsppa ? "mt-[10px] text-[11px] font-medium tracking-[0.08em] text-[#6F88A2]" : "mt-[11px] text-[13px] font-medium tracking-[0.02em] text-[#6F88A2]")}>{step}</div>
+      <div className={cls("font-bold leading-none text-[#071323]", isEsppa ? "mt-[6px] text-[15px] md:text-[16px]" : "mt-[7px] text-[17px]")}>{title}</div>
+      <div className={cls("font-medium leading-none", isEsppa ? "mt-[8px] text-[12px]" : "mt-[8px] text-[13px]", active ? "text-[#FF8A00]" : done ? "text-green-600" : "text-[#6F88A2]")}>{subtitle}</div>
     </div>
   );
   if (!onClick) return content;
@@ -726,6 +875,67 @@ function SummaryRow({ label, value }) {
       <div className="min-w-0 flex-1 pr-2 text-white/68">{label}</div>
       <div className="max-w-[50%] break-words text-right font-semibold leading-[1.35] text-white/92">{value}</div>
     </div>
+  );
+}
+
+function PublicEsppaHeader({
+  onNavigateProducts = () => {},
+  viewerMenuOpen = false,
+  selectedViewerMode = "customer",
+  onToggleViewerMenu,
+  onSelectViewerMode,
+}) {
+  const canOpenViewerMenu = typeof onToggleViewerMenu === "function" && typeof onSelectViewerMode === "function";
+  return (
+    <header className="sticky top-0 z-40 bg-[#004B78] shadow-sm">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-12 py-3">
+        <div className="flex min-w-0 items-center gap-7">
+          <img src="/production-assets/danantara.57629308.png" alt="Danantara Indonesia" className="h-[30px] w-auto object-contain" />
+          <img src="/production-assets/jasindo-white-all.814f5299.png" alt="Asuransi Jasindo" className="h-[43px] w-auto object-contain" />
+        </div>
+        <div className="hidden items-center gap-2 md:flex">
+          <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[#00426B] px-4 text-[13px] font-semibold text-white hover:bg-[#063F63]">
+            <Home className="h-4 w-4" />
+            Beranda
+          </button>
+          <button type="button" onClick={onNavigateProducts} className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[#F5A623] px-4 text-[13px] font-semibold text-white shadow-sm">
+            <Package className="h-4 w-4" />
+            Produk
+          </button>
+        </div>
+        <div className="flex items-center justify-end gap-3 text-white">
+          {canOpenViewerMenu ? (
+            <ToolbarRoleMenu
+              title="View as"
+              open={viewerMenuOpen}
+              onToggle={onToggleViewerMenu}
+              options={[
+                { key: "internal", label: "Internal" },
+                { key: "customer", label: "Calon Tertanggung" },
+              ]}
+              selectedKey={selectedViewerMode}
+              onSelect={onSelectViewerMode}
+              menuClassName="w-[220px]"
+              icon={<UserCog className="h-4 w-4" aria-hidden="true" />}
+            />
+          ) : (
+            <ToolbarIconButton title="View as" onClick={() => {}}>
+              <UserCog className="h-4 w-4" aria-hidden="true" />
+            </ToolbarIconButton>
+          )}
+          <button type="button" className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[#00426B] px-3 text-[13px] font-semibold text-white">
+            <span className="inline-flex h-5 w-5 overflow-hidden rounded-full bg-white">
+              <span className="block h-1/2 w-full bg-[#E23A34]" />
+            </span>
+            ID
+          </button>
+          <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[#00426B] px-4 text-[13px] font-semibold text-white hover:bg-[#063F63]">
+            <LogIn className="h-4 w-4" />
+            Masuk
+          </button>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -1228,7 +1438,8 @@ function AccordionRiskRow({ title, icon, premium, detail, deductible, checked, o
   );
 }
 
-function CameraCaptureCard({ title, description, image, onCapture }) {
+function CameraCaptureCard({ title, description, image, onCapture, variant = "default" }) {
+  const isEsppa = variant === "esppa";
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -1307,14 +1518,14 @@ function CameraCaptureCard({ title, description, image, onCapture }) {
     }
   };
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className={cls("border bg-white p-4", isEsppa ? "rounded-[8px] border-[#D5DDE6]" : "rounded-xl border-slate-200")}>
       <div className="flex items-start justify-between gap-3"><div><div className="text-[15px] font-semibold text-slate-900">{title}</div><div className="mt-1 text-sm text-slate-500">{description}</div></div><Camera className="h-5 w-5 text-slate-400" /></div>
-      {image ? <img src={image} alt={title} className="mt-3 h-40 w-full rounded-xl object-cover" /> : isCameraOn ? <video ref={videoRef} className="mt-3 h-40 w-full rounded-xl bg-slate-900 object-cover" muted playsInline /> : <div className="mt-3 flex h-40 w-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center text-sm text-slate-400">{showGalleryFallback ? "Belum ada foto. Kamera tidak bisa dipakai, Anda bisa gunakan upload cadangan." : "Belum ada foto. Aktifkan kamera untuk mengambil foto."}</div>}
+      {image ? <img src={image} alt={title} className={cls("mt-3 h-40 w-full object-cover", isEsppa ? "rounded-[8px]" : "rounded-xl")} /> : isCameraOn ? <video ref={videoRef} className={cls("mt-3 h-40 w-full bg-slate-900 object-cover", isEsppa ? "rounded-[8px]" : "rounded-xl")} muted playsInline /> : <div className={cls("mt-3 flex h-40 w-full items-center justify-center border border-dashed border-slate-300 bg-slate-50 px-4 text-center text-sm text-slate-400", isEsppa ? "rounded-[8px]" : "rounded-xl")}>{isEsppa ? <div className="flex flex-col items-center gap-2 text-[#B8B8B8]"><Camera className="h-8 w-8 rounded-full bg-slate-200 p-1.5 text-slate-400" /><span className="text-[12px] font-bold uppercase tracking-[0.08em]">Belum Ada Foto</span></div> : showGalleryFallback ? "Belum ada foto. Kamera tidak bisa dipakai, Anda bisa gunakan upload cadangan." : "Belum ada foto. Aktifkan kamera untuk mengambil foto."}</div>}
       {errorText ? <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">{errorText}</div> : null}
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!isCameraOn ? <button type="button" onClick={startCamera} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><Camera className="h-4 w-4" />Aktifkan Kamera</button> : <><button type="button" onClick={capturePhoto} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-medium text-white hover:brightness-105"><Camera className="h-4 w-4" />Ambil Foto</button><button type="button" onClick={stopCamera} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><CameraOff className="h-4 w-4" />Tutup Kamera</button></>}
-        {showGalleryFallback ? <button type="button" onClick={() => fileInputRef.current && fileInputRef.current.click()} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><Camera className="h-4 w-4" />Upload dari Galeri</button> : null}
+      <div className={cls("mt-3 flex flex-wrap gap-2", isEsppa && "grid grid-cols-2")}>
+        {!isCameraOn ? <button type="button" onClick={startCamera} className={cls("inline-flex h-10 items-center justify-center gap-2 border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50", isEsppa ? "rounded-[6px] text-[12px] font-bold" : "rounded-[10px]")}><Camera className="h-4 w-4" />{isEsppa ? "Kamera" : "Aktifkan Kamera"}</button> : <><button type="button" onClick={capturePhoto} className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-medium text-white hover:brightness-105"><Camera className="h-4 w-4" />Ambil Foto</button><button type="button" onClick={stopCamera} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><CameraOff className="h-4 w-4" />Tutup Kamera</button></>}
+        {isEsppa || showGalleryFallback ? <button type="button" onClick={() => fileInputRef.current && fileInputRef.current.click()} className={cls("inline-flex h-10 items-center justify-center gap-2 border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50", isEsppa ? "rounded-[6px] text-[12px] font-bold" : "rounded-[10px]")}><Camera className="h-4 w-4" />{isEsppa ? "Galeri" : "Upload dari Galeri"}</button> : null}
         {image ? <button type="button" onClick={() => onCapture("")} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><Trash2 className="h-4 w-4" />Hapus Foto</button> : null}
       </div>
     </div>
@@ -1332,13 +1543,15 @@ function UnderwritingSections({
   setUploads,
   setEvidence,
   external = false,
+  variant = "default",
 }) {
+  const isEsppa = variant === "esppa";
   const identityLabel = customerType === "Badan Usaha" ? "NPWP" : "NIK";
   const insuredName = selectedCustomer ? selectedCustomer.name : form.identity;
   const coverageEndDate = calculateCoverageEnd(uwForm.coverageStartDate);
-  const customerSectionTitle = "Informasi Calon Pemegang Polis";
-  const propertySectionTitle = "Informasi Properti";
-  const photoSectionTitle = external ? "Lampiran Foto Properti" : "Foto Properti";
+  const customerSectionTitle = isEsppa ? "Informasi Nasabah Lanjutan" : "Informasi Calon Pemegang Polis";
+  const propertySectionTitle = isEsppa ? "Informasi Properti Lanjutan" : "Informasi Properti";
+  const photoSectionTitle = isEsppa ? "Foto Obyek" : external ? "Lampiran Foto Properti" : "Foto Properti";
   const photoSectionSubtitle = external
     ? "Tambahkan foto properti agar penawaran dapat dilanjutkan ke versi final."
     : "Wajib diisi oleh petugas internal.";
@@ -1365,19 +1578,19 @@ function UnderwritingSections({
   };
 
   return (
-    <div className="space-y-5">
-      <SectionCard title={customerSectionTitle}>
+    <div className={cls(isEsppa ? "space-y-0" : "space-y-5")}>
+      <SectionCard title={customerSectionTitle} variant={isEsppa ? "esppa" : "default"}>
         <div className="grid gap-4 md:grid-cols-2">
-          <div><FieldLabel label={identityLabel} /><TextInput value={uwForm.idNumber} onChange={(value) => setUwField("idNumber", onlyDigits(value))} placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"} icon={<User className="h-4 w-4" />} /></div>
+          <div className="md:col-span-2"><FieldLabel label={identityLabel} required={isEsppa} /><TextInput value={uwForm.idNumber} onChange={(value) => setUwField("idNumber", onlyDigits(value))} placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"} icon={<User className="h-4 w-4" />} /></div>
           {customerType === "Badan Usaha" ? <div><FieldLabel label="Kontak di Lokasi" required /><div className="space-y-2"><TextInput value={uwForm.picName} onChange={(value) => setUwField("picName", value)} placeholder={insuredName || "Nama kontak yang bisa dihubungi di lokasi"} icon={<User className="h-4 w-4" />} /><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={uwForm.sameAsInsured} onChange={(event) => setUwField("sameAsInsured", event.target.checked)} />Sama dengan pemegang polis</label></div></div> : null}
         </div>
       </SectionCard>
 
-      <SectionCard title={propertySectionTitle}>
+      <SectionCard title={propertySectionTitle} variant={isEsppa ? "esppa" : "default"}>
         <div className="grid gap-4 md:grid-cols-2">
-          <div><FieldLabel label="Riwayat klaim 3 tahun terakhir" required /><SelectInput value={uwForm.claimHistory} onChange={(value) => setUwField("claimHistory", value)} options={CLAIM_HISTORY_OPTIONS} placeholder="Bagaimana riwayat klaim properti ini?" /></div>
-        <div><FieldLabel label="Jangka Waktu Pertanggungan (Mulai)" required /><TextInput type="date" value={uwForm.coverageStartDate} onChange={(value) => setUwField("coverageStartDate", value)} /></div>
-        <div><FieldLabel label="Jangka Waktu Pertanggungan (Akhir)" /><TextInput value={coverageEndDate} onChange={() => {}} placeholder="Otomatis 1 tahun" readOnly={true} /></div>
+          <div><FieldLabel label="Riwayat Klaim 3 Tahun Terakhir?" required /><SelectInput value={uwForm.claimHistory} onChange={(value) => setUwField("claimHistory", value)} options={CLAIM_HISTORY_OPTIONS} placeholder="Pilih jawaban" /></div>
+        <div><FieldLabel label="Tanggal Mulai Perlindungan" required /><TextInput type="date" value={uwForm.coverageStartDate} onChange={(value) => setUwField("coverageStartDate", value)} /></div>
+        <div><FieldLabel label="Tanggal Berakhir Perlindungan" required={isEsppa} /><TextInput value={coverageEndDate} onChange={() => {}} placeholder="DD-MM-YYYY" readOnly={true} /></div>
           {hasStockObject ? (
             <div>
               <FieldLabel label="Jenis Stok" required />
@@ -1391,6 +1604,10 @@ function UnderwritingSections({
           ) : null}
           <div className="md:col-span-2">
             <FieldLabel label="Perlindungan kebakaran yang tersedia" required />
+            {isEsppa ? (
+              <SelectInput value={fireProtectionChoice} onChange={setFireProtectionChoice} options={FIRE_PROTECTION_CHOICES} placeholder="Pilih apakah tersedia perlindungan kebakaran" />
+            ) : (
+              <>
             <div className="grid gap-3 sm:grid-cols-2">
               {FIRE_PROTECTION_CHOICES.map((item) => (
                 <button
@@ -1409,37 +1626,75 @@ function UnderwritingSections({
                 </button>
               ))}
             </div>
+              </>
+            )}
             {fireProtectionChoice === "Ada" ? (
-              <div className="mt-3 grid gap-2 md:grid-cols-3">
-                {FIRE_PROTECTION_ITEMS.map((item) => {
-                  const checked = fireProtectionItems.includes(item);
-                  return (
-                    <label
-                      key={item}
-                      className={cls(
-                        "flex min-h-[46px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-semibold",
-                        checked ? "border-[#0A4D82] bg-[#F8FBFE] text-[#0A4D82]" : "border-[#D5DDE6] bg-white text-slate-700",
-                      )}
-                    >
-                      <input type="checkbox" checked={checked} onChange={() => toggleFireProtectionItem(item)} className="h-5 w-5 rounded border-slate-300 text-[#0A4D82] focus:ring-[#0A4D82]" />
-                      <span>{item}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              isEsppa ? (
+                <div className="mt-3 rounded-[6px] border border-[#D5DDE6] bg-white p-4">
+                  <div className="mb-3 text-[15px] font-medium text-slate-900">Pilih fasilitas yang tersedia</div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {FIRE_PROTECTION_ITEMS.map((item) => {
+                      const checked = fireProtectionItems.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleFireProtectionItem(item)}
+                          className={cls(
+                            "flex min-h-[46px] items-center justify-between gap-3 rounded-[6px] border px-4 py-3 text-left text-[15px] transition",
+                            checked ? "border-[#111827] bg-white text-slate-900 shadow-[0_1px_0_rgba(17,24,39,0.05)]" : "border-[#D5DDE6] bg-white text-slate-500 hover:border-slate-400"
+                          )}
+                        >
+                          <span>{item}</span>
+                          <span
+                            className={cls(
+                              "flex h-5 w-5 items-center justify-center rounded-full border",
+                              checked ? "border-[#111827] bg-white text-[#111827]" : "border-[#D5DDE6] bg-white text-transparent"
+                            )}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 rounded-[6px] border border-[#D5DDE6] bg-white px-4 py-3 text-[15px]">
+                    <span className="text-slate-500">Dipilih: </span>
+                    <span className="font-medium text-slate-900">{fireProtectionItems.length ? fireProtectionItems.join(", ") : "-"}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 grid gap-2 md:grid-cols-3">
+                  {FIRE_PROTECTION_ITEMS.map((item) => {
+                    const checked = fireProtectionItems.includes(item);
+                    return (
+                      <label
+                        key={item}
+                        className={cls(
+                          "flex min-h-[46px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-semibold",
+                          checked ? "border-[#0A4D82] bg-[#F8FBFE] text-[#0A4D82]" : "border-[#D5DDE6] bg-white text-slate-700",
+                        )}
+                      >
+                        <input type="checkbox" checked={checked} onChange={() => toggleFireProtectionItem(item)} className="h-5 w-5 rounded border-slate-300 text-[#0A4D82] focus:ring-[#0A4D82]" />
+                        <span>{item}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )
             ) : null}
           </div>
         </div>
       </SectionCard>
 
-      <SectionCard title={photoSectionTitle} subtitle={photoSectionSubtitle}>
-        <div className="grid gap-4 md:grid-cols-3"><CameraCaptureCard title="Foto Tampak Depan" description="Wajib diisi." image={uploads.frontView} onCapture={(value) => { setUploads((prev) => ({ ...prev, frontView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, frontView: value ? createPhotoEvidence({ label: "Foto Tampak Depan", declaredAddress: form.locationSearch }) : null } })); }} /><CameraCaptureCard title="Foto Samping Kanan" description="Wajib diisi." image={uploads.sideRightView} onCapture={(value) => { setUploads((prev) => ({ ...prev, sideRightView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideRightView: value ? createPhotoEvidence({ label: "Foto Samping Kanan", declaredAddress: form.locationSearch }) : null } })); }} /><CameraCaptureCard title="Foto Samping Kiri" description="Wajib diisi." image={uploads.sideLeftView} onCapture={(value) => { setUploads((prev) => ({ ...prev, sideLeftView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideLeftView: value ? createPhotoEvidence({ label: "Foto Samping Kiri", declaredAddress: form.locationSearch }) : null } })); }} /></div>
+      <SectionCard title={photoSectionTitle} subtitle={isEsppa ? "" : photoSectionSubtitle} variant={isEsppa ? "esppa" : "default"}>
+        <div className="grid gap-4 md:grid-cols-3"><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title={isEsppa ? "Foto Depan" : "Foto Tampak Depan"} description={isEsppa ? "Opsional." : "Wajib diisi."} image={uploads.frontView} onCapture={(value) => { setUploads((prev) => ({ ...prev, frontView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, frontView: value ? createPhotoEvidence({ label: "Foto Tampak Depan", declaredAddress: form.locationSearch }) : null } })); }} /><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title={isEsppa ? "Foto Samping Kiri" : "Foto Samping Kanan"} description={isEsppa ? "Opsional." : "Wajib diisi."} image={isEsppa ? uploads.sideLeftView : uploads.sideRightView} onCapture={(value) => { if (isEsppa) { setUploads((prev) => ({ ...prev, sideLeftView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideLeftView: value ? createPhotoEvidence({ label: "Foto Samping Kiri", declaredAddress: form.locationSearch }) : null } })); } else { setUploads((prev) => ({ ...prev, sideRightView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideRightView: value ? createPhotoEvidence({ label: "Foto Samping Kanan", declaredAddress: form.locationSearch }) : null } })); } }} /><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title="Foto Samping Kanan" description={isEsppa ? "Opsional." : "Wajib diisi."} image={uploads.sideRightView} onCapture={(value) => { setUploads((prev) => ({ ...prev, sideRightView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideRightView: value ? createPhotoEvidence({ label: "Foto Samping Kanan", declaredAddress: form.locationSearch }) : null } })); }} /></div>
       </SectionCard>
     </div>
   );
 }
 
-function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali ke Produk", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {} }) {
+function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali ke Produk", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {}, onSimulate = null }) {
   const isIndicative = mode === "indicative";
   const isInternalPreview = viewerMode === "internal";
   const activeVariant = productConfig || getPropertyVariant("property-safe");
@@ -1504,127 +1759,21 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const selectedStockTypeMeta = STOCK_TYPE_OPTIONS.find((item) => item.label === uwForm.stockType);
   const stockTypeSummary = selectedStockTypeMeta ? `${selectedStockTypeMeta.label} (${selectedStockTypeMeta.risk})` : uwForm.stockType || "-";
   const [viewerMenuOpen, setViewerMenuOpen] = useState(false);
-  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
-  const [guestAccessChoice, setGuestAccessChoice] = useState("anonymous");
   const headerUserLabel = senderName || "Taqwim (Internal)";
-  const loginChoices = [
-    { key: "login", label: "Login" },
-    { key: "create-account", label: "Buat Akun" },
-    { key: "anonymous", label: "Lanjut Tanpa Login" },
-  ];
+  const guestMode = viewerMode !== "internal" && !senderName;
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
-      <header className="sticky top-0 z-30 bg-[#0A4D82] shadow-sm">
-        <div className="mx-auto grid max-w-[1800px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:gap-4 md:px-6 md:py-4">
-          <div className="flex min-w-0 items-center gap-3 text-white md:gap-6">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-sm bg-[#091E42] md:h-8 md:w-8">
-                <div className="absolute left-0 top-0 h-full w-full bg-[linear-gradient(135deg,#D71920_0%,#D71920_42%,transparent_42%,transparent_100%)]" />
-                <div className="absolute bottom-0 right-0 h-3.5 w-3.5 bg-white" />
-              </div>
-              <div className="text-[12px] font-black leading-[0.95] md:text-[18px]">Danantara<div className="-mt-0.5 md:-mt-1">Indonesia</div></div>
-            </div>
-            <div className="hidden h-10 w-px bg-white/20 md:block" />
-            <div className="hidden items-center gap-2.5 text-white md:flex">
-              <div className="text-[14px] font-semibold leading-none md:text-[15px]">asuransi</div>
-              <div className="h-1.5 w-1.5 rounded-full bg-white/70" />
-              <div className="text-[14px] font-semibold leading-none md:text-[15px]">jasindo</div>
-            </div>
-          </div>
-
-          <div className="hidden items-center gap-3 md:flex">
-            <button
-              type="button"
-              onClick={() => {
-                window.location.href = "https://esppa.asuransijasindo.co.id/";
-              }}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-5 py-3 text-sm font-medium text-white hover:bg-white/15"
-            >
-              <Home className="h-4 w-4" />
-              Beranda
-            </button>
-            <button type="button" onClick={onNavigateProducts} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-5 py-3 text-sm font-semibold text-white shadow-sm">
-              <Shield className="h-4 w-4" />
-              Produk
-            </button>
-          </div>
-
-          <div className="relative flex items-center justify-end gap-2 md:gap-3">
-            <ToolbarRoleMenu
-              title={`View as ${isInternalPreview ? "Internal" : "Calon Tertanggung"}`}
-              open={viewerMenuOpen}
-              onToggle={() => {
-                setLoginMenuOpen(false);
-                setViewerMenuOpen((current) => !current);
-              }}
-              options={[
-                { key: "internal", label: "Internal" },
-                { key: "customer", label: "Calon Tertanggung" },
-              ]}
-              selectedKey={isInternalPreview ? "internal" : "customer"}
-              onSelect={(role) => {
-                setViewerMenuOpen(false);
-                setLoginMenuOpen(false);
-                onViewerModeChange(role);
-              }}
-              className="hidden md:block"
-              menuClassName="w-[220px]"
-            />
-            {isInternalPreview ? (
-              <>
-                <button type="button" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-slate-800 shadow-sm md:px-4">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EA4335] text-[10px] font-bold text-white">ID</span>
-                  <span className="max-w-[108px] truncate text-[13px] md:max-w-none md:text-sm">{headerUserLabel}</span>
-                </button>
-                <button type="button" aria-label="Lihat notifikasi" className="hidden h-11 w-11 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 text-white shadow-sm hover:bg-white/15 md:inline-flex">
-                  <Bell className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-expanded={loginMenuOpen}
-                  aria-haspopup="menu"
-                  aria-controls="property-offer-login-menu"
-                  onClick={() => {
-                    setViewerMenuOpen(false);
-                    setLoginMenuOpen((current) => !current);
-                  }}
-                  className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-4 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F7FAFD]"
-                >
-                  <User className="h-4 w-4" />
-                  Login
-                  <ChevronDown className={cls("h-4 w-4 text-slate-500 transition", loginMenuOpen && "rotate-180")} />
-                </button>
-                {loginMenuOpen ? (
-                  <div id="property-offer-login-menu" role="menu" className="absolute right-0 top-[calc(100%+10px)] z-40 w-[230px] rounded-[14px] border border-[#D9E1EA] bg-white p-2 shadow-[0_20px_45px_rgba(15,23,42,0.16)]">
-                    {loginChoices.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={guestAccessChoice === item.key}
-                        onClick={() => {
-                          setGuestAccessChoice(item.key);
-                          setLoginMenuOpen(false);
-                        }}
-                        className={cls(
-                          "flex w-full items-center justify-center rounded-[10px] px-3 py-3 text-center text-sm font-semibold hover:bg-[#F7FAFD]",
-                          guestAccessChoice === item.key ? "bg-[#F7FAFD] text-[#0A4D82]" : "text-slate-700"
-                        )}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <PublicEsppaHeader
+        onNavigateProducts={onNavigateProducts}
+        viewerMenuOpen={viewerMenuOpen}
+        selectedViewerMode={isInternalPreview ? "internal" : "customer"}
+        onToggleViewerMenu={() => setViewerMenuOpen((current) => !current)}
+        onSelectViewerMode={(role) => {
+          setViewerMenuOpen(false);
+          onViewerModeChange(role);
+        }}
+      />
 
       <div className="bg-[#0A4D82] pb-8">
         <div className="mx-auto max-w-[1280px] px-4 pt-5 md:px-6">
@@ -1738,10 +1887,10 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
                       {constructionInfo ? <div className="rounded-xl border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5 text-sm leading-6 text-slate-600"><span className="font-semibold text-[#0A4D82]">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="text-[14px] font-semibold text-slate-900">Objek yang Dijamin</div>
+                          <div className="text-[14px] font-semibold text-slate-900">Properti yang Dijamin</div>
                           <button type="button" onClick={addObjectRow} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
                             <Plus className="h-4 w-4" />
-                            Tambah Objek
+                            Tambah Properti
                           </button>
                         </div>
                         {objectRows.map((row) => {
@@ -2031,38 +2180,283 @@ function ExternalPaymentPage({
   const paymentPendingItems = [];
   if (!paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
   if (!policyConsentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+  const terms = buildPropertyTerms({
+    productKey: activeVariant.key,
+    stockAmount,
+    occupancyCode,
+    selectedGuarantees,
+  });
+  const totalTerms = terms.clauses.length + terms.warranties.length;
+  const primaryPremium = `Rp ${formatRupiah(basePremium)}`;
+  const firstObject = objectRows[0] || { type: "Bangunan", amount: totalValue, note: "" };
+  const objectCards = objectRows.length ? objectRows : [firstObject];
+
+  return (
+    <div className="min-h-screen bg-[#4E82A1] text-slate-900">
+      <PublicEsppaHeader onNavigateProducts={onNavigateProducts} />
+
+      <main className="pb-10">
+        <div className="mx-auto max-w-[1040px] px-4 pt-[58px] text-center text-white">
+          <h1 className="text-[28px] font-bold leading-tight md:text-[32px]">{productTitle || activeVariant.title}</h1>
+          <p className="mx-auto mt-3 max-w-[860px] text-[15px] font-semibold leading-6 text-white/92">
+            Perlindungan harta benda untuk risiko kebakaran dan perluasan jaminan lain sesuai kebutuhan perlindungan properti.
+          </p>
+        </div>
+
+        <div className="mx-auto mt-7 max-w-[880px] rounded-[6px] bg-white p-5 shadow-[0_16px_36px_rgba(15,23,42,0.18)]">
+          <div className="rounded-[6px] border border-[#BCD4E8] bg-[#EDF5FC] px-8 pb-5 pt-4">
+            <div className="relative flex items-start justify-between">
+              <div className="absolute left-[15%] right-[15%] top-[23px] h-[3px] bg-[#004B78]" />
+              <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} />
+              <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} />
+              <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5">
+            <div className="rounded-[6px] border border-[#E6D4AE] bg-[#FFF7E6] px-5 py-4">
+              <div className="text-left text-[16px] font-bold leading-tight text-[#071323]">Ringkasan Sebelum Pembayaran</div>
+              <p className="mt-2 max-w-[760px] text-left text-[13px] leading-5 text-[#69788A]">
+                Tinjau kembali ringkasan Anda sebelum melanjutkan ke pembayaran. Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada Polis Standar Asuransi Kebakaran Indonesia.
+              </p>
+            </div>
+          </div>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5">
+            <div className="mb-4 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+              <User className="h-4 w-4" />
+              Informasi Calon Pemegang Polis
+            </div>
+            <div className="grid gap-x-12 gap-y-4 text-left md:grid-cols-3">
+              <div><div className="text-[12px] font-medium text-slate-500">Nama Calon Pemegang Polis</div><div className="mt-1 text-[14px] font-bold text-slate-900">{customerDisplay}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">Email</div><div className="mt-1 text-[14px] font-bold text-slate-900">{emailDisplay}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">No. Handphone</div><div className="mt-1 text-[14px] font-bold text-slate-900">{phoneDisplay}</div></div>
+              <div className="md:col-span-3"><div className="text-[12px] font-medium text-slate-500">Alamat Calon Pemegang Polis</div><div className="mt-1 text-[14px] font-bold leading-5 text-slate-900">{form.locationSearch || "-"}</div></div>
+            </div>
+          </section>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5">
+            <div className="mb-4 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+              <Building2 className="h-4 w-4" />
+              Informasi Properti
+            </div>
+            <div className="grid gap-x-12 gap-y-4 text-left md:grid-cols-3">
+              <div><div className="text-[12px] font-medium text-slate-500">Penggunaan Properti</div><div className="mt-1 text-[14px] font-bold text-slate-900">{occupancy || "-"}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">Total Harga Pertanggungan</div><div className="mt-1 text-[14px] font-bold text-slate-900">{coverageValue}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">Kelas Konstruksi</div><div className="mt-1 text-[14px] font-bold text-slate-900">{effectiveConstructionClass || "-"}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">Perlindungan Kebakaran</div><div className="mt-1 text-[14px] font-bold text-slate-900">{fireProtectionSummary}</div></div>
+              <div><div className="text-[12px] font-medium text-slate-500">Riwayat Klaim 3 Tahun Terakhir</div><div className="mt-1 text-[14px] font-bold text-slate-900">{claimHistorySummary}</div></div>
+              <div>
+                <div className="text-[12px] font-medium text-slate-500">Jangka Waktu Pertanggungan</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {uwForm.coverageStartDate ? <span className="rounded-[4px] bg-[#004B78] px-2 py-1 text-[13px] font-bold text-white">{formatDisplayDate(new Date(`${uwForm.coverageStartDate}T00:00:00`))}</span> : null}
+                  {coverageEndDate ? <><span className="text-slate-500">-</span><span className="rounded-[4px] bg-[#004B78] px-2 py-1 text-[13px] font-bold text-white">{formatDisplayDate(new Date(`${coverageEndDate}T00:00:00`))}</span></> : null}
+                </div>
+              </div>
+              <div className="md:col-span-3">
+                <div className="mb-2 text-[12px] font-medium text-slate-500">Objek Pertanggungan</div>
+                <div className="grid max-w-[420px] gap-2">
+                  {objectCards.map((row, index) => (
+                    <div key={row.id || index} className="rounded-[6px] border border-[#D5DDE6] bg-white p-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div><div className="text-[12px] text-slate-500">Nama Objek</div><div className="mt-1 text-[14px] font-bold text-slate-900">{row.type || "Bangunan"}</div></div>
+                        <div><div className="text-[12px] text-slate-500">Keterangan</div><div className="mt-1 text-[14px] font-bold text-slate-900">{row.note || "-"}</div></div>
+                        <div className="col-span-2"><div className="text-[12px] text-slate-500">Pertanggungan</div><div className="mt-1 text-[14px] font-bold text-slate-900">Rp {formatRupiah(parseNumber(row.amount) || totalValue)}</div></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5">
+            <div className="mb-4 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+              <Shield className="h-4 w-4" />
+              Ringkasan Syarat dan Ketentuan
+            </div>
+            <div className="mb-2 text-left text-[12px] font-medium text-slate-500">Risiko yang dijamin</div>
+            <PropertyGuaranteeDetailCard
+              title={activeVariant.primaryCoverageTitle}
+              icon={Flame}
+              premium={`Premi : ${primaryPremium}`}
+              detail={activeVariant.primaryCoverageDescription}
+              deductible={effectiveConstructionClass === "Kelas 1" ? activeVariant.primaryCoverageDeductibleClassOne : activeVariant.primaryCoverageDeductibleOther}
+            />
+            <div className="mb-2 mt-4 flex items-center justify-between text-[12px]">
+              <span className="font-medium text-slate-500">Perluasan Jaminan</span>
+              <button type="button" onClick={onEditExtensions} className="font-bold text-[#004B78] underline underline-offset-2">Tambah Perluasan Jaminan</button>
+            </div>
+            <div className="space-y-2">
+              {guaranteeSummaryItems.map((item) => (
+                <PropertyGuaranteeDetailCard
+                  key={item.title}
+                  title={item.title}
+                  icon={item.icon}
+                  premium={`Premi : ${item.premium}`}
+                  detail={item.detail}
+                  deductible={item.deductible}
+                />
+              ))}
+            </div>
+            <div className="mt-4 space-y-2 text-left">
+              <div className="text-[13px] font-bold text-slate-900">Syarat dan Ketentuan Lainnya</div>
+              <TermsGroupAccordion title="Klausul dan/atau Endorsement yang Melekat" items={terms.clauses} icon={Shield} defaultExpanded={true} subtitle={`${terms.clauses.length} Klausul dan/atau endorsement berlaku untuk penawaran ini.`} />
+              <TermsGroupAccordion title="Ketentuan Tambahan" items={terms.warranties} icon={AlertTriangle} defaultExpanded={false} subtitle={`${terms.warranties.length} Ketentuan berlaku untuk penawaran ini.`} />
+              <div className="text-[12px] text-slate-500">{totalTerms} syarat dan ketentuan ditampilkan berdasarkan data penawaran</div>
+            </div>
+          </section>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
+            <div className="mb-3 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+              <Package className="h-4 w-4" />
+              Kode Promo
+            </div>
+            <div className="flex gap-2">
+              <input className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400" placeholder="Masukkan kode promo yang tersedia" />
+              <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">Cek Promo</button>
+            </div>
+          </section>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
+            <div className="mb-3 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+              <CreditCard className="h-4 w-4" />
+              Metode Pembayaran
+            </div>
+            <button type="button" onClick={() => setOpenPaymentGroup((current) => current ? "" : "payment-options")} className="flex h-11 w-full items-center justify-between rounded-[6px] border border-[#D5DDE6] bg-white px-4 text-[13px] font-bold text-slate-900">
+              Pilih Opsi Pembayaran
+              <ChevronDown className={cls("h-4 w-4 transition-transform", openPaymentGroup && "rotate-180")} />
+            </button>
+            {openPaymentGroup ? (
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
+                {PAYMENT_METHOD_GROUPS.flatMap((group) => group.methods).map((method) => (
+                  <button key={method.label} type="button" onClick={() => onSelectMethod(method.label)} className={cls("min-h-[48px] rounded-[6px] border px-3 text-left text-[13px]", paymentMethod === method.label ? "border-[#004B78] bg-[#F2F8FC]" : "border-[#D5DDE6] bg-white")}>
+                    <div className="font-bold text-slate-900">{method.label}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-500">+IDR {formatRupiah(method.feeAmount)}</div>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {operatingBlockedMessage ? <div className="mt-4 rounded-[6px] border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">{operatingBlockedMessage}</div> : null}
+            {isExpired ? <div className="mt-4 rounded-[6px] border border-red-200 bg-red-50 p-3 text-[13px] text-red-700">Masa berlaku penawaran ini sudah berakhir. Silakan minta versi penawaran terbaru sebelum melanjutkan pembayaran.</div> : null}
+            {paymentStatus ? <div className="mt-4 rounded-[6px] border border-[#CFE0F0] bg-[#F8FBFE] p-3 text-[13px] text-[#0A4D82]">{paymentStatus}</div> : null}
+          </section>
+
+          <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
+            <div className="mb-3 text-[18px] font-bold text-slate-900">Lanjutkan Pembayaran</div>
+            <div className="rounded-[6px] border border-[#D5DDE6] bg-white px-3 py-3">
+              <div className="flex items-start gap-3">
+                <button type="button" disabled className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border", policyConsentApproved ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#C8D4E0] bg-white text-transparent")} aria-label={policyConsentApproved ? "Persetujuan kebijakan sudah disetujui" : "Persetujuan kebijakan belum disetujui"}>
+                  <Check className="h-3 w-3" />
+                </button>
+                <div className="text-[12px] leading-5 text-slate-700">
+                  <span>Saya telah membaca dan menyetujui </span>
+                  <button type="button" onClick={onOpenConsent} className="font-bold text-[#004B78] underline underline-offset-2">Syarat dan Ketentuan Persetujuan</button>
+                  <span> atas SPAU elektronik ini.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-4 rounded-[6px] bg-[#004B78] p-5 text-white">
+            <button type="button" className="flex w-full items-center justify-between border-b border-white/20 pb-3 text-left">
+              <span className="flex items-center gap-2 text-[17px] font-bold"><FileText className="h-4 w-4" />Ringkasan</span>
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            <div className="mt-4 rounded-[6px] bg-white/12 p-4">
+              <div className="text-[13px] font-semibold text-white/85">Total Pembayaran</div>
+              <div className="mt-2 text-[19px] font-bold text-white">IDR {formatRupiah(totalPayment)}</div>
+            </div>
+            {!paymentStatus ? <div className="mt-3"><SummarySidebarAlert items={paymentPendingItems} /></div> : null}
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <button type="button" onClick={onBack} className="h-11 rounded-[6px] border border-[#F5A623] bg-transparent text-[13px] font-bold uppercase text-[#F5A623]">Kembali</button>
+              <button type="button" disabled={!canConfirmPayment} onClick={onConfirmPayment} className={cls("h-11 rounded-[6px] text-[13px] font-bold uppercase text-white", canConfirmPayment ? "bg-[#F5A623]" : "cursor-not-allowed bg-[#9D8942] text-white/55")}>
+                Pembayaran
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer className="bg-white">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-12 py-9 md:grid-cols-[1fr_1.1fr_1fr]">
+          <div>
+            <img src="/production-assets/Jasindo_Positive-2.adb9525c.png" alt="Asuransi Jasindo" className="h-[58px] w-auto" />
+            <div className="mt-7 flex gap-3">
+              {["ig", "f", "x"].map((item) => <span key={item} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-500">{item}</span>)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[18px] font-bold text-slate-900">Hubungi Kami</div>
+            <div className="mt-4 text-[14px] font-bold text-slate-900">Graha Jasindo</div>
+            <div className="mt-1 text-[13px] text-slate-600">Jln. Menteng Raya No. 21 Jakarta Pusat, 10340</div>
+            <div className="mt-4 text-[14px] font-bold text-slate-900">Contact Center</div>
+            <div className="mt-1 text-[13px] font-bold text-slate-900">1500073</div>
+          </div>
+          <div>
+            <div className="text-[18px] font-bold text-slate-900">Tautan Cepat</div>
+            <div className="mt-4 space-y-2 text-[13px] text-slate-600">
+              <div>Website Asuransi Jasindo</div>
+              <div>Representative Office</div>
+              <div>Pusat Privasi</div>
+            </div>
+            <div className="mt-5 flex items-center gap-4">
+              <img src="/production-assets/iso-jasindo.0f9f4aa7.png" alt="ISO Jasindo" className="h-12 w-auto object-contain" />
+              <img src="/production-assets/logo-mari-berasuransi.803b8b56.png" alt="Pahami & Miliki Asuransi" className="h-12 w-auto object-contain" />
+            </div>
+          </div>
+        </div>
+        <div className="bg-[#004B78] px-12 py-4 text-[12px] font-semibold text-white">
+          <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6">
+            <span>Copyright 2026 PT. Asuransi Jasa Indonesia, Hak Cipta Dilindungi Undang-undang</span>
+            <span>PT Asuransi Jasa Indonesia Berizin dan Diawasi oleh OJK</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A4D82] shadow-sm">
+      <header className="sticky top-0 z-30 bg-[#0A4D82] shadow-sm">
         <div className="mx-auto grid max-w-[1280px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6">
           <div className="flex min-w-0 items-center gap-3 text-white">
-              <div className="text-[15px] font-black leading-tight md:text-[18px]">Danantara<div className="-mt-1 text-[15px] md:text-[18px]">Indonesia</div></div>
-              <div className="hidden text-[15px] font-semibold text-white/95 sm:block">asuransi jasindo</div>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-sm bg-[#091E42] md:h-8 md:w-8">
+                <div className="absolute left-0 top-0 h-full w-full bg-[linear-gradient(135deg,#D71920_0%,#D71920_42%,transparent_42%,transparent_100%)]" />
+                <div className="absolute bottom-0 right-0 h-3.5 w-3.5 bg-white" />
+              </div>
+              <div className="text-[12px] font-black leading-[0.95] md:text-[18px]">Danantara<div className="-mt-0.5 md:-mt-1">Indonesia</div></div>
+            </div>
+            <div className="hidden h-10 w-px bg-white/20 md:block" />
+            <div className="hidden items-center gap-2.5 text-white md:flex">
+              <div className="text-[14px] font-semibold leading-none md:text-[15px]">asuransi</div>
+              <div className="h-1.5 w-1.5 rounded-full bg-white/70" />
+              <div className="text-[14px] font-semibold leading-none md:text-[15px]">jasindo</div>
+            </div>
           </div>
+
           <div className="hidden items-center gap-3 md:flex">
-            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><Home className="h-4 w-4" />Beranda</button>
-            <button type="button" onClick={onNavigateProducts} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button>
+            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-5 py-3 text-sm font-medium text-white hover:bg-white/15">
+              <Home className="h-4 w-4" />
+              Beranda
+            </button>
+            <button type="button" onClick={onNavigateProducts} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-5 py-3 text-sm font-semibold text-white shadow-sm">
+              <Shield className="h-4 w-4" />
+              Produk
+            </button>
           </div>
-          <div className="flex items-center justify-end gap-3 text-white">
-            {onSimulate ? <ToolbarIconButton title="Simulasi" onClick={onSimulate} className="hidden shadow-sm transition md:grid" /> : null}
-            {guestMode ? (
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = "https://esppa.asuransijasindo.co.id/";
-                }}
-                className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white shadow-sm ring-1 ring-white/20 hover:bg-[#0C5D9E]"
-              >
-                <Home className="h-4 w-4" aria-hidden="true" />
-                Masuk
-              </button>
-            ) : (
-              <>
-                <button type="button" className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">ID</span>{String(customerDisplay).trim() || "Calon Pemegang Polis"}</button>
-                <button type="button" aria-label="Lihat notifikasi" className="hidden h-11 w-11 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 text-white shadow-sm hover:bg-white/15 md:inline-flex"><Bell className="h-4 w-4" /></button>
-              </>
-            )}
+
+          <div className="relative flex items-center justify-end gap-2 md:gap-3 text-white">
+            <ToolbarIconButton title="Simulasi" onClick={onSimulate} className="hidden shadow-sm transition md:grid" />
+            <button type="button" className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm md:px-4">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#EA4335] text-[10px] font-bold text-white">ID</span>
+              <span className="max-w-[108px] truncate text-[13px] md:max-w-none md:text-sm">{guestMode ? "Tamu (Tanpa Login)" : String(customerDisplay).trim() || "Calon Pemegang Polis"}</span>
+            </button>
+            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white shadow-sm ring-1 ring-white/20 hover:bg-[#0C5D9E]">
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              Masuk
+            </button>
           </div>
         </div>
       </header>
@@ -2220,12 +2614,12 @@ function ExternalPaymentPage({
               <div className="flex items-start gap-3">
                 <button
                   type="button"
-                  onClick={onOpenConsent}
                   className={cls(
                     "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
-                    policyConsentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]"
+                    policyConsentApproved ? "cursor-default border-[#0A4D82] bg-[#0A4D82] text-white" : "cursor-default border-[#B7C7D8] bg-white text-transparent"
                   )}
-                  aria-label={policyConsentApproved ? "Persetujuan kebijakan sudah disetujui" : "Buka syarat dan ketentuan persetujuan"}
+                  disabled
+                  aria-label={policyConsentApproved ? "Persetujuan kebijakan sudah disetujui" : "Persetujuan kebijakan belum disetujui"}
                 >
                   <Check className="h-3.5 w-3.5" />
                 </button>
@@ -2301,6 +2695,8 @@ export default function PropertyStepOneFrontendCompact({
   onOperatingSignal = () => {},
   onOpenWorkspace = () => {},
   onOpenQueue = () => {},
+  sessionProfile = null,
+  onSelectRole = null,
 }) {
   const availablePropertyTypes = useMemo(() => {
     const filtered = allowedPropertyTypes.filter((item) => PROPERTY_TYPES.includes(item));
@@ -2338,6 +2734,7 @@ export default function PropertyStepOneFrontendCompact({
   const [paymentMethod, setPaymentMethod] = useState("");
   const [policyConsentApproved, setPolicyConsentApproved] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [showDataLanjutanSummaryBreakdown, setShowDataLanjutanSummaryBreakdown] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
   const [rejectionStatus, setRejectionStatus] = useState("");
   const [qrInfoVisible, setQrInfoVisible] = useState(false);
@@ -2386,34 +2783,28 @@ export default function PropertyStepOneFrontendCompact({
     }));
   }, [currentProductVariant]);
   const today = formatDateInput(new Date());
-  const [propertyFlowMode, setPropertyFlowMode] = useState(initialFlowUrlState.mode);
-  const [multiPolicyForm, setMultiPolicyForm] = useState({
-    identity: "",
-    customerType: "Nasabah Perorangan",
-    phone: "",
-    email: "",
-    idNumber: "",
-    coverageStartDate: today,
-    selectedCustomerCif: "",
-    quoted: false,
-    notice: "",
-    consentApproved: false,
-    paymentMethod: "",
-    paymentStatus: "",
-    selectedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-    expandedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-  });
-  const [multiProperties, setMultiProperties] = useState([createMultiPropertyDraft(0)]);
   const [objectRows, setObjectRows] = useState([{ id: "obj-1", type: "", amount: "", note: "" }]);
+  const [propertyCards, setPropertyCards] = useState([createPropertyCardDraft(0)]);
+  const nextObjectRowIdRef = useRef(2);
   useEffect(() => {
-    replacePropertyFlowUrlState({ step: internalStep, mode: propertyFlowMode, view: externalView });
-  }, [externalView, internalStep, propertyFlowMode]);
+    replacePropertyFlowUrlState({ step: internalStep, view: externalView });
+  }, [externalView, internalStep]);
+  const pushFlowState = (nextState = {}) => {
+    if (typeof window === "undefined") return;
+    pushPropertyFlowUrlState(nextState);
+  };
+  const goBackInHistory = (fallback) => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    if (typeof fallback === "function") fallback();
+  };
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const handlePopState = () => {
       const nextFlowState = readPropertyFlowUrlState();
       setInternalStep(nextFlowState.step);
-      setPropertyFlowMode(nextFlowState.mode);
       setExternalView(nextFlowState.view);
     };
     window.addEventListener("popstate", handlePopState);
@@ -2587,97 +2978,84 @@ export default function PropertyStepOneFrontendCompact({
       return next;
     });
   const setUwField = (key, value) => setUwForm((prev) => ({ ...prev, [key]: value }));
-  const updateObjectRow = (id, patch) => setObjectRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  const addObjectRow = () => setObjectRows((prev) => prev.concat({ id: "obj-" + Date.now(), type: "", amount: "", note: "" }));
-  const removeObjectRow = (id) => setObjectRows((prev) => (prev.length === 1 ? prev : prev.filter((row) => row.id !== id)));
-  const buildSinglePropertyAsMultiDraft = () =>
-    createMultiPropertyDraft(0, {
-      propertyType: effectivePropertyType,
-      occupancy: form.occupancy,
-      locationSearch: form.locationSearch,
-      constructionClass: form.constructionClass,
-      wallMaterial: form.wallMaterial,
-      structureMaterial: form.structureMaterial,
-      roofMaterial: form.roofMaterial,
-      flammableMaterial: form.flammableMaterial,
-      objectRows: objectRows.map((row) => ({ ...row })),
-      selectedGuarantees: { ...selectedGuarantees },
-      floorCount,
-      uwForm: {
-        picName: uwForm.picName,
-        fireProtectionChoice: uwForm.fireProtectionChoice,
-        fireProtectionItems: Array.isArray(uwForm.fireProtectionItems) ? [...uwForm.fireProtectionItems] : [],
-        claimHistory: uwForm.claimHistory,
-        stockType: uwForm.stockType,
-        surroundingRisk: uwForm.surroundingRisk,
-      },
-      uploads: { ...uploads },
+  const syncPropertyCards = (nextProperties) => {
+    setPropertyCards(nextProperties);
+    setObjectRows(flattenPropertyObjectRows(nextProperties));
+    const firstProperty = nextProperties[0];
+    if (firstProperty) {
+      setForm((prev) => ({
+        ...prev,
+        propertyType: firstProperty.propertyType,
+        occupancy: firstProperty.occupancy,
+        locationSearch: firstProperty.locationSearch,
+        constructionClass: firstProperty.constructionClass,
+        wallMaterial: firstProperty.wallMaterial,
+        structureMaterial: firstProperty.structureMaterial,
+        roofMaterial: firstProperty.roofMaterial,
+        flammableMaterial: firstProperty.flammableMaterial,
+      }));
+    }
+  };
+  const updatePropertyCard = (propertyId, patch) => {
+    const nextProperties = propertyCards.map((property) => {
+      if (property.id !== propertyId) return property;
+      const nextProperty = { ...property, ...patch };
+      if (["wallMaterial", "structureMaterial", "roofMaterial", "flammableMaterial"].some((key) => Object.prototype.hasOwnProperty.call(patch, key))) {
+        nextProperty.constructionClass = deriveConstructionClass(nextProperty);
+      }
+      return nextProperty;
     });
-  const switchToMultiPropertyFlow = () => {
-    const firstProperty = buildSinglePropertyAsMultiDraft();
-    setMultiPolicyForm((prev) => ({
-      ...prev,
-      identity: form.identity || prev.identity,
-      customerType: form.customerType || prev.customerType,
-      phone: form.phone || prev.phone,
-      email: form.email || prev.email,
-      idNumber: uwForm.idNumber || prev.idNumber,
-      coverageStartDate: uwForm.coverageStartDate || prev.coverageStartDate,
-      selectedCustomerCif: selectedCustomer?.cif || prev.selectedCustomerCif || "",
-      quoted: quoted || prev.quoted,
-      notice: "",
-      paymentStatus: "",
-      selectedGuarantees: { ...(prev.selectedGuarantees || {}), ...selectedGuarantees },
-      expandedGuarantees: {
-        ...(prev.expandedGuarantees || {}),
-        riot: expandedRows.riot,
-        flood: expandedRows.flood,
-        tsfwd: expandedRows.tsfwd,
-        earthquake: expandedRows.earthquake,
-      },
-    }));
-    setMultiProperties((prev) => (prev.length ? [firstProperty, ...prev.slice(1)] : [firstProperty]));
-    setPropertyFlowMode("multi");
-    setExternalView("");
-    setInternalStep((prev) => (prev > 3 ? 1 : prev));
+    syncPropertyCards(nextProperties);
   };
-  const switchToSinglePropertyFlow = () => {
-    const firstProperty = multiProperties[0] || createMultiPropertyDraft(0);
-    setForm((prev) => ({
-      ...prev,
-      identity: multiPolicyForm.identity || prev.identity,
-      customerType: multiPolicyForm.customerType || prev.customerType,
-      phone: multiPolicyForm.phone || prev.phone,
-      email: multiPolicyForm.email || prev.email,
-      propertyType: firstProperty.propertyType || prev.propertyType,
-      occupancy: firstProperty.occupancy || prev.occupancy,
-      locationSearch: firstProperty.locationSearch || prev.locationSearch,
-      constructionClass: firstProperty.constructionClass || prev.constructionClass,
-      wallMaterial: firstProperty.wallMaterial || prev.wallMaterial,
-      structureMaterial: firstProperty.structureMaterial || prev.structureMaterial,
-      roofMaterial: firstProperty.roofMaterial || prev.roofMaterial,
-      flammableMaterial: firstProperty.flammableMaterial || prev.flammableMaterial,
-    }));
-    if (Array.isArray(firstProperty.objectRows) && firstProperty.objectRows.length) setObjectRows(firstProperty.objectRows.map((row) => ({ ...row })));
-    setSelectedGuarantees((prev) => ({ ...prev, ...(firstProperty.selectedGuarantees || {}), ...(multiPolicyForm.selectedGuarantees || {}) }));
-    if (multiPolicyForm.expandedGuarantees) setExpandedRows((prev) => ({ ...prev, ...multiPolicyForm.expandedGuarantees }));
-    setFloorCount(firstProperty.floorCount || "");
-    setUwForm((prev) => ({
-      ...prev,
-      idNumber: multiPolicyForm.idNumber || prev.idNumber,
-      picName: firstProperty.uwForm?.picName || prev.picName,
-      coverageStartDate: multiPolicyForm.coverageStartDate || firstProperty.uwForm?.coverageStartDate || prev.coverageStartDate,
-      fireProtectionChoice: firstProperty.uwForm?.fireProtectionChoice || prev.fireProtectionChoice,
-      fireProtectionItems: Array.isArray(firstProperty.uwForm?.fireProtectionItems) ? [...firstProperty.uwForm.fireProtectionItems] : prev.fireProtectionItems,
-      claimHistory: firstProperty.uwForm?.claimHistory || prev.claimHistory,
-      stockType: firstProperty.uwForm?.stockType || prev.stockType,
-      surroundingRisk: firstProperty.uwForm?.surroundingRisk || prev.surroundingRisk,
-    }));
-    if (firstProperty.uploads) setUploads((prev) => ({ ...prev, ...firstProperty.uploads }));
-    setQuoted(Boolean(multiPolicyForm.quoted));
-    setPropertyFlowMode("single");
-    setInternalStep((prev) => (prev > 2 ? 2 : prev));
+  const togglePropertyCard = (propertyId) => {
+    syncPropertyCards(propertyCards.map((property) => (property.id === propertyId ? { ...property, detailsOpen: !property.detailsOpen } : property)));
   };
+  const addPropertyCard = () => {
+    const nextProperty = createPropertyCardDraft(propertyCards.length, { detailsOpen: true });
+    syncPropertyCards(propertyCards.map((property) => ({ ...property, detailsOpen: false })).concat(nextProperty));
+  };
+  const removePropertyCard = (propertyId) => {
+    if (propertyCards.length === 1) return;
+    const nextProperties = propertyCards
+      .filter((property) => property.id !== propertyId)
+      .map((property, index) => ({ ...property, title: `Properti ${index + 1}`, detailsOpen: index === 0 ? true : property.detailsOpen }));
+    syncPropertyCards(nextProperties);
+  };
+  const addPropertyObjectRow = (propertyId) => {
+    const nextProperties = propertyCards.map((property) => {
+      if (property.id !== propertyId) return property;
+      const rows = property.objectRows || [];
+      let nextIndex = rows.length + 1;
+      while (rows.some((row) => row.id === `${property.id}-obj-${nextIndex}`)) nextIndex += 1;
+      return { ...property, objectRows: rows.concat(createObjectRowDraft(nextIndex, `${property.id}-obj`)) };
+    });
+    syncPropertyCards(nextProperties);
+  };
+  const updatePropertyObjectRow = (propertyId, rowId, patch) => {
+    const nextProperties = propertyCards.map((property) =>
+      property.id === propertyId ? { ...property, objectRows: (property.objectRows || []).map((row) => (row.id === rowId ? { ...row, ...patch } : row)) } : property
+    );
+    syncPropertyCards(nextProperties);
+  };
+  const removePropertyObjectRow = (propertyId, rowId) => {
+    const nextProperties = propertyCards.map((property) => {
+      if (property.id !== propertyId) return property;
+      const rows = property.objectRows || [];
+      return { ...property, objectRows: rows.length === 1 ? rows : rows.filter((row) => row.id !== rowId) };
+    });
+    syncPropertyCards(nextProperties);
+  };
+  const updateObjectRow = (id, patch) => setObjectRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  const addObjectRow = () =>
+    setObjectRows((prev) => {
+      const existingIds = prev
+        .map((row) => Number(String(row.id || "").replace("obj-", "")))
+        .filter(Number.isFinite);
+      const nextId = Math.max(nextObjectRowIdRef.current, existingIds.length ? Math.max(...existingIds) + 1 : 1);
+      nextObjectRowIdRef.current = nextId + 1;
+      return prev.concat({ id: `obj-${nextId}`, type: "", amount: "", note: "" });
+    });
+  const removeObjectRow = (id) => setObjectRows((prev) => (prev.length === 1 ? prev : prev.filter((row) => row.id !== id)));
   const totalValue = useMemo(() => objectRows.reduce((sum, row) => sum + parseNumber(row.amount), 0), [objectRows]);
   const baseRate = effectivePropertyType === "Rumah Tinggal" ? 0.00185 : 0.00265;
   const hasQuoteBasis = Boolean(form.occupancy) && Boolean(form.constructionClass) && totalValue > 0;
@@ -2729,10 +3107,20 @@ export default function PropertyStepOneFrontendCompact({
   const phoneFieldError = form.phone.trim() && !hasValidPhoneContact ? "Nomor handphone harus 10-15 digit angka." : "";
   const emailFieldError = form.email.trim() && !hasValidEmailContact ? "Alamat email harus memakai format nama@domain." : "";
   const hasValidStepOneContact = hasValidPhoneContact && hasValidEmailContact;
-  const hasValidStepOneOccupancy = Boolean(form.occupancy);
-  const hasValidStepOneLocation = Boolean(form.locationSearch.trim());
-  const hasValidConstruction = Boolean(form.constructionClass);
-  const hasValidObjects = totalValue > 0 && objectRows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0);
+  const propertyCardsAreValid = propertyCards.length > 0 && propertyCards.every((property) => {
+    const rows = property.objectRows || [];
+    return (
+      Boolean(property.occupancy) &&
+      Boolean(String(property.locationSearch || "").trim()) &&
+      Boolean(property.constructionClass) &&
+      rows.length > 0 &&
+      rows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0)
+    );
+  });
+  const hasValidStepOneOccupancy = !isInternalMode ? propertyCards.every((property) => Boolean(property.occupancy)) : Boolean(form.occupancy);
+  const hasValidStepOneLocation = !isInternalMode ? propertyCards.every((property) => Boolean(String(property.locationSearch || "").trim())) : Boolean(form.locationSearch.trim());
+  const hasValidConstruction = !isInternalMode ? propertyCards.every((property) => Boolean(property.constructionClass)) : Boolean(form.constructionClass);
+  const hasValidObjects = !isInternalMode ? propertyCardsAreValid && totalValue > 0 : totalValue > 0 && objectRows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0);
   const hasStockObject = objectRows.some((row) => row.type === "Stok");
   const hasRequiredFloorCount = !showFloorInput || Number(floorCount) > 0;
   const canAdvanceInternalStepOne = hasValidStepOneIdentity && hasValidStepOneContact && hasValidStepOneOccupancy && hasValidStepOneLocation && hasValidConstruction && hasValidObjects && hasRequiredFloorCount;
@@ -2863,93 +3251,7 @@ export default function PropertyStepOneFrontendCompact({
     });
   };
 
-  const createMultiDemoProperties = () => [
-    createMultiPropertyDraft(0, {
-      propertyType: "Rumah Tinggal",
-      occupancy: "Hunian",
-      locationSearch: "Jl. Sudirman Kav. 44, Jakarta Selatan",
-      constructionClass: "Kelas 1",
-      wallMaterial: WALL_MATERIAL_OPTIONS[0],
-      structureMaterial: STRUCTURE_MATERIAL_OPTIONS[0],
-      roofMaterial: ROOF_MATERIAL_OPTIONS[0],
-      flammableMaterial: FLAMMABLE_MATERIAL_OPTIONS[0],
-      objectRows: [{ id: "obj-1", type: "Bangunan", amount: "350000000", note: "Rumah tinggal utama" }],
-      selectedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-      detailsOpen: true,
-    }),
-    createMultiPropertyDraft(1, {
-      propertyType: "Ruko",
-      occupancy: "Ritel / Toko",
-      locationSearch: "Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading",
-      constructionClass: "Kelas 2",
-      wallMaterial: WALL_MATERIAL_OPTIONS[1],
-      structureMaterial: STRUCTURE_MATERIAL_OPTIONS[0],
-      roofMaterial: ROOF_MATERIAL_OPTIONS[0],
-      flammableMaterial: FLAMMABLE_MATERIAL_OPTIONS[0],
-      objectRows: [
-        { id: "obj-1", type: "Bangunan", amount: "500000000", note: "Bangunan ruko" },
-        { id: "obj-2", type: "Inventaris / Isi", amount: "125000000", note: "Inventaris toko" },
-      ],
-      selectedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-      detailsOpen: false,
-    }),
-  ];
-
-  const fillMultiStepOneDemoData = () => {
-    const demoCustomer = MOCK_CIF[0];
-    setInternalStep(1);
-    setExternalView("");
-    setMultiPolicyForm((prev) => ({
-      ...prev,
-      identity: `${demoCustomer.name} - ${demoCustomer.cif}`,
-      selectedCustomerCif: demoCustomer.cif,
-      customerType: demoCustomer.type,
-      phone: demoCustomer.phone,
-      email: demoCustomer.email,
-      quoted: false,
-      notice: "",
-      paymentStatus: "",
-      selectedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-      expandedGuarantees: { riot: false, flood: false, tsfwd: false, earthquake: false },
-    }));
-    setMultiProperties(createMultiDemoProperties());
-  };
-
-  const fillMultiStepTwoDemoData = () => {
-    const selectedCoverageDate = formatDateInput(new Date());
-    const hydrateProperty = (property) => ({
-      ...property,
-      uwForm: {
-        ...(property.uwForm || {}),
-        picName: MOCK_CIF[0].name,
-        fireProtectionChoice: "Ada",
-        fireProtectionItems: ["APAR", "Hydrant"],
-        claimHistory: "Tidak Ada",
-        stockType: (property.objectRows || []).some((row) => row.type === "Stok") ? "Sembako" : "",
-        surroundingRisk: "",
-      },
-      uploads: {
-        frontView: `data:demo/${property.id}-front`,
-        sideRightView: `data:demo/${property.id}-right`,
-        sideLeftView: `data:demo/${property.id}-left`,
-      },
-    });
-    setMultiPolicyForm((prev) => ({ ...prev, idNumber: "3173010101010001", coverageStartDate: selectedCoverageDate, notice: "" }));
-    setMultiProperties((prev) => {
-      const source = prev.length ? prev : createMultiDemoProperties();
-      return source.map(hydrateProperty);
-    });
-  };
-
   const fillDemoForCurrentStep = () => {
-    if (propertyFlowMode === "multi") {
-      if (internalStep === 1) {
-        fillMultiStepOneDemoData();
-        return;
-      }
-      fillMultiStepTwoDemoData();
-      return;
-    }
     if (internalStep === 1) {
       fillStepOneDemoData();
       return;
@@ -3001,7 +3303,10 @@ export default function PropertyStepOneFrontendCompact({
           showFloorInput={showFloorInput}
           floorFieldRef={floorFieldRef}
           onEditObject={() => {}}
-          onEditInsured={() => setExternalView("external-underwriting")}
+          onEditInsured={() => {
+            pushFlowState({ step: 2, view: "external-underwriting" });
+            setExternalView("external-underwriting");
+          }}
           onBack={() => {
             if (isSharedOfferUrl) {
               setExternalView("offer-indicative");
@@ -3016,7 +3321,10 @@ export default function PropertyStepOneFrontendCompact({
           }}
           backLabel="Kembali ke Penawaran"
           showBackButton={!isSharedOfferUrl}
-          onPrimary={() => setExternalView("external-underwriting")}
+          onPrimary={() => {
+            pushFlowState({ step: 2, view: "external-underwriting" });
+            setExternalView("external-underwriting");
+          }}
           onSecondary={() => setHelpRequestSent(true)}
           onReject={() => setShowRejectModal(true)}
           helpRequestSent={helpRequestSent}
@@ -3033,6 +3341,7 @@ export default function PropertyStepOneFrontendCompact({
             replaceViewerModeInUrl(mode);
           }}
           onNavigateProducts={handleNavigateProducts}
+          onSimulate={fillDemoForCurrentStep}
         />
       </>
     );
@@ -3075,8 +3384,14 @@ export default function PropertyStepOneFrontendCompact({
           blockingMessage={!hasRequiredFloorCount ? "Isi jumlah lantai jika Anda memilih perlindungan gempa bumi untuk bangunan bertingkat." : ""}
           showFloorInput={showFloorInput}
           floorFieldRef={floorFieldRef}
-          onEditObject={() => setExternalView("offer-indicative")}
-          onEditInsured={() => setExternalView("external-underwriting")}
+          onEditObject={() => {
+            pushFlowState({ step: 1, view: "offer-indicative" });
+            setExternalView("offer-indicative");
+          }}
+          onEditInsured={() => {
+            pushFlowState({ step: 2, view: "external-underwriting" });
+            setExternalView("external-underwriting");
+          }}
           onBack={() => {
             if (isSharedOfferUrl) {
               setExternalView("offer-indicative");
@@ -3090,8 +3405,14 @@ export default function PropertyStepOneFrontendCompact({
             setExternalView("");
           }}
           backLabel={isSharedOfferUrl ? "Kembali ke Penawaran" : "Kembali ke Produk"}
-          onPrimary={() => setExternalView("payment")}
-          onSecondary={() => setExternalView("offer-indicative")}
+          onPrimary={() => {
+            pushFlowState({ step: 2, view: "payment" });
+            setExternalView("payment");
+          }}
+          onSecondary={() => {
+            pushFlowState({ step: 1, view: "offer-indicative" });
+            setExternalView("offer-indicative");
+          }}
           onReject={() => setShowRejectModal(true)}
           helpRequestSent={helpRequestSent}
           preparedBy={sessionName}
@@ -3107,6 +3428,7 @@ export default function PropertyStepOneFrontendCompact({
             replaceViewerModeInUrl(mode);
           }}
           onNavigateProducts={handleNavigateProducts}
+          onSimulate={fillDemoForCurrentStep}
         />
       </>
     );
@@ -3143,7 +3465,7 @@ export default function PropertyStepOneFrontendCompact({
             setPaymentMethod(value);
             setPaymentStatus("");
           }}
-          onBack={() => setExternalView("external-underwriting")}
+          onBack={() => goBackInHistory(() => setExternalView("external-underwriting"))}
           onEditExtensions={() => {
             setPaymentStatus("");
             setExternalView(sharedOfferSnapshot ? "offer-indicative" : "");
@@ -3203,8 +3525,11 @@ export default function PropertyStepOneFrontendCompact({
         pendingItems={underwritingPendingItems}
         canContinue={canAdvanceUnderwriting}
         continueLabel="Lanjut ke Pembayaran"
-        onContinue={() => setExternalView("payment")}
-        onBack={() => setExternalView("offer-indicative")}
+        onContinue={() => {
+          pushFlowState({ step: 2, view: "payment" });
+          setExternalView("payment");
+        }}
+        onBack={() => goBackInHistory(() => setExternalView("offer-indicative"))}
         showSidebar={false}
         stepOneTitle="Simulasi Premi"
         bottomBackLabel="Kembali ke Simulasi Premi"
@@ -3232,47 +3557,30 @@ export default function PropertyStepOneFrontendCompact({
       <SentOffersModal open={showSentOffers} onClose={() => setShowSentOffers(false)} />
       <IndicationModal open={showIndicationModal} onClose={() => { setShowIndicationModal(false); setShareFeedback(""); }} onOpenIndicativeOffer={() => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); }} onOpenFinalOffer={internalStep === 2 ? () => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-final"); openShareWindow(shareUrl); } : null} customerName={effectiveCustomerName} shareUrl={shareUrl} onShowQrInfo={() => setQrInfoVisible((prev) => !prev)} onCopyLink={handleCopyLink} copyStatus={shareFeedback} shareLabel={activeVariant.shareLabel} shareSubject={activeVariant.shareSubject} />
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A4D82] shadow-sm">
-        <div className="mx-auto grid max-w-[1800px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-6">
-            <div className="flex items-center gap-3 text-white"><div className="text-[15px] font-black leading-tight md:text-[18px]">Danantara<div className="-mt-1 text-[15px] md:text-[18px]">Indonesia</div></div><div className="hidden text-[15px] font-semibold text-white/95 sm:block">asuransi jasindo</div></div>
-          </div>
-          <div className="hidden items-center gap-3 md:flex"><button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><Home className="h-4 w-4" />Beranda</button><button type="button" onClick={() => { if (embedded && onExit) onExit(); else setScreen("catalog"); }} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-4 py-2 text-sm font-semibold text-white shadow-sm"><Package className="h-4 w-4" />Produk</button></div>
-          <div className="relative flex items-center justify-end gap-4 text-white">
-            <button
-              type="button"
-              onClick={fillDemoForCurrentStep}
-              title="Simulasi"
-              aria-label="Simulasi"
-              className="hidden h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 md:grid"
-            >
-              <Wand2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button type="button" onClick={() => setShowUserMenu((prev) => !prev)} className="relative inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">ID</span>{sessionName}{helpRequestSent ? <span className="absolute -right-1 -top-1 inline-flex h-3 w-3 rounded-full bg-red-500 ring-2 ring-white" /> : null}</button>
-            <button type="button" aria-label="Lihat notifikasi" className="hidden h-11 w-11 items-center justify-center rounded-[10px] border border-white/20 bg-white/10 text-white shadow-sm hover:bg-white/15 md:inline-flex"><Bell className="h-4 w-4" /></button>
-            <UserMenu
-              open={showUserMenu}
-              items={[
-                {
-                  label: "Ruang Kerja Saya",
-                  primary: true,
-                  onClick: () => {
-                    setShowUserMenu(false);
-                    onOpenWorkspace();
-                  },
-                },
-                {
-                  label: "Antrean Internal",
-                  onClick: () => {
-                    setShowUserMenu(false);
-                    onOpenQueue();
-                  },
-                },
-              ]}
-            />
-          </div>
-        </div>
-      </header>
+      <ProductionHeader
+        sessionRole={isInternalMode ? "internal" : sessionProfile?.authenticated ? "external" : "guest"}
+        sessionName={isInternalMode ? sessionName : sessionProfile?.authenticated ? sessionName : "Tamu (Tanpa Login)"}
+        onOpenProducts={() => {
+          if (embedded && onExit) onExit();
+          else setScreen("catalog");
+        }}
+        onSelectRole={(nextRole) => {
+          if (onSelectRole) {
+            onSelectRole(nextRole);
+            return;
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set("role", nextRole);
+          window.location.href = url.toString();
+        }}
+        onGuestLogin={() => {
+          const url = new URL(window.location.href);
+          url.searchParams.set("role", "external");
+          window.location.href = url.toString();
+        }}
+        onOpenJourney={() => {}}
+        onSimulate={fillDemoForCurrentStep}
+      />
 
       {screen === "catalog" ? (
         <div className="mx-auto max-w-[1800px] px-4 py-8 md:px-6">
@@ -3282,19 +3590,25 @@ export default function PropertyStepOneFrontendCompact({
           <div className="mt-6 rounded-2xl bg-[#F1F3F5] p-5 md:p-6"><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3 text-[#0A4D82]"><Car className="h-8 w-8" /><div><div className="text-[22px] font-bold">Asuransi Kendaraan Bermotor</div><div className="text-[15px] text-slate-600">Card kendaraan disiapkan sebagai placeholder.</div></div></div><ChevronDown className="h-6 w-6 text-slate-500" /></div><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{VEHICLE_PRODUCTS.map((item) => <VehicleCard key={item.title} item={item} />)}</div></div>
         </div>
       ) : (
-        <div className="pb-12">
-          <div className="bg-[#0A4D82] pb-10">
+        <div className={cls("pb-12", !isInternalMode && "bg-[#4F83A4]")}>
+          <div className={cls(!isInternalMode ? "bg-[#4F83A4] pb-7" : "bg-[#0A4D82] pb-10")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
-              <div className="flex items-center justify-between gap-3">
-                <button type="button" onClick={() => { if (embedded && onExit) onExit(); else setScreen("catalog"); }} className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
-                <button type="button" tabIndex={-1} aria-hidden="true" className="pointer-events-none invisible inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
+              {isInternalMode ? (
+                <div className="flex items-center justify-between gap-3">
+                  <button type="button" onClick={() => { if (embedded && onExit) onExit(); else setScreen("catalog"); }} className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
+                  <button type="button" tabIndex={-1} aria-hidden="true" className="pointer-events-none invisible inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
+                </div>
+              ) : null}
+              <div className={cls("text-center text-white", isInternalMode ? "mt-6" : "mt-12")}>
+                {isInternalMode ? <div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">Selamat datang kembali, {sessionName}</div> : null}
+                <h1 className={cls("font-bold tracking-tight", isInternalMode ? "mt-4 text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
+                <p className={cls("mx-auto mt-3 max-w-4xl text-[14px] font-semibold leading-6 text-white/95 md:text-[17px]", isInternalMode && "font-normal text-white/90")}>{activeVariant.heroSubtitle}</p>
               </div>
-              <div className="mt-6 text-center text-white"><div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">Selamat datang kembali, {sessionName}</div><h1 className="mt-4 text-[32px] font-bold tracking-tight md:text-[40px]">{activeVariant.title}</h1><p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeVariant.heroSubtitle}</p></div>
-              <div className="mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]">
+              <div className={cls("mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]", !isInternalMode && "hidden")}>
                 <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                     <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
-                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} icon={<Calculator className="h-[17px] w-[17px]" />} onClick={() => { if (internalStep !== 1) setInternalStep(1); }} />
-                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} icon={<FileText className="h-[17px] w-[17px]" />} onClick={() => { if (quoted || multiPolicyForm.quoted) setInternalStep(2); }} />
+                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                     {!isInternalMode ? (
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                     ) : null}
@@ -3305,140 +3619,146 @@ export default function PropertyStepOneFrontendCompact({
 
           {rejectionStatus ? <div className="mx-auto mt-6 max-w-[1280px] rounded-2xl border border-[#CFE0F0] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0A4D82]">{rejectionStatus}</div> : null}
           {qrInfoVisible ? <div className="mx-auto mt-4 max-w-[1280px] rounded-2xl border border-[#CFE0F0] bg-white px-4 py-4 text-sm text-slate-700 shadow-sm"><div className="font-semibold text-slate-900">QR Code belum digenerate otomatis.</div><div className="mt-1">Untuk handoff ke IT, tautan yang akan diencode adalah: <span className="break-all text-[#0A4D82]">{shareUrl}</span></div></div> : null}
-          {propertyFlowMode === "multi" ? (
-            <MultiPropertyFlow
-              step={internalStep}
-              setStep={setInternalStep}
-              entryMode={entryMode}
-              productConfig={activeVariant}
-              extensionOptions={activeGuarantees}
-              occupancyOptions={availableOccupancyOptions}
-              constructionOptions={CONSTRUCTION_CLASSES}
-              constructionGuide={CONSTRUCTION_GUIDE}
-              objectTypeOptions={OBJECT_TYPES}
-              customerTypes={CUSTOMER_TYPES}
-              policyForm={multiPolicyForm}
-              setPolicyForm={setMultiPolicyForm}
-              properties={multiProperties}
-              setProperties={setMultiProperties}
-              derivePropertyType={(value) => derivePropertyTypeFromOccupancy(value, availablePropertyTypes)}
-              customerOptions={MOCK_CIF}
-              flowMode={propertyFlowMode}
-              onSingleFlow={switchToSinglePropertyFlow}
-              onMultiFlow={switchToMultiPropertyFlow}
-            />
-          ) : internalStep === 1 ? (
-            <div className={cls("mx-auto px-4 md:px-6", showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl")}>
-              <div className={cls("mt-6 grid items-start gap-5", showStepOneSummarySidebar ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1")}>
-                <div className="space-y-5">
+          {internalStep === 1 ? (
+            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl")}>
+              <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1")}>
+                <div className={cls(!isInternalMode ? "space-y-0" : "space-y-5")}>
+                  {!isInternalMode ? (
+                    <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
+                      <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
+                        <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
+                        <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                        <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                        <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
+                      </div>
+                    </div>
+                  ) : null}
                   {!isInternalMode ? (
                     <SectionCard
                       title="Simulasi Premi"
                       subtitle="Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya."
-                      headerAlign="center"
-                      heroHeader
+                      variant="esppaTitle"
                     />
                   ) : null}
 
-                  <SectionCard title="Informasi Calon Pemegang Polis">
+                  <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
-                        <FieldLabel label="Nama Calon Pemegang Polis" required />
-                        <div className="relative">
-                          <TextInput
-                            value={form.identity}
-                            onChange={(value) => {
-                              setSelectedCustomer(null);
-                              setField("identity", value);
-                            }}
-                            placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama lengkap calon pemegang polis"}
-                            icon={<User className="h-4 w-4" />}
-                          />
-                          {allowCustomerLookup && form.identity && customerSuggestions.length > 0 && !selectedCustomer ? (
-                            <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-                              {customerSuggestions.map((item) => (
-                                <button
-                                  key={item.cif}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedCustomer(item);
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      identity: item.name + " - " + item.cif,
-                                      customerType: item.type,
-                                      phone: item.phone || prev.phone,
-                                      email: item.email || prev.email,
-                                    }));
-                                  }}
-                                  className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50"
-                                >
-                                  <div>
-                                    <div className="font-semibold text-slate-900">{item.name}</div>
-                                    <div className="text-xs text-slate-500">{item.type}</div>
-                                  </div>
-                                  <div className="rounded-full bg-[#F8FBFE] px-3 py-1 text-xs font-semibold text-[#0A4D82]">{item.cif}</div>
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        {allowCustomerLookup && selectedCustomer ? (
-                          <div className="mt-1 text-xs text-green-600">Data CIF terpilih. Anda akan melanjutkan sebagai nasabah existing.</div>
-                        ) : allowCustomerLookup && form.identity ? (
-                          <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
-                        ) : null}
-                      </div>
-                      {Boolean(form.identity.trim()) && !selectedCustomer && !isDigitsOnly(form.identity.trim()) ? <div><FieldLabel label="Tipe Nasabah" required /><SelectInput value={form.customerType} onChange={(value) => setField("customerType", value)} options={CUSTOMER_TYPES} placeholder="Nasabah ini perorangan atau badan usaha?" /></div> : null}
-                      <div>
-                        <FieldLabel label="Nomor Handphone" required />
-                        <TextInput value={form.phone} onChange={(value) => setField("phone", value)} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} invalid={Boolean(phoneFieldError)} />
-                        {phoneFieldError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{phoneFieldError}</div> : null}
+                        <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
+                        <TextInput
+                          value={form.identity}
+                          onChange={(value) => {
+                            setSelectedCustomer(null);
+                            setField("identity", value);
+                          }}
+                          placeholder="Masukkan nama calon pemegang polis"
+                        />
                       </div>
                       <div>
-                        <FieldLabel label="Alamat Email" required />
-                        <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" invalid={Boolean(emailFieldError)} />
-                        {emailFieldError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{emailFieldError}</div> : null}
+                        <FieldLabel label="Tipe Nasabah" required icon={<Building2 className="h-4 w-4" />} />
+                        <SelectInput
+                          value={form.customerType}
+                          onChange={(value) => setField("customerType", value)}
+                          options={CUSTOMER_TYPES}
+                          placeholder="Nasabah Perorangan"
+                        />
+                      </div>
+                      <div>
+                        <FieldLabel label="Nomor Handphone" required icon={<User className="h-4 w-4" />} />
+                        <TextInput value={form.phone} onChange={(value) => setField("phone", value)} placeholder="Contoh: 081234567890" invalid={Boolean(phoneFieldError)} />
+                      </div>
+                      <div className="md:col-span-2">
+                        <FieldLabel label="Alamat Email" required icon={<User className="h-4 w-4" />} />
+                        <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="Masukkan alamat email" type="email" invalid={Boolean(emailFieldError)} />
                       </div>
                     </div>
                   </SectionCard>
 
-                  <SectionCard title="Informasi Properti" action={<PropertyFlowModeSwitch mode={propertyFlowMode} onSingle={switchToSinglePropertyFlow} onMulti={switchToMultiPropertyFlow} />}>
+                  <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={!isInternalMode ? <PropertyActionGroup onAddProperty={addPropertyCard} /> : null}>
+                    {!isInternalMode ? (
+                      <PropertyCardsEditor
+                        properties={propertyCards}
+                        occupancyOptions={availableOccupancyOptions}
+                        onUpdateProperty={updatePropertyCard}
+                        onToggleProperty={togglePropertyCard}
+                        onRemoveProperty={removePropertyCard}
+                        onAddObjectRow={addPropertyObjectRow}
+                        onUpdateObjectRow={updatePropertyObjectRow}
+                        onRemoveObjectRow={removePropertyObjectRow}
+                        showConstructionGuide={showConstructionGuide}
+                        onToggleConstructionGuide={() => setShowConstructionGuide((prev) => !prev)}
+                      />
+                    ) : (
+                      <>
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div className="md:col-span-2 md:max-w-[760px]">
-                        <div className={cls("grid gap-3", occupancyCode ? "md:grid-cols-[minmax(0,1fr)_180px]" : "md:grid-cols-1")}>
-                          <div className="min-w-0">
-                            <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
-                            <SelectInput value={form.occupancy} onChange={(value) => setField("occupancy", value)} options={availableOccupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
-                          </div>
-                          {occupancyCode ? (
-                            <div className="self-end rounded-xl border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5">
-                              <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Kode Okupasi</div>
-                              <div className="mt-1 text-sm font-semibold text-[#0A4D82]">{occupancyCode}</div>
-                            </div>
-                          ) : null}
-                        </div>
+                      <div className="md:col-span-2">
+                        <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
+                        <SelectInput value={form.occupancy} onChange={(value) => setField("occupancy", value)} options={availableOccupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
                       </div>
                       <div className="md:col-span-2">
-                        <div className="space-y-2.5 md:max-w-[760px]">
-                          <FieldLabel label="Kelas Konstruksi" required />
-                          <div className="space-y-2 md:flex md:items-center md:gap-3 md:space-y-0">
-                            <div className="md:min-w-0 md:max-w-[420px] md:flex-1">
-                              <SelectInput value={form.constructionClass} onChange={(value) => setField("constructionClass", value)} options={CONSTRUCTION_CLASSES} placeholder="Pilih kelas konstruksi bangunan." />
+                        {!isInternalMode ? (
+                          <div className="rounded-[8px] border border-[#D5DDE6] bg-white p-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
+                              <div className="shrink-0 rounded-full border border-[#D5DDE6] bg-white px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-700">
+                                {form.constructionClass || "Belum dipilih"}
+                              </div>
                             </div>
-                            <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
-                              {showConstructionGuide ? "Sembunyikan panduan lengkap" : "Lihat panduan lengkap"}
+                            <div className="mt-4 grid gap-4 md:grid-cols-2">
+                              <div>
+                                <FieldLabel label="Dinding Utama" required />
+                                <SelectInput value={form.wallMaterial} onChange={(value) => setField("wallMaterial", value)} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih jenis dinding utama" />
+                              </div>
+                              <div>
+                                <FieldLabel label="Struktur / Lantai Utama" required />
+                                <SelectInput value={form.structureMaterial} onChange={(value) => setField("structureMaterial", value)} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih struktur lantai utama" />
+                              </div>
+                              <div>
+                                <FieldLabel label="Atap Bangunan" required />
+                                <SelectInput value={form.roofMaterial} onChange={(value) => setField("roofMaterial", value)} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih atap bangunan" />
+                              </div>
+                              <div>
+                                <FieldLabel label="Bagian mudah terbakar lainnya?" required />
+                                <SelectInput value={form.flammableMaterial} onChange={(value) => setField("flammableMaterial", value)} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih bagian mudah terbakar" />
+                              </div>
+                            </div>
+                            <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="mt-3 inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
+                              {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
                             </button>
+                            {constructionInfo ? <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] px-4 py-3 text-[13px] leading-6 text-slate-700"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
+                            {showConstructionGuide ? (
+                              <div className="mt-3 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white">
+                                {CONSTRUCTION_GUIDE.map((item, index) => (
+                                  <div key={item.title} className={cls("grid gap-1.5 px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)] md:items-start md:gap-x-4", index !== 0 && "border-t border-[#E2E8F0]")}>
+                                    <div className="text-[13px] font-semibold text-[#0A4D82]">{item.title}</div>
+                                    <div className="text-[12px] leading-6 text-slate-600">{item.desc}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
                           </div>
-                          {constructionInfo ? <div className="rounded-[12px] border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5 text-[12px] leading-5 text-slate-600"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
-                          {showConstructionGuide ? <div className="overflow-hidden rounded-[14px] border border-[#D5DDE6] bg-[#F8FBFE]">{CONSTRUCTION_GUIDE.map((item, index) => <div key={item.title} className={cls("grid gap-1.5 px-3 py-2.5 md:grid-cols-[76px_minmax(0,1fr)] md:items-start md:gap-x-3", index !== 0 && "border-t border-[#E2E8F0]")}><div className="text-[12px] font-semibold text-[#0A4D82] md:text-[13px]">{item.title}</div><div className="text-[11px] leading-[1.45] text-slate-600 md:text-[12px]">{item.desc}</div></div>)}</div> : null}
-                        </div>
+                        ) : (
+                          <div className="space-y-2.5 md:max-w-[760px]">
+                            <FieldLabel label="Kelas Konstruksi" required />
+                            <div className="space-y-2 md:flex md:items-center md:gap-3 md:space-y-0">
+                              <div className="md:min-w-0 md:max-w-[420px] md:flex-1">
+                                <SelectInput value={form.constructionClass} onChange={(value) => setField("constructionClass", value)} options={CONSTRUCTION_CLASSES} placeholder="Pilih kelas konstruksi bangunan." />
+                              </div>
+                              <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
+                                {showConstructionGuide ? "Sembunyikan panduan lengkap" : "Lihat panduan lengkap"}
+                              </button>
+                            </div>
+                            {constructionInfo ? <div className="rounded-[12px] border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5 text-[12px] leading-5 text-slate-600"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
+                            {showConstructionGuide ? <div className="overflow-hidden rounded-[14px] border border-[#D5DDE6] bg-[#F8FBFE]">{CONSTRUCTION_GUIDE.map((item, index) => <div key={item.title} className={cls("grid gap-1.5 px-3 py-2.5 md:grid-cols-[76px_minmax(0,1fr)] md:items-start md:gap-x-3", index !== 0 && "border-t border-[#E2E8F0]")}><div className="text-[12px] font-semibold text-[#0A4D82] md:text-[13px]">{item.title}</div><div className="text-[11px] leading-[1.45] text-slate-600 md:text-[12px]">{item.desc}</div></div>)}</div> : null}
+                          </div>
+                        )}
                       </div>
-                      <div className="md:col-span-2"><FieldLabel label="Alamat / Lokasi Objek" required /><TextInput value={form.locationSearch} onChange={(value) => setField("locationSearch", value)} placeholder="Ketik alamat, nama jalan, atau nama gedung" icon={<Search className="h-4 w-4" />} /><div className="mt-2 flex flex-wrap gap-2.5"><button type="button" onClick={() => { setField("locationSearch", "Lokasi GPS tersimulasi - Jl. Sudirman Kav. 44, Jakarta Selatan"); setEvidence((prev) => ({ ...prev, location: createLocationEvidence({ declaredAddress: "Jl. Sudirman Kav. 44, Jakarta Selatan", source: "gps" }) })); }} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><MapPin className="h-4 w-4" />Ambil Lokasi Sekarang</button><button type="button" onClick={() => { setField("locationSearch", "Pin peta tersimulasi - Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading"); setEvidence((prev) => ({ ...prev, location: createLocationEvidence({ declaredAddress: "Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading", source: "map" }) })); }} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><MapPin className="h-4 w-4" />Pilih di Peta</button></div></div>
+                      <div className="md:col-span-2"><FieldLabel label="Alamat / Lokasi Objek" required /><TextInput value={form.locationSearch} onChange={(value) => setField("locationSearch", value)} placeholder="Ketik alamat, nama jalan, atau nama gedung" icon={<Search className="h-4 w-4" />} /></div>
                     </div>
                     <div className="mt-4 rounded-xl border border-[#D5DDE6] bg-[#FAFBFC] p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div className="text-[15px] font-bold text-slate-900">Rincian Properti</div>
-                        <button type="button" onClick={() => setObjectRows((prev) => prev.concat({ id: "obj-" + Date.now(), type: "", amount: "", note: "" }))} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Objek</button>
+                        <button type="button" onClick={addObjectRow} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Properti</button>
                       </div>
                       <div className="mt-3 space-y-2.5">
                         {objectRows.map((row) => {
@@ -3464,6 +3784,8 @@ export default function PropertyStepOneFrontendCompact({
                       </div>
                       <div className="mt-3 rounded-[10px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(totalValue)}</span></div></div>
                     </div>
+                      </>
+                    )}
                   </SectionCard>
 
                   {!quoted ? (
@@ -3473,8 +3795,8 @@ export default function PropertyStepOneFrontendCompact({
                   ) : null}
 
                   {quoted ? (
-                    <div ref={resultsRef} className="space-y-5">
-                      <SectionCard title="Rincian Jaminan" subtitle="Klik setiap baris untuk melihat penjelasan detailnya.">
+                    <div ref={resultsRef} className={cls(!isInternalMode ? "grid gap-4 border-t border-dotted border-[#C9D5E3] pt-6 lg:grid-cols-[minmax(0,1fr)_320px]" : "space-y-5")}>
+                      <SectionCard title="Rincian Jaminan" subtitle="Klik setiap baris untuk melihat penjelasan detailnya." variant={!isInternalMode ? "esppaPanel" : "default"}>
                         <div className="space-y-5">
                           <div>
                             <div className="text-[15px] font-semibold tracking-tight text-slate-900">{activeVariant.insuredRisksSectionTitle}</div>
@@ -3505,31 +3827,62 @@ export default function PropertyStepOneFrontendCompact({
                           </div>
                         </div>
                       </SectionCard>
-                      <SectionCard title="Ringkasan Pembayaran">
-                        <div className="rounded-2xl border border-[#D8E1EA] bg-[linear-gradient(180deg,#FFFFFF_0%,#F4F8FD_100%)] px-4 py-3 shadow-[0_8px_18px_rgba(15,23,42,0.04)] md:px-6 md:py-4">
-                          <div className="mx-auto flex max-w-[460px] flex-col items-center text-center">
-                            <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500">Total Pembayaran</div>
-                            <div className="mt-2 text-[20px] font-bold tracking-tight text-[#0A4D82] md:text-[22px]">Rp {formatRupiah(estimatedTotalNumber)}</div>
-                          </div>
-                        </div>
-                        <div className="mt-3 border-t border-slate-100 pt-2.5">
-                          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rincian</div>
-                          <div className="mt-2 divide-y divide-slate-100">
-                            <div className="flex items-start justify-between gap-4 py-3 text-sm">
-                              <div className="text-slate-500">Premi</div>
-                              <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(basePremiumNumber + additionalPremiumNumber)}</div>
+                      <SectionCard title="Ringkasan" variant={!isInternalMode ? "esppaSummary" : "default"}>
+                        {!isInternalMode ? (
+                          <div className="space-y-4">
+                            <div className="space-y-3 text-[14px]">
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-white/85">Premi</span>
+                                <span className="font-bold text-white">IDR {formatRupiah(basePremiumNumber + additionalPremiumNumber)}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-white/85">Biaya Materai</span>
+                                <span className="font-bold text-white">IDR {formatRupiah(stampDutyNumber)}</span>
+                              </div>
                             </div>
-                            <div className="flex items-start justify-between gap-4 py-3 text-sm">
-                              <div className="text-slate-500">Biaya Meterai</div>
-                              <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(stampDutyNumber)}</div>
+                            <div className="border-t border-white/20 pt-4">
+                              <div className="rounded-[6px] bg-white/12 p-4">
+                                <div className="text-[14px] font-semibold text-white">Total Pembayaran</div>
+                                <div className="mt-2 text-[20px] font-bold text-white">IDR {formatRupiah(estimatedTotalNumber)}</div>
+                              </div>
                             </div>
+                            <button
+                              type="button"
+                              disabled={!canAdvanceInternalStepOne}
+                            onClick={() => { setQuoted(true); pushFlowState({ step: 2, view: externalView }); setInternalStep(2); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              className={cls("flex h-[48px] w-full items-center justify-center rounded-[6px] text-sm font-bold uppercase tracking-wide text-white shadow-sm", canAdvanceInternalStepOne ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
+                            >
+                              Isi Data
+                            </button>
                           </div>
-                        </div>
+                        ) : (
+                          <>
+                            <div className="rounded-2xl border border-[#D8E1EA] bg-[linear-gradient(180deg,#FFFFFF_0%,#F4F8FD_100%)] px-4 py-3 shadow-[0_8px_18px_rgba(15,23,42,0.04)] md:px-6 md:py-4">
+                              <div className="mx-auto flex max-w-[460px] flex-col items-center text-center">
+                                <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500">Total Pembayaran</div>
+                                <div className="mt-2 text-[20px] font-bold tracking-tight text-[#0A4D82] md:text-[22px]">Rp {formatRupiah(estimatedTotalNumber)}</div>
+                              </div>
+                            </div>
+                            <div className="mt-3 border-t border-slate-100 pt-2.5">
+                              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rincian</div>
+                              <div className="mt-2 divide-y divide-slate-100">
+                                <div className="flex items-start justify-between gap-4 py-3 text-sm">
+                                  <div className="text-slate-500">Premi</div>
+                                  <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(basePremiumNumber + additionalPremiumNumber)}</div>
+                                </div>
+                                <div className="flex items-start justify-between gap-4 py-3 text-sm">
+                                  <div className="text-slate-500">Biaya Meterai</div>
+                                  <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(stampDutyNumber)}</div>
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        )}
                       </SectionCard>
                     </div>
                   ) : null}
 
-                  {quoted ? (
+                  {quoted && isInternalMode ? (
                     <div className="flex justify-stretch gap-3 sm:justify-end">
                       {isInternalMode ? (
                         <button
@@ -3546,7 +3899,7 @@ export default function PropertyStepOneFrontendCompact({
                       <button
                         type="button"
                         disabled={!canAdvanceInternalStepOne}
-                        onClick={() => { setInternalStep(2); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                        onClick={() => { setQuoted(true); pushFlowState({ step: 2, view: externalView }); setInternalStep(2); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                         className={cls("inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canAdvanceInternalStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
                       >
                         Isi Data Lanjutan
@@ -3584,6 +3937,7 @@ export default function PropertyStepOneFrontendCompact({
                       disabled={!canAdvanceInternalStepOne}
                       onClick={() => {
                         setQuoted(true);
+                        pushFlowState({ step: 2, view: externalView });
                         setInternalStep(2);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
@@ -3597,40 +3951,80 @@ export default function PropertyStepOneFrontendCompact({
               </div>
             </div>
           ) : (
-            <div className="mx-auto mt-6 max-w-4xl px-4 md:px-6">
-              <div className="space-y-5">
+            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl")}>
+              <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5")}>
+                {!isInternalMode ? (
+                  <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
+                    <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
+                      <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#0A4D82] md:block" aria-hidden="true" />
+                      <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                      <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+                    </div>
+                  </div>
+                ) : null}
                 {!isInternalMode ? (
                   <SectionCard
                     title="Data Lanjutan"
                     subtitle="Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum pembayaran dan penerbitan polis."
-                    headerAlign="center"
-                    heroHeader
+                    variant="esppaTitle"
                   />
                 ) : null}
 
-                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} />
-                <div className="rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5">
+                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} />
+                <div className={cls(!isInternalMode ? "mt-6 rounded-[6px] bg-[#004B78] p-5 text-white" : "rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5")}>
+                {!isInternalMode ? (
+                  <div className="mb-4 border-b border-white/20 pb-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowDataLanjutanSummaryBreakdown((prev) => !prev)}
+                        className="flex w-full items-center justify-between gap-3 text-left"
+                        aria-expanded={showDataLanjutanSummaryBreakdown}
+                        aria-label={showDataLanjutanSummaryBreakdown ? "Sembunyikan rincian ringkasan" : "Tampilkan rincian ringkasan"}
+                      >
+                        <div className="text-[18px] font-bold text-white">Ringkasan</div>
+                        <ChevronDown className={cls("h-4 w-4 text-white/90 transition-transform", showDataLanjutanSummaryBreakdown && "rotate-180")} />
+                      </button>
+                  </div>
+                ) : null}
+                {!isInternalMode ? (
+                    <div className="mb-4 space-y-2.5">
+                      <SummaryRow label={activeVariant.primaryCoveragePremiumLabel} value={"IDR " + formatRupiah(basePremiumNumber)} />
+                      {showDataLanjutanSummaryBreakdown ? <SummaryRow label="Premi Perluasan" value={"IDR " + formatRupiah(additionalPremiumNumber)} /> : null}
+                      <SummaryRow label="Biaya Meterai" value={"IDR " + formatRupiah(stampDutyNumber)} />
+                    </div>
+                ) : null}
+                {!isInternalMode ? (
+                    <div className="mb-4 rounded-[6px] bg-white/12 p-4">
+                      <div className="text-[14px] font-semibold text-white/85">Total Pembayaran</div>
+                      <div className="mt-2 text-[18px] font-bold text-white">IDR {formatRupiah(estimatedTotalNumber)}</div>
+                    </div>
+                ) : null}
                   <div className="grid gap-3 md:grid-cols-2">
                     <button
                       type="button"
-                      onClick={() => setInternalStep(1)}
-                      className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]"
+                      onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })}
+                      className={cls("flex h-[48px] w-full items-center justify-center px-5 text-center text-sm font-semibold uppercase shadow-sm", !isInternalMode ? "rounded-[6px] border border-[#F5A623] bg-transparent text-[#F5A623] hover:bg-white/5" : "rounded-[12px] border border-[#D5DEEA] bg-white text-[#0A4D82] hover:bg-[#F8FBFE]")}
                     >
-                      Kembali ke Simulasi Premi
+                      {isInternalMode ? "Kembali ke Simulasi Premi" : "Kembali"}
                     </button>
                     <button
                       type="button"
-                      disabled={!canAdvanceUnderwriting}
+                      disabled={isInternalMode ? !canAdvanceUnderwriting : false}
                       onClick={() => {
                         if (isInternalMode) setShowIndicationModal(true);
-                        else setExternalView("payment");
+                        else {
+                          pushFlowState({ step: 2, view: "payment" });
+                          setExternalView("payment");
+                        }
                       }}
                       className={cls(
-                        "flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm transition",
-                        canAdvanceUnderwriting ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
+                        "flex h-[48px] w-full items-center justify-center px-5 text-center text-sm font-semibold uppercase text-white shadow-sm transition",
+                        !isInternalMode ? "rounded-[6px]" : "rounded-[12px]",
+                        canAdvanceUnderwriting || !isInternalMode ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
                       )}
                     >
-                      {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
+                      {isInternalMode ? "Kirim Penawaran Final" : "Pembayaran"}
                     </button>
                   </div>
                 </div>
@@ -3642,6 +4036,7 @@ export default function PropertyStepOneFrontendCompact({
     </div>
   );
 }
+
 
 
 

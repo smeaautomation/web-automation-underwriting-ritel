@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import JourneyRouter from "./app/JourneyRouter.jsx";
 import ProductionHome from "./app/ProductionHome.jsx";
 import SsoLoginPage from "./app/SsoLoginPage.jsx";
@@ -135,6 +135,7 @@ export default function App() {
       activeSessionName={activeSessionName}
       activeSessionProfile={activeSessionProfile}
       isAuthenticatedCustomerSession={isAuthenticatedCustomerSession}
+      onSelectRole={setSessionRole}
       operatingRecords={operatingRecords}
       updateOperatingRecord={updateOperatingRecord}
       getActiveRecord={getActiveRecord}
@@ -157,3 +158,4 @@ export default function App() {
     />
   );
 }
+
