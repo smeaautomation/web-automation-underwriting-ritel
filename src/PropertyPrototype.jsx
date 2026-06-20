@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createEmptyDocumentCheck, createLocationEvidence, createPhotoEvidence, createTransactionAuthority, summarizeFraudSignals } from "./platform/securityControls.js";
 import { buildPropertyTerms } from "./propertyTerms.js";
 import { pushPropertyFlowUrlState, readPropertyFlowUrlState, replacePropertyFlowUrlState } from "./property/propertyFlowNavigation.js";
@@ -739,17 +739,17 @@ function SelectInput({ value, onChange, options, placeholder = "Pilih opsi yang 
   );
 }
 
-function CurrencyInput({ value, onChange, placeholder = "", invalid = false }) {
+function CurrencyInput({ value, onChange, placeholder = "", invalid = false, prefix = "Rp" }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">Rp</span>
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">{prefix}</span>
       <input
         value={value}
         onChange={(event) => onChange(formatNumber(event.target.value))}
         inputMode="numeric"
         placeholder={placeholder}
         className={cls(
-          "h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white pl-10 pr-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10",
+          "h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white pl-10 pr-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10",
           invalid && "border-[#D93025] bg-red-50/40 focus:border-[#D93025] focus:ring-[#D93025]/10"
         )}
       />
@@ -772,69 +772,82 @@ function PropertyActionGroup({ onAddProperty }) {
   );
 }
 
-function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide }) {
+function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide, onPickMapLocation }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {properties.map((property, index) => {
         const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === property.constructionClass);
         const propertyTotal = (property.objectRows || []).reduce((sum, row) => sum + parseNumber(row.amount), 0);
+        const isSingleProperty = properties.length === 1;
         return (
           <div key={property.id} className="overflow-hidden rounded-[12px] border border-[#C8D6E5] bg-white">
-            <div className="flex items-center justify-between gap-3 border-b border-[#DDE6F0] bg-[#F8FBFE] px-4 py-3">
-              <button type="button" onClick={() => onToggleProperty(property.id)} className="flex min-w-0 items-center gap-2 text-left text-[15px] font-bold text-[#0A4D82]">
-                <Building2 className="h-4 w-4 shrink-0" />
-                <span>{property.title || `Properti ${index + 1}`}</span>
-              </button>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => onToggleProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-slate-500 hover:bg-white" aria-label={property.detailsOpen ? "Tutup detail properti" : "Buka detail properti"}>
-                  <ChevronDown className={cls("h-4 w-4 transition-transform", property.detailsOpen && "rotate-180")} />
+            {!isSingleProperty ? (
+              <div className="flex items-center justify-between gap-3 border-b border-[#DDE6F0] bg-[#F8FBFE] px-4 py-3">
+                <button type="button" onClick={() => onToggleProperty(property.id)} className="flex min-w-0 items-center gap-2 text-left text-[15px] font-bold text-[#0A4D82]">
+                  <Building2 className="h-4 w-4 shrink-0" />
+                  <span>{property.title || `Properti ${index + 1}`}</span>
                 </button>
-                <button type="button" onClick={() => onRemoveProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50" aria-label="Hapus properti" title="Hapus properti">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => onToggleProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-slate-500 hover:bg-white" aria-label={property.detailsOpen ? "Tutup detail properti" : "Buka detail properti"}>
+                    <ChevronDown className={cls("h-4 w-4 transition-transform", property.detailsOpen && "rotate-180")} />
+                  </button>
+                  {properties.length > 1 ? (
+                    <button type="button" onClick={() => onRemoveProperty(property.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50" aria-label="Hapus properti" title="Hapus properti">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            ) : null}
             {property.detailsOpen ? (
-              <div className="p-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="md:max-w-[360px]">
-                    <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
-                    <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih penggunaan properti" />
-                  </div>
-                  <div />
-                  <div><FieldLabel label="Dinding Utama" required /><SelectInput value={property.wallMaterial} onChange={(value) => onUpdateProperty(property.id, { wallMaterial: value })} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih material dinding" /></div>
-                  <div><FieldLabel label="Struktur / Lantai Utama" required /><SelectInput value={property.structureMaterial} onChange={(value) => onUpdateProperty(property.id, { structureMaterial: value })} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih material struktur" /></div>
-                  <div><FieldLabel label="Atap Bangunan" required /><SelectInput value={property.roofMaterial} onChange={(value) => onUpdateProperty(property.id, { roofMaterial: value })} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih material atap" /></div>
-                  <div><FieldLabel label="Bagian mudah terbakar lainnya?" required /><SelectInput value={property.flammableMaterial} onChange={(value) => onUpdateProperty(property.id, { flammableMaterial: value })} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih kondisi material" /></div>
+              <>
+                <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
-                    <button type="button" onClick={onToggleConstructionGuide} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-1 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
+                    <FieldLabel label="Penggunaan Properti yang Diasuransikan" required icon={<Building2 className="h-4 w-4" />} />
+                    <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih jenis bangunan" />
+                  </div>
+                  <div className="md:col-span-2 rounded-[10px] border border-[#D5DDE6] bg-white p-4">
+                    <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <div><FieldLabel label="Dinding Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.wallMaterial} onChange={(value) => onUpdateProperty(property.id, { wallMaterial: value })} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih jenis dinding utama" /></div>
+                      <div><FieldLabel label="Struktur / Lantai Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.structureMaterial} onChange={(value) => onUpdateProperty(property.id, { structureMaterial: value })} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih struktur lantai utama" /></div>
+                      <div><FieldLabel label="Atap Bangunan" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.roofMaterial} onChange={(value) => onUpdateProperty(property.id, { roofMaterial: value })} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih atap bangunan" /></div>
+                      <div><FieldLabel label="Bagian mudah terbakar lainnya?" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.flammableMaterial} onChange={(value) => onUpdateProperty(property.id, { flammableMaterial: value })} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih bagian mudah terbakar" /></div>
+                    </div>
+                    <button type="button" onClick={onToggleConstructionGuide} className="mt-3 inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-1 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
                       {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
                     </button>
                     {constructionInfo ? <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] px-4 py-3 text-[13px] leading-6 text-slate-700"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
                     {showConstructionGuide ? <div className="mt-3 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white">{CONSTRUCTION_GUIDE.map((item, guideIndex) => <div key={item.title} className={cls("grid gap-1.5 px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)] md:items-start md:gap-x-4", guideIndex !== 0 && "border-t border-[#E2E8F0]")}><div className="text-[13px] font-semibold text-[#0A4D82]">{item.title}</div><div className="text-[12px] leading-6 text-slate-600">{item.desc}</div></div>)}</div> : null}
                   </div>
-                  <div className="md:col-span-2"><FieldLabel label="Alamat / Lokasi Objek" required /><TextInput value={property.locationSearch} onChange={(value) => onUpdateProperty(property.id, { locationSearch: value })} placeholder="Ketik alamat, nama jalan, atau nama gedung" icon={<Search className="h-4 w-4" />} /></div>
-                </div>
-                <div className="mt-4 rounded-xl border border-[#D5DDE6] bg-[#FAFBFC] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[15px] font-bold text-slate-900">Rincian Objek</div>
-                    <button type="button" onClick={() => onAddObjectRow(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Objek</button>
+                  <div className="md:col-span-2">
+                    <FieldLabel label="Alamat / Lokasi Objek" required icon={<MapPin className="h-4 w-4" />} />
+                    <TextInput value={property.locationSearch} onChange={(value) => onUpdateProperty(property.id, { locationSearch: value })} placeholder="Masukkan alamat / lokasi objek" />
+                    <div className="mt-3"><button type="button" onClick={() => onPickMapLocation(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"><MapPin className="h-4 w-4" />Pilih Di Peta</button></div>
                   </div>
-                  <div className="mt-3 space-y-2.5">
-                    {(property.objectRows || []).map((row) => (
-                      <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3">
-                        <div className="grid gap-2.5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1.2fr)_40px] lg:items-start">
-                          <SelectInput value={row.type} onChange={(value) => onUpdateObjectRow(property.id, row.id, { type: value })} options={OBJECT_TYPES} placeholder="Jenis objek" />
-                          <CurrencyInput value={row.amount} onChange={(value) => onUpdateObjectRow(property.id, row.id, { amount: value })} placeholder="Harga pertanggungan" />
-                          <TextInput value={row.note} onChange={(value) => onUpdateObjectRow(property.id, row.id, { note: value })} placeholder="Keterangan objek" />
-                          <button type="button" onClick={() => onRemoveObjectRow(property.id, row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button>
+                </div></div>
+                <div className="mt-6 border-t border-dotted border-[#D5DDE6] pt-6">
+                  <div className="rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-[15px] font-bold text-slate-900">Rincian Properti</div>
+                      <button type="button" onClick={() => onAddObjectRow(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Objek</button>
+                    </div>
+                    <div className="mt-3 space-y-2.5">
+                      {(property.objectRows || []).map((row) => (
+                        <div key={row.id} className="rounded-[10px] border border-[#D5DDE6] bg-white p-3">
+                          <div className="grid gap-2.5 lg:grid-cols-[160px_minmax(0,1fr)_minmax(0,1.15fr)_40px] lg:items-start">
+                            <SelectInput value={row.type} onChange={(value) => onUpdateObjectRow(property.id, row.id, { type: value })} options={OBJECT_TYPES} placeholder="Pilih" />
+                            <CurrencyInput value={row.amount} onChange={(value) => onUpdateObjectRow(property.id, row.id, { amount: value })} placeholder="Masukkan nilai pertanggungan" prefix="IDR" />
+                            <TextInput value={row.note} onChange={(value) => onUpdateObjectRow(property.id, row.id, { note: value })} placeholder="Contoh: rumah tinggal 2 lantai" />
+                            {(property.objectRows || []).length > 1 ? <button type="button" onClick={() => onRemoveObjectRow(property.id, row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button> : null}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-white px-4 py-3"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(propertyTotal)}</span></div></div>
                   </div>
                 </div>
-                <div className="mt-3 rounded-[10px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(propertyTotal)}</span></div></div>
-              </div>
+              </>
             ) : null}
           </div>
         );
@@ -842,7 +855,6 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
     </div>
   );
 }
-
 function StepNode({ step, title, subtitle, active, done, icon, onClick, variant = "default" }) {
   const isEsppa = variant === "esppa";
   const content = (
@@ -1580,14 +1592,15 @@ function UnderwritingSections({
   return (
     <div className={cls(isEsppa ? "space-y-0" : "space-y-5")}>
       <SectionCard title={customerSectionTitle} variant={isEsppa ? "esppa" : "default"}>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><FieldLabel label={identityLabel} required={isEsppa} /><TextInput value={uwForm.idNumber} onChange={(value) => setUwField("idNumber", onlyDigits(value))} placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"} icon={<User className="h-4 w-4" />} /></div>
           {customerType === "Badan Usaha" ? <div><FieldLabel label="Kontak di Lokasi" required /><div className="space-y-2"><TextInput value={uwForm.picName} onChange={(value) => setUwField("picName", value)} placeholder={insuredName || "Nama kontak yang bisa dihubungi di lokasi"} icon={<User className="h-4 w-4" />} /><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={uwForm.sameAsInsured} onChange={(event) => setUwField("sameAsInsured", event.target.checked)} />Sama dengan pemegang polis</label></div></div> : null}
+        </div>
         </div>
       </SectionCard>
 
       <SectionCard title={propertySectionTitle} variant={isEsppa ? "esppa" : "default"}>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
           <div><FieldLabel label="Riwayat Klaim 3 Tahun Terakhir?" required /><SelectInput value={uwForm.claimHistory} onChange={(value) => setUwField("claimHistory", value)} options={CLAIM_HISTORY_OPTIONS} placeholder="Pilih jawaban" /></div>
         <div><FieldLabel label="Tanggal Mulai Perlindungan" required /><TextInput type="date" value={uwForm.coverageStartDate} onChange={(value) => setUwField("coverageStartDate", value)} /></div>
         <div><FieldLabel label="Tanggal Berakhir Perlindungan" required={isEsppa} /><TextInput value={coverageEndDate} onChange={() => {}} placeholder="DD-MM-YYYY" readOnly={true} /></div>
@@ -1684,6 +1697,7 @@ function UnderwritingSections({
               )
             ) : null}
           </div>
+        </div>
         </div>
       </SectionCard>
 
@@ -3010,6 +3024,9 @@ export default function PropertyStepOneFrontendCompact({
   const togglePropertyCard = (propertyId) => {
     syncPropertyCards(propertyCards.map((property) => (property.id === propertyId ? { ...property, detailsOpen: !property.detailsOpen } : property)));
   };
+  const pickPropertyMapLocation = (propertyId) => {
+    updatePropertyCard(propertyId, { locationSearch: "Pin peta tersimulasi - Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading" });
+  };
   const addPropertyCard = () => {
     const nextProperty = createPropertyCardDraft(propertyCards.length, { detailsOpen: true });
     syncPropertyCards(propertyCards.map((property) => ({ ...property, detailsOpen: false })).concat(nextProperty));
@@ -3185,28 +3202,95 @@ export default function PropertyStepOneFrontendCompact({
   const fillStepOneDemoData = () => {
     const demoCustomer = MOCK_CIF[0];
     const demoAddress = "Jl. Sudirman Kav. 44, Jakarta Selatan";
+    const propertyFixtures = [
+      {
+        occupancy: "Hunian",
+        locationSearch: "Jl. Sudirman Kav. 44, Jakarta Selatan",
+        wallMaterial: WALL_MATERIAL_OPTIONS[0],
+        structureMaterial: STRUCTURE_MATERIAL_OPTIONS[0],
+        roofMaterial: ROOF_MATERIAL_OPTIONS[0],
+        flammableMaterial: FLAMMABLE_MATERIAL_OPTIONS[0],
+        objectRows: [
+          { type: "Bangunan", amount: "350000000", note: "Rumah tinggal 2 lantai dengan renovasi ringan" },
+        ],
+      },
+      {
+        occupancy: "Kantor",
+        locationSearch: "Jl. HR Rasuna Said Kav. C-17, Jakarta Selatan",
+        wallMaterial: WALL_MATERIAL_OPTIONS[0],
+        structureMaterial: STRUCTURE_MATERIAL_OPTIONS[0],
+        roofMaterial: ROOF_MATERIAL_OPTIONS[0],
+        flammableMaterial: FLAMMABLE_MATERIAL_OPTIONS[0],
+        objectRows: [
+          { type: "Bangunan", amount: "500000000", note: "Ruko 3 lantai untuk operasional kantor" },
+          { type: "Inventaris / Isi", amount: "120000000", note: "Meja kerja, kursi, komputer, dan AC" },
+        ],
+      },
+      {
+        occupancy: "Warung / Kelontong",
+        locationSearch: "Jl. Boulevard Raya Blok A3, Kelapa Gading",
+        wallMaterial: WALL_MATERIAL_OPTIONS[0],
+        structureMaterial: STRUCTURE_MATERIAL_OPTIONS[0],
+        roofMaterial: ROOF_MATERIAL_OPTIONS[0],
+        flammableMaterial: FLAMMABLE_MATERIAL_OPTIONS[0],
+        objectRows: [
+          { type: "Bangunan", amount: "275000000", note: "Ruko 2 lantai untuk warung dan tempat tinggal" },
+          { type: "Stok", amount: "85000000", note: "Stok barang dagangan sembako" },
+        ],
+      },
+    ];
+
     setInternalStep(1);
     setExternalView("");
     setSelectedCustomer(demoCustomer);
     setField("identity", `${demoCustomer.name} - ${demoCustomer.cif}`);
     setField("phone", demoCustomer.phone);
     setField("email", demoCustomer.email);
-    setField("occupancy", "Hunian");
-    setField("wallMaterial", WALL_MATERIAL_OPTIONS[0]);
-    setField("structureMaterial", STRUCTURE_MATERIAL_OPTIONS[0]);
-    setField("roofMaterial", ROOF_MATERIAL_OPTIONS[0]);
-    setField("flammableMaterial", FLAMMABLE_MATERIAL_OPTIONS[0]);
-    setField("constructionClass", "Kelas 1");
-    setField("locationSearch", demoAddress);
     setField("customerType", demoCustomer.type);
-    setObjectRows([
-      {
-        id: "obj-1",
-        type: "Bangunan",
-        amount: "350000000",
-        note: "Rumah tinggal 2 lantai dengan renovasi ringan",
-      },
-    ]);
+
+    if (!isInternalMode) {
+      const nextProperties = propertyCards.map((property, index) => {
+        const fixture = propertyFixtures[index] || propertyFixtures[propertyFixtures.length - 1];
+        const objectRows = fixture.objectRows.map((row, rowIndex) => ({
+          id: `${property.id}-obj-${rowIndex + 1}`,
+          type: row.type,
+          amount: row.amount,
+          note: row.note,
+        }));
+        const nextProperty = {
+          ...property,
+          detailsOpen: index === 0,
+          occupancy: fixture.occupancy,
+          propertyType: derivePropertyTypeFromOccupancy(fixture.occupancy),
+          locationSearch: fixture.locationSearch,
+          wallMaterial: fixture.wallMaterial,
+          structureMaterial: fixture.structureMaterial,
+          roofMaterial: fixture.roofMaterial,
+          flammableMaterial: fixture.flammableMaterial,
+          objectRows,
+        };
+        nextProperty.constructionClass = deriveConstructionClass(nextProperty);
+        return nextProperty;
+      });
+      syncPropertyCards(nextProperties);
+    } else {
+      setField("occupancy", "Hunian");
+      setField("wallMaterial", WALL_MATERIAL_OPTIONS[0]);
+      setField("structureMaterial", STRUCTURE_MATERIAL_OPTIONS[0]);
+      setField("roofMaterial", ROOF_MATERIAL_OPTIONS[0]);
+      setField("flammableMaterial", FLAMMABLE_MATERIAL_OPTIONS[0]);
+      setField("constructionClass", "Kelas 1");
+      setField("locationSearch", demoAddress);
+      setObjectRows([
+        {
+          id: "obj-1",
+          type: "Bangunan",
+          amount: "350000000",
+          note: "Rumah tinggal 2 lantai dengan renovasi ringan",
+        },
+      ]);
+    }
+
     setEvidence((prev) => ({ ...prev, location: createLocationEvidence({ declaredAddress: demoAddress, source: "demo" }) }));
     setSelectedGuarantees({
       riot: false,
@@ -3254,9 +3338,13 @@ export default function PropertyStepOneFrontendCompact({
   const fillDemoForCurrentStep = () => {
     if (internalStep === 1) {
       fillStepOneDemoData();
+      setQuoted(true);
+      pushFlowState({ step: 1, view: externalView });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     fillStepTwoDemoData();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleNavigateProducts = () => {
     if (embedded && onExit) {
@@ -3642,7 +3730,7 @@ export default function PropertyStepOneFrontendCompact({
                   ) : null}
 
                   <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
                         <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
                         <TextInput
@@ -3671,7 +3759,7 @@ export default function PropertyStepOneFrontendCompact({
                         <FieldLabel label="Alamat Email" required icon={<User className="h-4 w-4" />} />
                         <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="Masukkan alamat email" type="email" invalid={Boolean(emailFieldError)} />
                       </div>
-                    </div>
+                    </div></div>
                   </SectionCard>
 
                   <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={!isInternalMode ? <PropertyActionGroup onAddProperty={addPropertyCard} /> : null}>
@@ -3687,10 +3775,11 @@ export default function PropertyStepOneFrontendCompact({
                         onRemoveObjectRow={removePropertyObjectRow}
                         showConstructionGuide={showConstructionGuide}
                         onToggleConstructionGuide={() => setShowConstructionGuide((prev) => !prev)}
+                        onPickMapLocation={pickPropertyMapLocation}
                       />
                     ) : (
                       <>
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
                         <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
                         <SelectInput value={form.occupancy} onChange={(value) => setField("occupancy", value)} options={availableOccupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
@@ -3776,14 +3865,14 @@ export default function PropertyStepOneFrontendCompact({
                                   {showRowErrors && amountError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{amountError}</div> : null}
                                 </div>
                                 <TextInput value={row.note} onChange={(value) => updateObjectRow(row.id, { note: value })} placeholder={shortObjectLabel(row.type)} />
-                                <button type="button" onClick={() => removeObjectRow(row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button>
+                                {objectRows.length > 1 ? <button type="button" onClick={() => removeObjectRow(row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button> : null}
                               </div>
                             </div>
                           );
                         })}
                       </div>
                       <div className="mt-3 rounded-[10px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(totalValue)}</span></div></div>
-                    </div>
+                    </div></div>
                       </>
                     )}
                   </SectionCard>
@@ -3937,8 +4026,7 @@ export default function PropertyStepOneFrontendCompact({
                       disabled={!canAdvanceInternalStepOne}
                       onClick={() => {
                         setQuoted(true);
-                        pushFlowState({ step: 2, view: externalView });
-                        setInternalStep(2);
+                        pushFlowState({ step: 1, view: externalView });
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                       className={cls("flex h-[46px] w-full items-center justify-center rounded-[12px] text-sm font-bold uppercase tracking-wide text-white shadow-sm", canAdvanceInternalStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
@@ -4036,6 +4124,19 @@ export default function PropertyStepOneFrontendCompact({
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

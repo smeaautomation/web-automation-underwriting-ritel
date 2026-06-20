@@ -2149,9 +2149,12 @@ export default function MotorLatestExact({
     }
     if (step === 1) {
       fillStepOneDemoData(flowType);
+      setStep(2);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     fillStepTwoDemoData(flowType);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const openFlow = (type: FlowType) => {
