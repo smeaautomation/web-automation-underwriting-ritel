@@ -1,4 +1,4 @@
-import { readJourneyUrlState, replaceJourneyUrlState } from "../app/journeyUrlState.js";
+import { readJourneyUrlState, replaceJourneyUrlState, pushJourneyUrlState } from "../app/journeyUrlState.js";
 
 export const PROPERTY_FLOW_URL_OPTIONS = {
   defaultStep: 1,
@@ -14,6 +14,10 @@ export function readPropertyFlowUrlState() {
 
 export function replacePropertyFlowUrlState(state = {}) {
   return replaceJourneyUrlState(state, PROPERTY_FLOW_URL_OPTIONS);
+}
+
+export function pushPropertyFlowUrlState(state = {}) {
+  return pushJourneyUrlState(state, PROPERTY_FLOW_URL_OPTIONS);
 }
 
 export function resolveExternalPropertyBackTarget({ currentView = "", hasSharedOffer = false } = {}) {

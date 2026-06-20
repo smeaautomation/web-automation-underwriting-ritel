@@ -92,3 +92,10 @@ export function replaceJourneyUrlState(state = {}, options = {}) {
   window.history.replaceState({}, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
   return nextUrl;
 }
+
+export function pushJourneyUrlState(state = {}, options = {}) {
+  if (typeof window === "undefined") return null;
+  const nextUrl = writeJourneyUrlStateToUrl(window.location.href, state, options);
+  window.history.pushState({}, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+  return nextUrl;
+}
