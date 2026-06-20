@@ -3338,7 +3338,7 @@ export default function PropertyStepOneFrontendCompact({
   const fillDemoForCurrentStep = () => {
     if (internalStep === 1) {
       fillStepOneDemoData();
-      setQuoted(true);
+      setQuoted(false);
       pushFlowState({ step: 1, view: externalView });
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
@@ -4124,6 +4124,7 @@ export default function PropertyStepOneFrontendCompact({
     </div>
   );
 }
+
 
 
 
