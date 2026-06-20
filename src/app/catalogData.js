@@ -46,7 +46,7 @@ export const PROPERTY_PRODUCTS = [
   {
     key: "property",
     title: PROPERTY_SAFE_VARIANT.title,
-    category: "Harta Benda",
+    category: "Properti",
     subtitle: PROPERTY_SAFE_VARIANT.catalogSubtitle,
     description: PROPERTY_SAFE_VARIANT.catalogDescription,
     image: PROPERTY_SAFE_VARIANT.catalogImage,
@@ -55,7 +55,7 @@ export const PROPERTY_PRODUCTS = [
   {
     key: "property-all-risk",
     title: PROPERTY_ALL_RISK_VARIANT.title,
-    category: "Harta Benda",
+    category: "Properti",
     subtitle: PROPERTY_ALL_RISK_VARIANT.catalogSubtitle,
     description: PROPERTY_ALL_RISK_VARIANT.catalogDescription,
     image: PROPERTY_ALL_RISK_VARIANT.catalogImage,
