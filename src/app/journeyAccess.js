@@ -8,6 +8,8 @@ const INTERNAL_ONLY_JOURNEYS = new Set([
   "internal-workspace",
   "property-internal",
   "property-all-risk-internal",
+  "life-guard-internal",
+  "trip-guard-internal",
   "motor-internal",
   "car-tlo-internal",
   "car-comp-internal",

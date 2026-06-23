@@ -1,6 +1,6 @@
 import { Building2, Car, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
-import { buildPropertyCatalog, buildVehicleCatalog, PERSONAL_PRODUCTS } from "./catalogData.js";
+import { buildPersonalCatalog, buildPropertyCatalog, buildVehicleCatalog } from "./catalogData.js";
 import ProductionFooter from "./ProductionFooter.jsx";
 import ProductionHeader from "./ProductionHeader.jsx";
 import ProductionProductSection from "./ProductionProductSection.jsx";
@@ -25,8 +25,8 @@ export default function ProductionHome({
   const carTloItem = useMemo(() => (sessionRole === "internal" ? "car-tlo-internal" : "car-tlo-external"), [sessionRole]);
   const carCompItem = useMemo(() => (sessionRole === "internal" ? "car-comp-internal" : ""), [sessionRole]);
   const productionPersonalProducts = useMemo(
-    () => PERSONAL_PRODUCTS.map((item) => ({ ...item, image: productionImageFor(item) })),
-    [],
+    () => buildPersonalCatalog(sessionRole).map((item) => ({ ...item, image: productionImageFor(item) })),
+    [sessionRole],
   );
   const productionPropertyProducts = useMemo(
     () => buildPropertyCatalog(propertyItems).map((item) => ({ ...item, image: productionImageFor(item) })),

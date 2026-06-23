@@ -39,6 +39,18 @@ export const PERSONAL_PRODUCTS = [
   },
 ];
 
+export function buildPersonalCatalog(sessionRole) {
+  return PERSONAL_PRODUCTS.map((item) => ({
+    ...item,
+    key:
+      sessionRole === "internal" && item.title === "Life Guard"
+        ? "life-guard-internal"
+        : sessionRole === "internal" && item.title === "Trip Guard"
+          ? "trip-guard-internal"
+          : item.key,
+  }));
+}
+
 const PROPERTY_SAFE_VARIANT = getPropertyVariant("property-safe");
 const PROPERTY_ALL_RISK_VARIANT = getPropertyVariant("property-all-risk");
 

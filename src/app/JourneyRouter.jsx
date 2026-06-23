@@ -6,6 +6,7 @@ import {
   CarCompInternalPrototype,
   CarTloInternalPrototype,
   InternalOperatingShell,
+  LifeGuardInternalPrototype,
   MotorInternalPrototype,
   MotorLatestExact,
   PartnerConfigStudio,
@@ -14,6 +15,7 @@ import {
   ReviewWorkbench,
   SelfCarePortalBridge,
   StaffWorkspacePortal,
+  TripGuardInternalPrototype,
 } from "./lazyJourneys.js";
 
 export default function JourneyRouter({
@@ -187,6 +189,36 @@ export default function JourneyRouter({
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
           onOpenPolicies={() => openJourney("self-care-portal")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "life-guard-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <LifeGuardInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "trip-guard-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TripGuardInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
         />
       </Suspense>
     );
