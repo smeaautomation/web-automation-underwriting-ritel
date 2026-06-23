@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { ClipboardList, FileText, Upload } from "lucide-react";
+import { ClipboardList, Download, FileText, Phone, Plus, Upload } from "lucide-react";
 import { cls, findPolicy, policyCategory, statusClass } from "../portalUtils.js";
-import { WorkPanel, Toolbar, InfoBox, SectionBox, Timeline, ClaimRow } from "../components/portalComponents.jsx";
+import { WorkPanel, Toolbar, InfoBox, PageIntro, SectionBox, Timeline, ClaimRow } from "../components/portalComponents.jsx";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
 
 export function ClaimsView({ claims, policies }) {
@@ -14,12 +14,16 @@ export function ClaimsView({ claims, policies }) {
   const actionNeeded = openClaims.filter((claim) => claim.canUpload).length;
   const statusFilters = [
     { key: "all", label: `Semua (${claims.length})` },
-    { key: "open", label: `Aktif (${openClaims.length})` },
+    { key: "open", label: `Berjalan (${openClaims.length})` },
+    { key: "documents", label: `Butuh Dokumen (${actionNeeded})` },
     { key: "settled", label: `Selesai (${settledClaims.length})` },
   ];
   const keyword = search.trim().toLowerCase();
   const filteredClaims = claims.filter((claim) => {
-    const filterMatch = activeFilter === "all" || (activeFilter === "open" ? !claim.settled : claim.settled);
+    const filterMatch = activeFilter === "all"
+      || (activeFilter === "open" ? !claim.settled : false)
+      || (activeFilter === "documents" ? claim.canUpload : false)
+      || (activeFilter === "settled" ? claim.settled : false);
     const policy = findPolicy(policies, claim.policyId);
     const categoryMatch = activeCategoryFilter === "all" || policyCategory(policy) === activeCategoryFilter;
     const searchMatch = !keyword || [claim.id, claim.title, claim.status, policy.product, policy.policyNumber].some((field) => String(field).toLowerCase().includes(keyword));
@@ -29,14 +33,10 @@ export function ClaimsView({ claims, policies }) {
 
   return (
     <div className="space-y-3">
-      <WorkPanel>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <InfoBox label="Semua" value={`${claims.length} klaim`} />
-          <InfoBox label="Aktif" value={`${openClaims.length} klaim`} />
-          <InfoBox label="Selesai" value={`${claims.filter((claim) => claim.settled).length} klaim`} />
-          <InfoBox label="Perlu Tindakan" value={`${actionNeeded} item`} />
-        </div>
-      </WorkPanel>
+      <PageIntro
+        title="Klaim"
+        description="Pantau status klaim, lengkapi dokumen, dan lihat tindak lanjut terbaru."
+      />
 
       <WorkPanel>
         <Toolbar
@@ -45,11 +45,27 @@ export function ClaimsView({ claims, policies }) {
           activeFilter={activeFilter}
           setActiveFilter={setActiveFilter}
           filters={statusFilters}
+          placeholder="Cari nomor klaim, polis, atau status"
+          action={
+            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-3.5 text-[12px] font-bold text-white hover:bg-[#003F65]">
+              <Plus className="h-4 w-4" />
+              Ajukan Klaim
+            </button>
+          }
         />
         <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
-        <div className="mt-3">
-        <SectionBox title="Daftar Klaim" icon={FileText}>
-          <div className="space-y-2">
+      </WorkPanel>
+
+      <WorkPanel>
+        <div className="hidden rounded-t-xl border border-b-0 border-[#D9E1EA] bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.25fr)_minmax(200px,1fr)_135px_140px_150px_82px]">
+          <div>Nomor Klaim</div>
+          <div>Polis</div>
+          <div>Kejadian</div>
+          <div>Nilai Klaim</div>
+          <div>Status Dokumen</div>
+          <div>Aksi</div>
+        </div>
+          <div className="space-y-2 lg:space-y-0">
             {filteredClaims.map((claim) => {
               const rowPolicy = findPolicy(policies, claim.policyId);
               return (
@@ -68,10 +84,22 @@ export function ClaimsView({ claims, policies }) {
                       <InfoBox label="Petugas" value={claim.assignedTo} />
                     </div>
                     <div className="space-y-2">
-                      <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#F2A62A] px-4 text-[12px] font-bold text-white hover:bg-[#DF9620]">
-                        <Upload className="h-4 w-4" />
-                        Unggah Dokumen
-                      </button>
+                      {claim.canUpload ? (
+                        <button type="button" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#F2A62A] px-4 text-[12px] font-bold text-white hover:bg-[#DF9620]">
+                          <Upload className="h-4 w-4" />
+                          Upload Dokumen
+                        </button>
+                      ) : claim.settled ? (
+                        <button type="button" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003F65]">
+                          <Download className="h-4 w-4" />
+                          Unduh Bukti Penyelesaian
+                        </button>
+                      ) : (
+                        <button type="button" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003F65]">
+                          <Phone className="h-4 w-4" />
+                          Hubungi Petugas
+                        </button>
+                      )}
                       <div className={cls("rounded-md border px-3 py-2 text-[12px] leading-5", statusClass(claim.tone))}>{claim.nextAction}</div>
                       <div className="rounded-md border border-[#D9E1EA] bg-white px-3 py-2 text-[12px] leading-5 text-[#5F7A99]">E-polis tidak perlu dicetak untuk pengajuan klaim melalui portal.</div>
                       <div className="rounded-md border border-[#D9E1EA] bg-white px-3 py-2 text-[12px] leading-5 text-[#5F7A99]">{claim.nextUpdate}</div>
@@ -100,7 +128,18 @@ export function ClaimsView({ claims, policies }) {
               );
             })}
           </div>
-        </SectionBox>
+          {!filteredClaims.length ? (
+            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-8 text-center">
+              <div className="text-[13px] font-bold text-[#041E42]">Tidak ada klaim yang cocok dengan filter ini.</div>
+              <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau ajukan klaim baru bila ada kejadian yang perlu dilaporkan.</div>
+            </div>
+          ) : null}
+        <div className="mt-3 flex items-center justify-between text-[12px] text-[#5F7A99]">
+          <span>Showing Page 1 of 1</span>
+          <div className="flex gap-2">
+            <button type="button" disabled className="h-8 rounded-lg border border-[#D9E1EA] px-3 font-bold text-[#B8C6D6]">Prev</button>
+            <button type="button" className="h-8 rounded-lg bg-[#7E9BBB] px-3 font-bold text-white">Next</button>
+          </div>
         </div>
       </WorkPanel>
     </div>

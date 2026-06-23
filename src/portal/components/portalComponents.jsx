@@ -76,8 +76,8 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
 export function Sidebar({ activeMenu, setActiveMenu }) {
   const menus = [
     { key: "dashboard", label: "Dashboard", icon: Gauge },
-    { key: "policies", label: "Polis Saya", icon: ClipboardList },
-    { key: "claims", label: "Klaim Saya", icon: FileText },
+    { key: "policies", label: "Polis", icon: ClipboardList },
+    { key: "claims", label: "Klaim", icon: FileText },
     { key: "cart", label: "Keranjang", icon: ShoppingCart },
     { key: "help", label: "Bantuan", icon: Headphones },
     { key: "settings", label: "Setelan", icon: Settings },
@@ -148,7 +148,7 @@ export function WorkPanel({ children }) {
   return <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-2 shadow-sm md:rounded-[20px] md:p-4">{children}</section>;
 }
 
-export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filters }) {
+export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filters, placeholder = "Cari nomor, nama, produk", action }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap gap-2">
@@ -167,15 +167,16 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
         ))}
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[280px]">
+        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[320px]">
           <Search className="h-4 w-4 text-[#9AAAC0]" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari nomor, nama, produk"
+            placeholder={placeholder}
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
           />
         </label>
+        {action}
         <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#F6F8FA]">
           <SlidersHorizontal className="h-4 w-4" />
           Filter
@@ -266,7 +267,7 @@ export function Timeline({ items }) {
 export function PolicyRow({ policy, selected, onClick, policyClaim, policyBilling, children }) {
   return (
     <div className={cls("overflow-hidden rounded-xl border bg-white transition", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
-      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.4fr)_minmax(180px,1fr)_140px_150px_120px_32px] lg:items-center">
+      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_160px_150px_120px_82px] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="truncate text-[13px] font-bold text-[#041E42] md:text-[14px]">{policy.product}</div>
@@ -291,8 +292,8 @@ export function PolicyRow({ policy, selected, onClick, policyClaim, policyBillin
           {policyBilling ? <StatusBadge tone={policyBilling.tone}>Tagihan</StatusBadge> : null}
           {!policyClaim && !policyBilling ? <StatusBadge tone="default">Aman</StatusBadge> : null}
         </div>
-        <div className="inline-flex items-center gap-1 self-start text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
-          <span className="hidden sm:inline">{selected ? "Tutup" : "Detail"}</span>
+        <div className="inline-flex h-8 items-center justify-center gap-1 self-start rounded-md border border-[#D9E1EA] px-2 text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
+          <span>{selected ? "Tutup" : "Detail"}</span>
           <ChevronDown className={cls("h-4 w-4 text-[#5F7A99] transition", selected ? "rotate-180" : "")} />
         </div>
       </button>
@@ -304,7 +305,7 @@ export function PolicyRow({ policy, selected, onClick, policyClaim, policyBillin
 export function ClaimRow({ claim, policy, selected, onClick, children }) {
   return (
     <div className={cls("overflow-hidden rounded-xl border bg-white transition", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
-      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.3fr)_minmax(200px,1fr)_120px_140px_140px_32px] lg:items-center">
+      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.25fr)_minmax(200px,1fr)_135px_140px_150px_82px] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="truncate text-[13px] font-bold text-[#041E42] md:text-[14px]">{claim.title}</div>
@@ -325,8 +326,8 @@ export function ClaimRow({ claim, policy, selected, onClick, children }) {
           <div className="text-[12px] font-semibold text-[#304B68]">{claim.amount}</div>
         </div>
         <div className="hidden text-[12px] font-semibold text-[#5F7A99] sm:block">{claim.dueLabel}</div>
-        <div className="inline-flex items-center gap-1 self-start text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
-          <span className="hidden sm:inline">{selected ? "Tutup" : "Detail"}</span>
+        <div className="inline-flex h-8 items-center justify-center gap-1 self-start rounded-md border border-[#D9E1EA] px-2 text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
+          <span>{selected ? "Tutup" : "Detail"}</span>
           <ChevronDown className={cls("h-4 w-4 text-[#5F7A99] transition", selected ? "rotate-180" : "")} />
         </div>
       </button>

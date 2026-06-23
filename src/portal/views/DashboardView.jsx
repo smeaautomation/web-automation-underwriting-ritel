@@ -120,7 +120,7 @@ export function DashboardView({ policies, claims, billingItems, setActiveMenu })
             />
             <DashboardAction
               title={openClaims.length ? `${openClaims.length} klaim sedang berjalan` : "Tidak ada klaim aktif"}
-              helper={openClaims.length ? "Buka Klaim Saya untuk melihat status, petugas, dokumen, dan update berikutnya." : "Saat terjadi kejadian, akses klaim tersedia dari menu Klaim Saya."}
+              helper={openClaims.length ? "Buka Klaim untuk melihat status, petugas, dokumen, dan update berikutnya." : "Saat terjadi kejadian, akses Klaim tersedia dari menu Klaim."}
               tone={openClaims.length ? "warning" : "success"}
               actionLabel="Klaim"
               onClick={() => setActiveMenu("claims")}

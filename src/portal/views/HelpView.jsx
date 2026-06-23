@@ -18,10 +18,10 @@ export function HelpView({ contacts }) {
     { title: "Perubahan data", helper: "Panduan bila ada perubahan kontak, objek, atau data tertanggung.", icon: ClipboardList },
   ];
   const faqs = [
-    { question: "Di mana saya bisa melihat nomor polis dan periode perlindungan?", answer: "Buka Polis Saya, lalu pilih polis untuk melihat detail periode dan nomor polis." },
+    { question: "Di mana saya bisa melihat nomor polis dan periode perlindungan?", answer: "Buka Polis, lalu pilih polis untuk melihat detail periode dan nomor polis." },
     { question: "Apakah polis elektronik wajib dicetak untuk klaim?", answer: "Tidak. E-polis yang tersedia di portal cukup untuk pengajuan klaim digital." },
     { question: "Bagaimana cara meminta cetakan polis fisik?", answer: "Buka detail polis, pilih Minta Cetakan, lalu konfirmasi alamat pengiriman." },
-    { question: "Dokumen apa saja yang perlu disiapkan saat mengajukan klaim?", answer: "Dokumen mengikuti jenis klaim dan akan ditampilkan di detail Klaim Saya." },
+    { question: "Dokumen apa saja yang perlu disiapkan saat mengajukan klaim?", answer: "Dokumen mengikuti jenis klaim dan akan ditampilkan di detail Klaim." },
     { question: "Bagaimana jika pembayaran perpanjangan belum masuk?", answer: "Cek Keranjang untuk status tagihan dan metode pembayaran yang tersedia." },
     { question: "Kapan saya perlu menghubungi call center?", answer: "Hubungi call center jika data polis tidak sesuai, klaim mendesak, atau pengiriman cetakan belum terupdate." },
   ];

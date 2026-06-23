@@ -12,7 +12,7 @@ export default function LoginMenu({
   const isGuestSession = sessionRole === "guest";
   const isInternalSession = sessionRole === "internal";
   const accountPrimaryDestination = isInternalSession ? "internal-workspace" : "self-care-portal";
-  const accountPrimaryLabel = isInternalSession ? "Ruang Kerja Saya" : "Polis Saya";
+  const accountPrimaryLabel = isInternalSession ? "Ruang Kerja Saya" : "Polis";
 
   function closeMenu() {
     setAccountMenuOpen(false);

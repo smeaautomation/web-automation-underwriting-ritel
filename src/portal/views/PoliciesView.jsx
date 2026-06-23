@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ClipboardList, Download, FileText, Printer } from "lucide-react";
+import { Download, FileText, Plus, Printer } from "lucide-react";
 import { DEFAULT_PRINT_REQUESTS, POLICY_FILTERS } from "../portalData.js";
 import { formatRupiah, policyCategory } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
-import { WorkPanel, Toolbar, InfoBox, SectionBox, StatusBadge, PolicyRow } from "../components/portalComponents.jsx";
+import { WorkPanel, Toolbar, InfoBox, PageIntro, PolicyRow } from "../components/portalComponents.jsx";
 import { FieldInput, TextAreaInput } from "./SettingsView.jsx";
 
 export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
@@ -95,14 +95,10 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
 
   return (
     <div className="space-y-3">
-      <WorkPanel>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <InfoBox label="Semua" value={`${policySummary.all} polis`} />
-          <InfoBox label="Aktif" value={`${policySummary.aktif} polis`} />
-          <InfoBox label="Berakhir" value={`${policySummary.berakhir} polis`} />
-          <InfoBox label="Perlu Tindakan" value={`${policySummary.tindakan} item`} />
-        </div>
-      </WorkPanel>
+      <PageIntro
+        title="Polis"
+        description="Lihat polis aktif, riwayat perlindungan, dokumen, dan status perpanjangan."
+      />
 
       <WorkPanel>
         <Toolbar
@@ -111,9 +107,27 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
           activeFilter={activeStatusFilter}
           setActiveFilter={setActiveStatusFilter}
           filters={statusFilters}
+          placeholder="Cari nomor polis, produk, atau objek"
+          action={
+            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-3.5 text-[12px] font-bold text-white hover:bg-[#003F65]">
+              <Plus className="h-4 w-4" />
+              Beli Produk
+            </button>
+          }
         />
         <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
-        <div className="mt-3 space-y-2">
+      </WorkPanel>
+
+      <WorkPanel>
+        <div className="hidden rounded-t-xl border border-b-0 border-[#D9E1EA] bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_160px_150px_120px_82px]">
+          <div>Nomor Polis</div>
+          <div>Objek</div>
+          <div>Akhir Polis</div>
+          <div>Pertanggungan</div>
+          <div>Status</div>
+          <div>Aksi</div>
+        </div>
+        <div className="space-y-2 lg:space-y-0">
           {filteredPolicies.length ? (
             filteredPolicies.map((policy) => {
               const policyClaim = claims.find((item) => item.policyId === policy.id);
@@ -141,7 +155,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
                         <div className="mt-2 grid gap-2">
                           <button type="button" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-[#004B78] px-3 text-[12px] font-bold text-white hover:bg-[#003F65]">
                             <FileText className="h-4 w-4" />
-                            Lihat Polis
+                            Lihat E-Polis
                           </button>
                           <button type="button" className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-[#EEF5FA] px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#E1EEFA]">
                             <Download className="h-4 w-4" />
@@ -152,7 +166,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
                             Minta Cetakan
                           </button>
                           <button type="button" className="inline-flex h-9 w-full items-center justify-center rounded-md border border-[#D9E1EA] px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]">
-                            {policyClaim ? "Lihat klaim" : "Ajukan klaim"}
+                            {policyClaim ? "Lihat Klaim Terkait" : "Ajukan Klaim"}
                           </button>
                         </div>
                         <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-4 text-amber-800">
@@ -187,10 +201,18 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
               );
             })
           ) : (
-            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-6 text-center text-[12px] text-[#5F7A99]">
-              Tidak ada polis yang cocok dengan filter ini.
+            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-8 text-center">
+              <div className="text-[13px] font-bold text-[#041E42]">Tidak ada polis yang cocok dengan filter ini.</div>
+              <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
             </div>
           )}
+        </div>
+        <div className="mt-3 flex items-center justify-between text-[12px] text-[#5F7A99]">
+          <span>Showing Page 1 of 1</span>
+          <div className="flex gap-2">
+            <button type="button" disabled className="h-8 rounded-lg border border-[#D9E1EA] px-3 font-bold text-[#B8C6D6]">Prev</button>
+            <button type="button" className="h-8 rounded-lg bg-[#7E9BBB] px-3 font-bold text-white">Next</button>
+          </div>
         </div>
       </WorkPanel>
       {printPolicy ? (
