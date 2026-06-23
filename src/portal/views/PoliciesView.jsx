@@ -17,8 +17,6 @@ import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
 import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
 import { FieldInput, TextAreaInput } from "./SettingsView.jsx";
 
-const SETTLED_PAYMENT_STATUSES = new Set(["Lunas", "Periode Berakhir"]);
-
 const STATUS_FILTERS = [
   { key: "all", label: "Semua" },
   { key: "tindakan", label: "Perlu Tindakan" },
@@ -34,8 +32,8 @@ const PILL_TONE_CLASS = {
   default: "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]",
 };
 
-function isActionNeeded(policy, billing) {
-  return Boolean(billing) || Boolean(policy.paymentStatus && !SETTLED_PAYMENT_STATUSES.has(policy.paymentStatus));
+function isActionNeeded(policy) {
+  return Boolean(policy.requiresAction);
 }
 
 function getPolicyGroupKey(item) {
@@ -86,14 +84,10 @@ function PolicyWalletCard({
   onClaimAction,
   onCancelPolicy,
 }) {
-  const { policy, policyClaim, policyBilling, policyPrintRequests, endorseRequest, actionNeeded } = item;
-  const actionSummary = policyBilling
-    ? `${policyBilling.status}: Rp ${formatRupiah(policyBilling.amount)} jatuh tempo ${policyBilling.dueDate}`
-    : actionNeeded
-      ? policy.paymentStatus
-      : "";
-  const statusDetailLabel = policy.status === "Berakhir" ? "Status Polis" : "Status Bayar";
-  const statusDetailValue = policy.status === "Berakhir" ? policy.status : policy.paymentStatus;
+  const { policy, policyClaim, policyPrintRequests, endorseRequest, actionNeeded } = item;
+  const statusDetailText = policy.status === "Berakhir"
+    ? "Riwayat polis tetap bisa dilihat untuk kebutuhan dokumen."
+    : "Polis sudah terbit dan perlindungan sedang berjalan sesuai periode polis.";
 
   return (
     <article className={`overflow-hidden rounded-xl border bg-white shadow-[0_8px_22px_rgba(4,30,66,0.05)] ${actionNeeded ? "border-amber-200" : "border-[#D9E1EA]"}`}>
@@ -108,11 +102,6 @@ function PolicyWalletCard({
             <div className="text-[15px] font-black leading-5 text-[#041E42] md:text-[16px]">{policy.product}</div>
             <div className="mt-1 text-[13px] font-semibold leading-5 text-[#304B68]">{policy.objectName}</div>
             <div className="mt-1 font-mono text-[12px] font-bold text-[#5F7A99]">{policy.policyNumber}</div>
-            {actionSummary && !actionSummary.toLowerCase().includes("metode bayar") ? (
-              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
-                {actionSummary}
-              </div>
-            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
@@ -145,11 +134,9 @@ function PolicyWalletCard({
           <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_292px]">
             <div className="space-y-3">
               <div className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-[12px]">
-                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">{statusDetailLabel}</div>
-                <div className="mt-1 font-bold text-[#041E42]">{statusDetailValue}</div>
-                <div className="mt-1 text-[11px] leading-4 text-[#5F7A99]">
-                  {policy.status === "Berakhir" ? "Riwayat polis tetap bisa dilihat untuk kebutuhan dokumen." : "Status ini mengikuti data polis dan pembayaran terakhir."}
-                </div>
+                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Status Polis</div>
+                <div className="mt-1 font-bold text-[#041E42]">{policy.status}</div>
+                <div className="mt-1 text-[11px] leading-4 text-[#5F7A99]">{statusDetailText}</div>
               </div>
 
               {endorseRequest ? (
@@ -267,20 +254,18 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
   const policyItems = useMemo(() => {
     return policies.map((policy) => {
       const policyClaim = claims.find((item) => item.policyId === policy.id);
-      const policyBilling = billingItems.find((item) => item.policyId === policy.id);
       const policyPrintRequests = printRequests.filter((item) => item.policyId === policy.id);
-      const actionNeeded = isActionNeeded(policy, policyBilling);
+      const actionNeeded = isActionNeeded(policy);
 
       return {
         policy,
         policyClaim,
-        policyBilling,
         policyPrintRequests,
         actionNeeded,
         endorseRequest: endorseRequests[policy.id],
       };
     });
-  }, [billingItems, claims, endorseRequests, policies, printRequests]);
+  }, [claims, endorseRequests, policies, printRequests]);
 
   const policySummary = useMemo(() => {
     return {
@@ -313,7 +298,6 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
         policy.product,
         policy.objectName,
         policy.policyNumber,
-        policy.paymentStatus,
         policy.status,
         ...policy.documents,
         ...policy.benefits,

@@ -32,19 +32,14 @@ export default function PersonalPolicyPortal({
   }, []);
 
   const sidebarBadges = useMemo(() => {
-    const billingPolicyIds = new Set(billingItems.map((item) => item.policyId));
-    const policyTasks = policies.filter((policy) => {
-      const hasBillingTask = billingPolicyIds.has(policy.id);
-      const hasPaymentTask = policy.paymentStatus && policy.paymentStatus !== "Lunas" && policy.paymentStatus !== "Periode Berakhir";
-      return hasBillingTask || hasPaymentTask;
-    }).length;
+    const policyTasks = policies.filter((policy) => policy.requiresAction).length;
     const claimTasks = claims.filter((claim) => claim.canUpload || !claim.settled).length;
 
     return {
       policies: policyTasks,
       claims: claimTasks,
     };
-  }, [billingItems, claims, policies]);
+  }, [claims, policies]);
 
   useEffect(() => {
     replacePortalMenu(readPortalMenu(defaultTab));
