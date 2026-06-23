@@ -85,6 +85,8 @@ function PolicyWalletCard({
   onCancelPolicy,
 }) {
   const { policy, policyClaim, policyPrintRequests, endorseRequest, actionNeeded } = item;
+  const actionSummary = policy.actionSummary || policy.actionTitle || "";
+  const actionHelper = policy.actionHelper || policy.actionDescription || "";
   const statusDetailText = policy.status === "Berakhir"
     ? "Riwayat polis tetap bisa dilihat untuk kebutuhan dokumen."
     : "Polis sudah terbit dan perlindungan sedang berjalan sesuai periode polis.";
@@ -102,6 +104,12 @@ function PolicyWalletCard({
             <div className="text-[15px] font-black leading-5 text-[#041E42] md:text-[16px]">{policy.product}</div>
             <div className="mt-1 text-[13px] font-semibold leading-5 text-[#304B68]">{policy.objectName}</div>
             <div className="mt-1 font-mono text-[12px] font-bold text-[#5F7A99]">{policy.policyNumber}</div>
+            {actionNeeded && actionSummary ? (
+              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-900">
+                <div className="font-black">{actionSummary}</div>
+                {actionHelper ? <div className="mt-0.5 font-semibold text-amber-800">{actionHelper}</div> : null}
+              </div>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
@@ -298,6 +306,10 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
         policy.product,
         policy.objectName,
         policy.policyNumber,
+        policy.actionSummary,
+        policy.actionTitle,
+        policy.actionHelper,
+        policy.actionDescription,
         policy.status,
         ...policy.documents,
         ...policy.benefits,
