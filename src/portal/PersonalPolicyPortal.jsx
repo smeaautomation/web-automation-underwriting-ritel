@@ -31,6 +31,21 @@ export default function PersonalPolicyPortal({
     writePortalMenu(normalizedMenu);
   }, []);
 
+  const sidebarBadges = useMemo(() => {
+    const billingPolicyIds = new Set(billingItems.map((item) => item.policyId));
+    const policyTasks = policies.filter((policy) => {
+      const hasBillingTask = billingPolicyIds.has(policy.id);
+      const hasPaymentTask = policy.paymentStatus && policy.paymentStatus !== "Lunas" && policy.paymentStatus !== "Periode Berakhir";
+      return hasBillingTask || hasPaymentTask;
+    }).length;
+    const claimTasks = claims.filter((claim) => claim.canUpload || !claim.settled).length;
+
+    return {
+      policies: policyTasks,
+      claims: claimTasks,
+    };
+  }, [billingItems, claims, policies]);
+
   useEffect(() => {
     replacePortalMenu(readPortalMenu(defaultTab));
     const handlePopState = () => setActiveMenu(readPortalMenu(defaultTab));
@@ -58,7 +73,7 @@ export default function PersonalPolicyPortal({
   return (
     <div className="min-h-screen bg-white text-[#041E42]">
       <TopBar sessionName={sessionName} onGoHome={onGoHome} onExit={onExit} />
-      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
+      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
       <PageShell>
         <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
         {content}

@@ -69,7 +69,7 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
   );
 }
 
-export function Sidebar({ activeMenu, setActiveMenu }) {
+export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
     { key: "dashboard", label: "Dashboard", icon: Gauge },
     { key: "policies", label: "Polis", icon: Shield },
@@ -97,6 +97,16 @@ export function Sidebar({ activeMenu, setActiveMenu }) {
             >
               <Icon className="h-4 w-4" />
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {badges[item.key] ? (
+                <span
+                  className={cls(
+                    "ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-black leading-none",
+                    active ? "bg-white text-[#004B78]" : "bg-[#F5A623] text-white",
+                  )}
+                >
+                  {badges[item.key]}
+                </span>
+              ) : null}
             </button>
           );
         })}

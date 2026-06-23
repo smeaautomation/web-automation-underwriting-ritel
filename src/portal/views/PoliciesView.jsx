@@ -8,10 +8,8 @@ import {
   FileText,
   Plus,
   Printer,
-  ReceiptText,
   RefreshCw,
-  ShieldCheck,
-  WalletCards,
+  XCircle,
 } from "lucide-react";
 import { DEFAULT_PRINT_REQUESTS } from "../portalData.js";
 import { formatRupiah, policyCategory } from "../portalUtils.js";
@@ -28,38 +26,11 @@ const STATUS_FILTERS = [
   { key: "berakhir", label: "Berakhir" },
 ];
 
-const GROUP_META = {
-  tindakan: {
-    title: "Perlu Tindakan",
-    helper: "Polis yang butuh keputusan cepat: pembayaran, metode bayar, atau follow-up layanan.",
-    icon: CircleAlert,
-    tone: "warning",
-  },
-  aktif: {
-    title: "Aktif",
-    helper: "Perlindungan berjalan dan dokumen utama siap digunakan.",
-    icon: ShieldCheck,
-    tone: "success",
-  },
-  berakhir: {
-    title: "Berakhir",
-    helper: "Riwayat polis lama tetap bisa dilihat untuk referensi dokumen.",
-    icon: FileCheck2,
-    tone: "default",
-  },
-};
-
 const PILL_TONE_CLASS = {
   success: "border-emerald-200 bg-emerald-50 text-emerald-700",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
   danger: "border-red-200 bg-red-50 text-red-700",
   info: "border-[#CFE3F5] bg-[#EEF6FC] text-[#1B4F86]",
-  default: "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]",
-};
-
-const GROUP_TONE_CLASS = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
   default: "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]",
 };
 
@@ -111,10 +82,10 @@ function PolicyWalletCard({
   onPrintPolicy,
   onEndorsePolicy,
   onClaimAction,
+  onCancelPolicy,
 }) {
   const { policy, policyClaim, policyBilling, policyPrintRequests, endorseRequest, actionNeeded } = item;
   const hasEndorsementDocument = policy.documents.some((documentName) => documentName.toLowerCase().includes("endorse"));
-  const benefitsPreview = policy.benefits.slice(0, 3).join(", ");
 
   return (
     <article className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-[0_8px_22px_rgba(4,30,66,0.05)]">
@@ -124,7 +95,7 @@ function PolicyWalletCard({
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <StatusPill tone={policy.tone}>{policy.status}</StatusPill>
               {actionNeeded ? <StatusPill tone="warning" icon={CircleAlert}>Perlu tindakan</StatusPill> : null}
-              {policyBilling ? <StatusPill tone={policyBilling.tone || "warning"} icon={ReceiptText}>Tagihan</StatusPill> : null}
+              {policyBilling ? <StatusPill tone={policyBilling.tone || "warning"} icon={CircleAlert}>Tagihan</StatusPill> : null}
               {policyClaim ? <StatusPill tone="info" icon={FileCheck2}>Klaim</StatusPill> : null}
               {hasEndorsementDocument ? <StatusPill tone="info" icon={RefreshCw}>Endorsement</StatusPill> : null}
             </div>
@@ -135,8 +106,8 @@ function PolicyWalletCard({
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
             <div className="rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2">
-              <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Berakhir</div>
-              <div className="mt-1 font-bold text-[#041E42]">{policy.periodEnd}</div>
+              <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Periode</div>
+              <div className="mt-1 font-bold text-[#041E42]">{policy.periodStart} - {policy.periodEnd}</div>
             </div>
             <div className="rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2">
               <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
@@ -158,65 +129,10 @@ function PolicyWalletCard({
         <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
           <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_260px]">
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-                <InfoBox label="Periode" value={`${policy.periodStart} - ${policy.periodEnd}`} />
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                 <InfoBox label="Premi Tahunan" value={`Rp ${formatRupiah(policy.annualPremium)}`} />
                 <InfoBox label="Pertanggungan" value={`Rp ${formatRupiah(policy.insuredValue)}`} />
                 <InfoBox label="Status Bayar" value={policy.paymentStatus} />
-                <InfoBox label="Manfaat Utama" value={benefitsPreview} />
-              </div>
-
-              <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-                <div className="flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">
-                  <FileText className="h-4 w-4" />
-                  Dokumen Polis
-                </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                  {policy.documents.map((documentName) => {
-                    const endorsementDocument = documentName.toLowerCase().includes("endorse");
-                    return (
-                      <div key={documentName} className="rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2 text-[12px]">
-                        <div className="font-bold text-[#041E42]">{documentName}</div>
-                        <div className="mt-1 text-[#5F7A99]">{endorsementDocument ? "Dokumen perubahan polis tersedia." : "Siap dilihat atau diunduh."}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid gap-2 text-[12px] lg:grid-cols-3">
-                {policyBilling ? (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                    <div className="font-black">Tagihan: {policyBilling.status}</div>
-                    <div className="mt-1 leading-5">{policyBilling.title} - Rp {formatRupiah(policyBilling.amount)}</div>
-                    <div className="mt-1 leading-5">{policyBilling.helper}</div>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">
-                    <div className="font-black">Pembayaran aman</div>
-                    <div className="mt-1 leading-5">Tidak ada tagihan terbuka untuk polis ini.</div>
-                  </div>
-                )}
-
-                <div className="rounded-xl border border-[#D9E1EA] bg-white p-3 text-[#5F7A99]">
-                  <div className="font-black text-[#041E42]">Klaim</div>
-                  <div className="mt-1 leading-5">{policyClaim ? `${policyClaim.id} - ${policyClaim.status}` : "Belum ada klaim aktif untuk polis ini."}</div>
-                </div>
-
-                <div className="rounded-xl border border-[#D9E1EA] bg-white p-3 text-[#5F7A99]">
-                  <div className="font-black text-[#041E42]">Cetak Polis</div>
-                  {policyPrintRequests.length ? (
-                    <div className="mt-1 space-y-1 leading-5">
-                      {policyPrintRequests.map((request) => (
-                        <div key={request.id}>
-                          {request.status} - {request.requestedAt}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-1 leading-5">Belum ada permintaan cetak polis.</div>
-                  )}
-                </div>
               </div>
 
               {endorseRequest ? (
@@ -234,20 +150,25 @@ function PolicyWalletCard({
                   Lihat Polis
                 </PolicyActionButton>
                 <PolicyActionButton icon={Download} variant="soft" onClick={() => onDownloadPolicy(policy)}>
-                  Unduh PDF
+                  Unduh Polis
                 </PolicyActionButton>
                 <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>
                   Cetak Polis
                 </PolicyActionButton>
                 <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>
-                  Endorse
+                  Ajukan Perubahan Polis
                 </PolicyActionButton>
-                <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
-                  {policyClaim ? "Lihat Klaim Terkait" : "Ajukan Klaim"}
+                {policyClaim ? (
+                  <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
+                    Lihat Klaim Terkait
+                  </PolicyActionButton>
+                ) : null}
+                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
+                  Ajukan Klaim
                 </PolicyActionButton>
-              </div>
-              <div className="mt-3 rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2 text-[11px] leading-4 text-[#5F7A99]">
-                Semua aksi tetap berada di konteks polis yang dipilih, sehingga user tidak perlu mencari ulang nomor polis.
+                <PolicyActionButton icon={XCircle} onClick={() => onCancelPolicy(policy)}>
+                  Batalkan Polis
+                </PolicyActionButton>
               </div>
             </div>
           </div>
@@ -373,14 +294,9 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
     });
   }, [activeCategoryFilter, activeStatusFilter, policyItems, search]);
 
-  const groupedPolicies = useMemo(() => {
-    return Object.keys(GROUP_META)
-      .map((key) => ({
-        key,
-        ...GROUP_META[key],
-        items: filteredPolicyItems.filter((item) => getPolicyGroupKey(item) === key),
-      }))
-      .filter((group) => group.items.length);
+  const orderedPolicyItems = useMemo(() => {
+    const groupOrder = ["tindakan", "aktif", "berakhir"];
+    return [...filteredPolicyItems].sort((a, b) => groupOrder.indexOf(getPolicyGroupKey(a)) - groupOrder.indexOf(getPolicyGroupKey(b)));
   }, [filteredPolicyItems]);
 
   const showActionNotice = (title, message) => setActionNotice({ title, message });
@@ -391,7 +307,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
   };
 
   const downloadPolicy = (policy) => {
-    showActionNotice("Unduh PDF", `Unduhan PDF untuk ${policy.policyNumber} disiapkan dari dokumen e-polis.`);
+    showActionNotice("Unduh Polis", `Unduhan polis ${policy.policyNumber} disiapkan dari dokumen e-polis.`);
   };
 
   const endorsePolicy = (policy) => {
@@ -400,10 +316,10 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
       ...prev,
       [policy.id]: {
         status: "Draft dibuat",
-        helper: "Permintaan endorse sudah disiapkan. Tahap berikutnya adalah mengisi perubahan data atau klausul yang dibutuhkan.",
+        helper: "Permintaan perubahan polis sudah disiapkan. Tahap berikutnya adalah mengisi perubahan data atau klausul yang dibutuhkan.",
       },
     }));
-    showActionNotice("Endorse", `Draft endorse untuk ${policy.policyNumber} sudah dibuat di detail polis.`);
+    showActionNotice("Ajukan Perubahan Polis", `Draft perubahan polis untuk ${policy.policyNumber} sudah dibuat di detail polis.`);
   };
 
   const claimAction = (policy, policyClaim) => {
@@ -416,11 +332,16 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
     );
   };
 
+  const cancelPolicy = (policy) => {
+    setSelectedPolicyId(policy.id);
+    showActionNotice("Batalkan Polis", `Permintaan pembatalan polis ${policy.policyNumber} siap diproses setelah konfirmasi alasan pembatalan.`);
+  };
+
   return (
     <div className="space-y-3">
       <PageIntro
         title="Polis"
-        description="Lihat polis aktif, riwayat perlindungan, dokumen, endorse, cetak polis, dan status perpanjangan."
+        description="Lihat polis aktif, riwayat perlindungan, dokumen, perubahan polis, cetak polis, dan status perpanjangan."
       />
 
       <WorkPanel>
@@ -456,64 +377,25 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
       ) : null}
 
       <WorkPanel>
-        <div className="flex flex-col gap-2 rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#004B78] text-white">
-              <WalletCards className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-[15px] font-black text-[#041E42]">Daftar Polis</div>
-              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">
-                Urutan dibuat berdasarkan kebutuhan user: yang perlu tindakan muncul dulu, lalu polis aktif, kemudian riwayat.
-              </div>
-            </div>
-          </div>
-          <div className="text-[12px] font-bold text-[#5F7A99]">{filteredPolicyItems.length} polis tampil</div>
-        </div>
-
-        {groupedPolicies.length ? (
-          <div className="mt-3 space-y-4">
-            {groupedPolicies.map((group) => {
-              const GroupIcon = group.icon;
-              return (
-                <section key={group.key} className="space-y-2">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-2">
-                      <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${GROUP_TONE_CLASS[group.tone]}`}>
-                        <GroupIcon className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="text-[13px] font-black text-[#041E42]">{group.title}</div>
-                        <div className="mt-0.5 text-[12px] leading-5 text-[#5F7A99]">{group.helper}</div>
-                      </div>
-                    </div>
-                    <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">{group.items.length} polis</div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {group.items.map((item) => (
-                      <PolicyWalletCard
-                        key={item.policy.id}
-                        item={item}
-                        expanded={selectedPolicyId === item.policy.id}
-                        onToggle={() => setSelectedPolicyId(selectedPolicyId === item.policy.id ? "" : item.policy.id)}
-                        onOpenPolicy={openPolicy}
-                        onDownloadPolicy={downloadPolicy}
-                        onPrintPolicy={setPrintPolicy}
-                        onEndorsePolicy={endorsePolicy}
-                        onClaimAction={claimAction}
-                      />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+        {orderedPolicyItems.length ? (
+          <div className="space-y-2">
+            {orderedPolicyItems.map((item) => (
+              <PolicyWalletCard
+                key={item.policy.id}
+                item={item}
+                expanded={selectedPolicyId === item.policy.id}
+                onToggle={() => setSelectedPolicyId(selectedPolicyId === item.policy.id ? "" : item.policy.id)}
+                onOpenPolicy={openPolicy}
+                onDownloadPolicy={downloadPolicy}
+                onPrintPolicy={setPrintPolicy}
+                onEndorsePolicy={endorsePolicy}
+                onClaimAction={claimAction}
+                onCancelPolicy={cancelPolicy}
+              />
+            ))}
           </div>
         ) : (
           <div className="mt-3 rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[#EEF5FA] text-[#1B4F86]">
-              <WalletCards className="h-6 w-6" />
-            </div>
             <div className="mt-3 text-[13px] font-bold text-[#041E42]">Tidak ada polis yang cocok dengan filter ini.</div>
             <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
           </div>
