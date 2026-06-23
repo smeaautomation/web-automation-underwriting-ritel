@@ -109,7 +109,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
           filters={statusFilters}
           placeholder="Cari nomor polis, produk, atau objek"
           action={
-            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-3.5 text-[12px] font-bold text-white hover:bg-[#003F65]">
+            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-bold text-white hover:bg-[#154574]">
               <Plus className="h-4 w-4" />
               Beli Produk
             </button>
@@ -119,29 +119,30 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
       </WorkPanel>
 
       <WorkPanel>
-        <div className="hidden rounded-t-xl border border-b-0 border-[#D9E1EA] bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_160px_150px_120px_82px]">
-          <div>Nomor Polis</div>
-          <div>Objek</div>
-          <div>Akhir Polis</div>
-          <div>Pertanggungan</div>
-          <div>Status</div>
-          <div>Aksi</div>
-        </div>
-        <div className="space-y-2 lg:space-y-0">
-          {filteredPolicies.length ? (
-            filteredPolicies.map((policy) => {
+        <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+          <div className="hidden bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_160px_150px_120px_82px]">
+            <div>Nomor Polis</div>
+            <div>Objek</div>
+            <div>Akhir Polis</div>
+            <div>Pertanggungan</div>
+            <div>Status</div>
+            <div>Aksi</div>
+          </div>
+          <div className="space-y-2 p-2 lg:space-y-0 lg:p-0">
+            {filteredPolicies.length ? (
+              filteredPolicies.map((policy) => {
               const policyClaim = claims.find((item) => item.policyId === policy.id);
               const policyBilling = billingItems.find((item) => item.policyId === policy.id);
               const policyPrintRequests = printRequests.filter((item) => item.policyId === policy.id);
-              return (
-                <PolicyRow
-                  key={policy.id}
-                  policy={policy}
-                  selected={selectedPolicyId === policy.id}
-                  policyClaim={policyClaim}
-                  policyBilling={policyBilling}
-                  onClick={() => setSelectedPolicyId(selectedPolicyId === policy.id ? "" : policy.id)}
-                >
+                return (
+                  <PolicyRow
+                    key={policy.id}
+                    policy={policy}
+                    selected={selectedPolicyId === policy.id}
+                    policyClaim={policyClaim}
+                    policyBilling={policyBilling}
+                    onClick={() => setSelectedPolicyId(selectedPolicyId === policy.id ? "" : policy.id)}
+                  >
                   <div className="space-y-2 md:space-y-3">
                     <div className="grid gap-2 md:gap-3 lg:grid-cols-[minmax(0,1fr)_230px]">
                       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
@@ -197,15 +198,16 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
                       </div>
                     </details>
                   </div>
-                </PolicyRow>
-              );
-            })
-          ) : (
-            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-8 text-center">
-              <div className="text-[13px] font-bold text-[#041E42]">Tidak ada polis yang cocok dengan filter ini.</div>
-              <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
-            </div>
-          )}
+                  </PolicyRow>
+                );
+              })
+            ) : (
+              <div className="px-4 py-10 text-center">
+                <div className="text-[13px] font-bold text-[#041E42]">Tidak ada polis yang cocok dengan filter ini.</div>
+                <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
+              </div>
+            )}
+          </div>
         </div>
         <div className="mt-3 flex items-center justify-between text-[12px] text-[#5F7A99]">
           <span>Showing Page 1 of 1</span>

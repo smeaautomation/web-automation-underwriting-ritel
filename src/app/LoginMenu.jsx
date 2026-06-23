@@ -20,6 +20,11 @@ export default function LoginMenu({
 
   function toggleMenu() {
     onBeforeOpen();
+    if (!isInternalSession) {
+      closeMenu();
+      onOpenJourney(accountPrimaryDestination);
+      return;
+    }
     setAccountMenuOpen((current) => !current);
   }
 

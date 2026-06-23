@@ -47,7 +47,7 @@ export function ClaimsView({ claims, policies }) {
           filters={statusFilters}
           placeholder="Cari nomor klaim, polis, atau status"
           action={
-            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-3.5 text-[12px] font-bold text-white hover:bg-[#003F65]">
+            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-bold text-white hover:bg-[#154574]">
               <Plus className="h-4 w-4" />
               Ajukan Klaim
             </button>
@@ -57,15 +57,16 @@ export function ClaimsView({ claims, policies }) {
       </WorkPanel>
 
       <WorkPanel>
-        <div className="hidden rounded-t-xl border border-b-0 border-[#D9E1EA] bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.25fr)_minmax(200px,1fr)_135px_140px_150px_82px]">
-          <div>Nomor Klaim</div>
-          <div>Polis</div>
-          <div>Kejadian</div>
-          <div>Nilai Klaim</div>
-          <div>Status Dokumen</div>
-          <div>Aksi</div>
-        </div>
-          <div className="space-y-2 lg:space-y-0">
+        <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+          <div className="hidden bg-[#E8EEF5] px-4 py-3 text-[11px] font-black text-[#1E4F82] lg:grid lg:grid-cols-[minmax(220px,1.25fr)_minmax(200px,1fr)_135px_140px_150px_82px]">
+            <div>Nomor Klaim</div>
+            <div>Polis</div>
+            <div>Kejadian</div>
+            <div>Nilai Klaim</div>
+            <div>Status Dokumen</div>
+            <div>Aksi</div>
+          </div>
+          <div className="space-y-2 p-2 lg:space-y-0 lg:p-0">
             {filteredClaims.map((claim) => {
               const rowPolicy = findPolicy(policies, claim.policyId);
               return (
@@ -129,11 +130,12 @@ export function ClaimsView({ claims, policies }) {
             })}
           </div>
           {!filteredClaims.length ? (
-            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-8 text-center">
+            <div className="px-4 py-10 text-center">
               <div className="text-[13px] font-bold text-[#041E42]">Tidak ada klaim yang cocok dengan filter ini.</div>
               <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau ajukan klaim baru bila ada kejadian yang perlu dilaporkan.</div>
             </div>
           ) : null}
+        </div>
         <div className="mt-3 flex items-center justify-between text-[12px] text-[#5F7A99]">
           <span>Showing Page 1 of 1</span>
           <div className="flex gap-2">
