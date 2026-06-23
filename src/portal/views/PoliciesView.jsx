@@ -14,7 +14,7 @@ import {
 import { DEFAULT_PRINT_REQUESTS } from "../portalData.js";
 import { formatRupiah, policyCategory } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
-import { WorkPanel, Toolbar, InfoBox, PageIntro } from "../components/portalComponents.jsx";
+import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
 import { FieldInput, TextAreaInput } from "./SettingsView.jsx";
 
 const SETTLED_PAYMENT_STATUSES = new Set(["Lunas", "Periode Berakhir"]);
@@ -59,6 +59,8 @@ function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick
       ? "bg-[#004B78] text-white hover:bg-[#003F65]"
       : variant === "soft"
         ? "bg-[#EEF5FA] text-[#304B68] hover:bg-[#E1EEFA]"
+        : variant === "danger"
+          ? "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
         : "border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]";
 
   return (
@@ -86,6 +88,11 @@ function PolicyWalletCard({
 }) {
   const { policy, policyClaim, policyBilling, policyPrintRequests, endorseRequest, actionNeeded } = item;
   const hasEndorsementDocument = policy.documents.some((documentName) => documentName.toLowerCase().includes("endorse"));
+  const actionSummary = policyBilling
+    ? `${policyBilling.status}: Rp ${formatRupiah(policyBilling.amount)} jatuh tempo ${policyBilling.dueDate}`
+    : actionNeeded
+      ? policy.paymentStatus
+      : "";
 
   return (
     <article className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-[0_8px_22px_rgba(4,30,66,0.05)]">
@@ -102,6 +109,11 @@ function PolicyWalletCard({
             <div className="text-[15px] font-black leading-5 text-[#041E42] md:text-[16px]">{policy.product}</div>
             <div className="mt-1 text-[13px] font-semibold leading-5 text-[#304B68]">{policy.objectName}</div>
             <div className="mt-1 font-mono text-[12px] font-bold text-[#5F7A99]">{policy.policyNumber}</div>
+            {actionSummary ? (
+              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
+                {actionSummary}
+              </div>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
@@ -123,16 +135,19 @@ function PolicyWalletCard({
             <ChevronDown className={`h-5 w-5 text-[#5F7A99] transition ${expanded ? "rotate-180" : ""}`} />
           </div>
         </div>
+        <div className="mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#004B78] px-3 text-[12px] font-bold text-white lg:hidden">
+          {expanded ? "Tutup Aksi" : "Lihat Aksi"}
+          <ChevronDown className={`h-4 w-4 transition ${expanded ? "rotate-180" : ""}`} />
+        </div>
       </button>
 
       {expanded ? (
         <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
           <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_260px]">
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-                <InfoBox label="Premi Tahunan" value={`Rp ${formatRupiah(policy.annualPremium)}`} />
-                <InfoBox label="Pertanggungan" value={`Rp ${formatRupiah(policy.insuredValue)}`} />
-                <InfoBox label="Status Bayar" value={policy.paymentStatus} />
+              <div className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-[12px]">
+                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Status Bayar</div>
+                <div className="mt-1 font-bold text-[#041E42]">{policy.paymentStatus}</div>
               </div>
 
               {endorseRequest ? (
@@ -156,7 +171,7 @@ function PolicyWalletCard({
                   Cetak Polis
                 </PolicyActionButton>
                 <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>
-                  Ajukan Perubahan Polis
+                  Ubah Polis
                 </PolicyActionButton>
                 {policyClaim ? (
                   <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
@@ -166,7 +181,7 @@ function PolicyWalletCard({
                 <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
                   Ajukan Klaim
                 </PolicyActionButton>
-                <PolicyActionButton icon={XCircle} onClick={() => onCancelPolicy(policy)}>
+                <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>
                   Batalkan Polis
                 </PolicyActionButton>
               </div>
@@ -236,6 +251,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
   const [printRequests, setPrintRequests] = useState(DEFAULT_PRINT_REQUESTS);
   const [endorseRequests, setEndorseRequests] = useState({});
   const [actionNotice, setActionNotice] = useState(null);
+  const [cancelPolicyTarget, setCancelPolicyTarget] = useState(null);
 
   const policyItems = useMemo(() => {
     return policies.map((policy) => {
@@ -316,10 +332,10 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
       ...prev,
       [policy.id]: {
         status: "Draft dibuat",
-        helper: "Permintaan perubahan polis sudah disiapkan. Tahap berikutnya adalah mengisi perubahan data atau klausul yang dibutuhkan.",
+        helper: "Permintaan ubah polis sudah disiapkan. Tahap berikutnya adalah mengisi perubahan data atau klausul yang dibutuhkan.",
       },
     }));
-    showActionNotice("Ajukan Perubahan Polis", `Draft perubahan polis untuk ${policy.policyNumber} sudah dibuat di detail polis.`);
+    showActionNotice("Ubah Polis", `Draft perubahan polis untuk ${policy.policyNumber} sudah dibuat di detail polis.`);
   };
 
   const claimAction = (policy, policyClaim) => {
@@ -334,14 +350,14 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
 
   const cancelPolicy = (policy) => {
     setSelectedPolicyId(policy.id);
-    showActionNotice("Batalkan Polis", `Permintaan pembatalan polis ${policy.policyNumber} siap diproses setelah konfirmasi alasan pembatalan.`);
+    setCancelPolicyTarget(policy);
   };
 
   return (
     <div className="space-y-3">
       <PageIntro
         title="Polis"
-        description="Lihat polis aktif, riwayat perlindungan, dokumen, perubahan polis, cetak polis, dan status perpanjangan."
+        description="Lihat polis aktif, riwayat perlindungan, dokumen, ubah polis, cetak polis, dan status perpanjangan."
       />
 
       <WorkPanel>
@@ -429,6 +445,41 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
             setPrintPolicy(null);
           }}
         />
+      ) : null}
+      {cancelPolicyTarget ? (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+          <div className="w-full max-w-[460px] rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[15px] font-black text-[#041E42]">Batalkan Polis?</div>
+                <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">
+                  Permintaan pembatalan untuk {cancelPolicyTarget.policyNumber} akan dilanjutkan setelah Anda konfirmasi.
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[12px] leading-5 text-red-700">
+              Aksi ini sensitif. Pastikan data polis sudah benar sebelum membuat permintaan pembatalan.
+            </div>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setCancelPolicyTarget(null)} className="h-9 rounded-md border border-[#D9E1EA] px-4 text-[12px] font-bold text-[#304B68] hover:bg-[#F8FAFC]">
+                Kembali
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  showActionNotice("Batalkan Polis", `Permintaan pembatalan polis ${cancelPolicyTarget.policyNumber} sudah dibuat sebagai draft.`);
+                  setCancelPolicyTarget(null);
+                }}
+                className="h-9 rounded-md bg-red-600 px-4 text-[12px] font-bold text-white hover:bg-red-700"
+              >
+                Ya, Buat Draft Pembatalan
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

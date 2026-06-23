@@ -121,7 +121,7 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   );
 }
 
-export function MobileTabs({ activeMenu, setActiveMenu }) {
+export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
     { key: "dashboard", label: "Dashboard" },
     { key: "policies", label: "Polis" },
@@ -138,9 +138,14 @@ export function MobileTabs({ activeMenu, setActiveMenu }) {
           key={item.key}
           type="button"
           onClick={() => setActiveMenu(item.key)}
-          className={cls("h-8 shrink-0 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
+          className={cls("inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
         >
-          {item.label}
+          <span>{item.label}</span>
+          {badges[item.key] ? (
+            <span className={cls("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black", activeMenu === item.key ? "bg-white text-[#004B78]" : "bg-[#F5A623] text-white")}>
+              {badges[item.key]}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>

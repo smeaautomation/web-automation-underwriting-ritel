@@ -75,7 +75,7 @@ export default function PersonalPolicyPortal({
       <TopBar sessionName={sessionName} onGoHome={onGoHome} onExit={onExit} />
       <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
       <PageShell>
-        <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
+        <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
         {content}
       </PageShell>
     </div>
