@@ -56,7 +56,7 @@ function StatusPill({ children, tone = "default", icon: Icon }) {
 function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick }) {
   const variantClass =
     variant === "primary"
-      ? "bg-[#004B78] text-white hover:bg-[#003F65]"
+      ? "bg-[#004B78] text-white shadow-sm hover:bg-[#003F65]"
       : variant === "soft"
         ? "bg-[#EEF5FA] text-[#304B68] hover:bg-[#E1EEFA]"
         : variant === "danger"
@@ -67,7 +67,7 @@ function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-md px-3 text-[12px] font-bold transition ${variantClass}`}
+      className={`inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-bold leading-4 transition ${variantClass}`}
     >
       {Icon ? <Icon className="h-4 w-4" /> : null}
       {children}
@@ -87,29 +87,28 @@ function PolicyWalletCard({
   onCancelPolicy,
 }) {
   const { policy, policyClaim, policyBilling, policyPrintRequests, endorseRequest, actionNeeded } = item;
-  const hasEndorsementDocument = policy.documents.some((documentName) => documentName.toLowerCase().includes("endorse"));
   const actionSummary = policyBilling
     ? `${policyBilling.status}: Rp ${formatRupiah(policyBilling.amount)} jatuh tempo ${policyBilling.dueDate}`
     : actionNeeded
       ? policy.paymentStatus
       : "";
+  const statusDetailLabel = policy.status === "Berakhir" ? "Status Polis" : "Status Bayar";
+  const statusDetailValue = policy.status === "Berakhir" ? policy.status : policy.paymentStatus;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-[0_8px_22px_rgba(4,30,66,0.05)]">
-      <button type="button" onClick={onToggle} className="block w-full px-3 py-3 text-left transition hover:bg-[#F8FAFC] md:px-4">
+    <article className={`overflow-hidden rounded-xl border bg-white shadow-[0_8px_22px_rgba(4,30,66,0.05)] ${actionNeeded ? "border-amber-200" : "border-[#D9E1EA]"}`}>
+      <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-3 py-3 text-left transition hover:bg-[#F8FAFC] md:px-4">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_32px] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <StatusPill tone={policy.tone}>{policy.status}</StatusPill>
               {actionNeeded ? <StatusPill tone="warning" icon={CircleAlert}>Perlu tindakan</StatusPill> : null}
-              {policyBilling ? <StatusPill tone={policyBilling.tone || "warning"} icon={CircleAlert}>Tagihan</StatusPill> : null}
               {policyClaim ? <StatusPill tone="info" icon={FileCheck2}>Klaim</StatusPill> : null}
-              {hasEndorsementDocument ? <StatusPill tone="info" icon={RefreshCw}>Endorsement</StatusPill> : null}
             </div>
             <div className="text-[15px] font-black leading-5 text-[#041E42] md:text-[16px]">{policy.product}</div>
             <div className="mt-1 text-[13px] font-semibold leading-5 text-[#304B68]">{policy.objectName}</div>
             <div className="mt-1 font-mono text-[12px] font-bold text-[#5F7A99]">{policy.policyNumber}</div>
-            {actionSummary ? (
+            {actionSummary && !actionSummary.toLowerCase().includes("metode bayar") ? (
               <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800">
                 {actionSummary}
               </div>
@@ -143,26 +142,44 @@ function PolicyWalletCard({
 
       {expanded ? (
         <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_292px]">
             <div className="space-y-3">
               <div className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 text-[12px]">
-                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Status Bayar</div>
-                <div className="mt-1 font-bold text-[#041E42]">{policy.paymentStatus}</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">{statusDetailLabel}</div>
+                <div className="mt-1 font-bold text-[#041E42]">{statusDetailValue}</div>
+                <div className="mt-1 text-[11px] leading-4 text-[#5F7A99]">
+                  {policy.status === "Berakhir" ? "Riwayat polis tetap bisa dilihat untuk kebutuhan dokumen." : "Status ini mengikuti data polis dan pembayaran terakhir."}
+                </div>
               </div>
 
               {endorseRequest ? (
                 <div className="rounded-xl border border-[#CFE3F5] bg-[#EEF6FC] p-3 text-[12px] text-[#1B4F86]">
-                  <div className="font-black">Endorse: {endorseRequest.status}</div>
+                  <div className="font-black">Ubah Polis: {endorseRequest.status}</div>
                   <div className="mt-1 leading-5">{endorseRequest.helper}</div>
                 </div>
               ) : null}
             </div>
 
-            <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-              <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Aksi cepat</div>
-              <div className="mt-3 grid gap-2">
+            <div className="rounded-xl border border-[#D9E1EA] bg-white p-3 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#9AAAC0]">Aksi Polis</div>
+                  <div className="mt-1 text-[12px] font-bold text-[#041E42]">Pilih tindakan yang ingin dilakukan</div>
+                </div>
+              </div>
+              <div className="mt-3">
                 <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>
                   Lihat Polis
+                </PolicyActionButton>
+              </div>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                {policyClaim ? (
+                  <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
+                    Lihat Klaim Terkait
+                  </PolicyActionButton>
+                ) : null}
+                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
+                  Ajukan Klaim
                 </PolicyActionButton>
                 <PolicyActionButton icon={Download} variant="soft" onClick={() => onDownloadPolicy(policy)}>
                   Unduh Polis
@@ -173,14 +190,8 @@ function PolicyWalletCard({
                 <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>
                   Ubah Polis
                 </PolicyActionButton>
-                {policyClaim ? (
-                  <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
-                    Lihat Klaim Terkait
-                  </PolicyActionButton>
-                ) : null}
-                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
-                  Ajukan Klaim
-                </PolicyActionButton>
+              </div>
+              <div className="mt-3 border-t border-[#E3EAF2] pt-3">
                 <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>
                   Batalkan Polis
                 </PolicyActionButton>
