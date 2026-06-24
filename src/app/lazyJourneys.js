@@ -3,6 +3,7 @@ import { lazy } from "react";
 export const CarCompInternalPrototype = lazy(() => import("../CarCompInternalPrototype.jsx"));
 export const CarTloInternalPrototype = lazy(() => import("../CarTloInternalLatest.jsx"));
 export const InternalOperatingShell = lazy(() => import("../InternalOperatingShell.jsx"));
+export const EduProtectInternalPrototype = lazy(() => import("../EduProtectInternalPrototype.jsx"));
 export const LifeGuardInternalPrototype = lazy(() => import("../LifeGuardInternalPrototype.jsx"));
 export const TripGuardInternalPrototype = lazy(() => import("../TripGuardInternalPrototype.jsx"));
 export const MotorInternalPrototype = lazy(() => import("../MotorInternalLatest.jsx"));

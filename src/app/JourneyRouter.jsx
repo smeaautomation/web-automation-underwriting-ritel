@@ -5,6 +5,7 @@ import { clearSharedJourneyParams, normalizeJourneyEntryUrl, resolveRoleLabel } 
 import {
   CarCompInternalPrototype,
   CarTloInternalPrototype,
+  EduProtectInternalPrototype,
   InternalOperatingShell,
   LifeGuardInternalPrototype,
   MotorInternalPrototype,
@@ -213,6 +214,21 @@ export default function JourneyRouter({
     return (
       <Suspense fallback={<JourneyFallback />}>
         <TripGuardInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "edu-protect-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <EduProtectInternalPrototype
           sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}

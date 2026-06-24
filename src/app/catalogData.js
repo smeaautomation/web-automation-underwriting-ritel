@@ -47,6 +47,8 @@ export function buildPersonalCatalog(sessionRole) {
         ? "life-guard-internal"
         : sessionRole === "internal" && item.title === "Trip Guard"
           ? "trip-guard-internal"
+          : sessionRole === "internal" && item.title === "Edu Protect"
+            ? "edu-protect-internal"
           : item.key,
   }));
 }
