@@ -1,7 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, Shield, Wallet } from "lucide-react";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
+import { PersonalDataConfirmation, PersonalExternalCheckout } from "./components/PersonalExternalCheckout.jsx";
 import ProductionHeader from "./app/ProductionHeader.jsx";
+import { buildPersonalOfferUrl } from "./app/personalOfferRoutes.js";
 
 function cls() {
   return Array.from(arguments).filter(Boolean).join(" ");
@@ -130,6 +132,7 @@ function Button({ children, variant = "primary", onClick, disabled = false, clas
 }
 
 export default function LifeGuardInternalPrototype({
+  entryMode = "internal",
   sessionRole = "internal",
   sessionName = "Internal",
   onExit,
@@ -137,8 +140,9 @@ export default function LifeGuardInternalPrototype({
   onGuestLogin,
   onOpenJourney,
 }) {
+  const isInternalMode = entryMode !== "external";
   const [step, setStep] = useState(1);
-  const [quoted, setQuoted] = useState(false);
+  const [quoted, setQuoted] = useState(!isInternalMode);
   const [sumInsured, setSumInsured] = useState("100000000");
   const [startDate, setStartDate] = useState("2026-06-24");
   const [endDate, setEndDate] = useState("2026-07-24");
@@ -156,6 +160,9 @@ export default function LifeGuardInternalPrototype({
   const [showOfferShareModal, setShowOfferShareModal] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
   const [participantFileKey, setParticipantFileKey] = useState(0);
+  const [dataConfirmed, setDataConfirmed] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
 
   useEffect(() => {
     setEndDate(addCoverageEndDate(startDate));
@@ -168,6 +175,7 @@ export default function LifeGuardInternalPrototype({
   const premium = useMemo(() => Math.round((Number(digits(sumInsured) || 0) * 15329) / 100000000), [sumInsured]);
   const canQuote = Boolean(digits(sumInsured)) && Boolean(startDate) && Boolean(endDate);
   const canContinue = Boolean(buyer.nik && buyer.email && buyer.name && buyer.address);
+  const canProceedToPayment = canContinue && dataConfirmed;
 
   function updateParticipant(id, patch) {
     setParticipants((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -185,7 +193,6 @@ export default function LifeGuardInternalPrototype({
     setSumInsured("150000000");
     setStartDate("2026-06-24");
     setEndDate(addCoverageEndDate("2026-06-24"));
-    setQuoted(true);
     setStatusMessage("Data simulasi premi terisi otomatis.");
   }
 
@@ -236,8 +243,17 @@ export default function LifeGuardInternalPrototype({
     setShowOfferShareModal(true);
   }
 
-  function handleCopyLink() {
-    setShareFeedback("Link penawaran belum disalin otomatis di prototype ini.");
+  function openSharedOffer() {
+    window.open(shareUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleCopyLink() {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareFeedback("Link penawaran berhasil disalin.");
+      return;
+    }
+    setShareFeedback(shareUrl);
   }
 
   function handleDownloadOffer() {
@@ -316,7 +332,10 @@ export default function LifeGuardInternalPrototype({
 
   const recipientName = buyer.name || "Calon tertanggung";
   const shareLabel = step === 1 ? "Asuransi Kecelakaan Diri - Life Guard" : "Asuransi Kecelakaan Diri - Life Guard";
-  const shareUrl = typeof window === "undefined" ? "about:blank" : window.location.href;
+  const shareUrl = buildPersonalOfferUrl("life-guard-external", {
+    view: step === 2 ? "offer-final" : "offer-indicative",
+    recipientName,
+  });
 
   function OfferShareDialog() {
     if (!showOfferShareModal) return null;
@@ -335,12 +354,14 @@ export default function LifeGuardInternalPrototype({
           setShowOfferShareModal(false);
           setQuoted(true);
           setStep(1);
+          openSharedOffer();
         }}
         onOpenFinalOffer={
           step === 2
             ? () => {
                 setShowOfferShareModal(false);
-                setStatusMessage("Penawaran final berhasil disiapkan. Siap diteruskan ke proses berikutnya.");
+                setStatusMessage("Penawaran final berhasil disiapkan dan dibuka untuk calon tertanggung.");
+                openSharedOffer();
               }
             : null
         }
@@ -402,19 +423,30 @@ export default function LifeGuardInternalPrototype({
                 />
                 <StepNode
                   step="LANGKAH 2"
-                  title="Data Diri"
-                  subtitle={step === 2 ? "Dalam proses" : "Tertunda"}
+                  title="Data Lanjutan"
+                  subtitle={step === 2 ? "Dalam proses" : step > 2 ? "Selesai" : "Tertunda"}
                   active={step === 2}
-                  done={false}
+                  done={step > 2}
                   icon={<ClipboardList className="h-4 w-4" />}
                   onClick={quoted ? () => setStep(2) : undefined}
                 />
+                {!isInternalMode ? (
+                  <StepNode
+                    step="LANGKAH 3"
+                    title="Pembayaran"
+                    subtitle={step === 3 ? "Dalam proses" : "Tertunda"}
+                    active={step === 3}
+                    done={Boolean(paymentStatus)}
+                    icon={<Wallet className="h-4 w-4" />}
+                    onClick={canProceedToPayment ? () => setStep(3) : undefined}
+                  />
+                ) : null}
               </div>
             </div>
 
             {step === 1 ? (
               <div className="mt-5 space-y-5">
-                  <SectionCard title="Simulasi Premi" subtitle="Masukkan harga pertanggungan dan periode perlindungan untuk menghitung simulasi awal.">
+                  <SectionCard title="Simulasi Premi" subtitle="Gunakan informasi awal calon tertanggung dan kebutuhan perlindungan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan.">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
                         <FieldLabel label="Harga Pertanggungan" required icon={<span className="text-[#F5A623]">•</span>} />
@@ -477,19 +509,21 @@ export default function LifeGuardInternalPrototype({
                       ) : null}
 
                       <div className="flex flex-col gap-3 md:flex-row">
-                        <Button onClick={openInitialOfferModal} className="flex-1">
-                          Kirim Penawaran Awal
-                        </Button>
-                        <Button variant="secondary" onClick={() => setStep(2)} className="flex-1">
+                        {isInternalMode ? (
+                          <Button onClick={openInitialOfferModal} className="flex-1">
+                            Kirim Penawaran Awal
+                          </Button>
+                        ) : null}
+                        <Button variant={isInternalMode ? "secondary" : "primary"} onClick={() => setStep(2)} className="flex-1">
                           Isi Data Lanjutan
                         </Button>
                       </div>
                     </>
                   ) : null}
                     </div>
-            ) : (
+            ) : step === 2 ? (
                 <div className="mt-5 space-y-5">
-                  <SectionCard title="Data Pembeli" subtitle="Lengkapi data pembeli untuk melanjutkan penawaran final.">
+                  <SectionCard title="Data Lanjutan" subtitle="Lengkapi dan verifikasi fakta material, data pembeli, data peserta, serta informasi pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, premi final, serta penerbitan polis.">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
                         <FieldLabel label="Nomor Induk Kependudukan (NIK)" required icon={<span className="text-[#F5A623]">•</span>} />
@@ -566,19 +600,41 @@ export default function LifeGuardInternalPrototype({
                     </div>
                   </SectionCard>
 
+                  {!isInternalMode ? (
+                    <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data yang tercantum sebelum melanjutkan ke pembayaran.">
+                      <PersonalDataConfirmation checked={dataConfirmed} onToggle={() => setDataConfirmed((current) => !current)} />
+                    </SectionCard>
+                  ) : null}
+
                   <div className="flex flex-col gap-3 md:flex-row">
                     <Button variant="secondary" onClick={() => setStep(1)} className="flex-1">
                       Kembali ke Simulasi Premi
                     </Button>
                     <Button
-                      onClick={sendFinalOffer}
-                      disabled={!canContinue}
+                      onClick={() => {
+                        if (isInternalMode) sendFinalOffer();
+                        else if (canProceedToPayment) setStep(3);
+                      }}
+                      disabled={isInternalMode ? !canContinue : !canProceedToPayment}
                       className="flex-1"
                     >
-                      Kirim Penawaran Final
+                      {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
                     </Button>
                   </div>
               </div>
+            ) : (
+              <PersonalExternalCheckout
+                productName="Asuransi Kecelakaan Diri - Life Guard"
+                premiumLabel={`IDR ${formatRupiah(premium)}`}
+                paymentMethod={paymentMethod}
+                paymentStatus={paymentStatus}
+                onSelectPaymentMethod={(method) => {
+                  setPaymentMethod(method);
+                  setPaymentStatus("");
+                }}
+                onBack={() => setStep(2)}
+                onConfirmPayment={() => setPaymentStatus("Pembayaran Life Guard berhasil disimulasikan. Integrasi payment gateway akan disambungkan pada tahap berikutnya.")}
+              />
             )}
           </div>
         </div>

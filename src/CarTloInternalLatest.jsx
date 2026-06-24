@@ -8,7 +8,6 @@ export default function CarTloInternalLatest({
   onOperatingSignal = () => {},
   onOpenWorkspace = () => {},
   onOpenQueue = () => {},
-  onOpenPartnerConfig = () => {},
 }) {
   return (
     <InternalVehicleJourney
@@ -19,7 +18,6 @@ export default function CarTloInternalLatest({
       onOperatingSignal={onOperatingSignal}
       onOpenWorkspace={onOpenWorkspace}
       onOpenQueue={onOpenQueue}
-      onOpenPartnerConfig={onOpenPartnerConfig}
     />
   );
 }

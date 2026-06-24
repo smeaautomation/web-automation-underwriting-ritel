@@ -33,7 +33,6 @@ export default function App() {
   const [sessionRole, setSessionRole] = useState(initialSsoSession?.sessionRole || initialNavigationState.sessionRole);
   const [ssoSession, setSsoSession] = useState(initialSsoSession);
   const [showSsoLogin, setShowSsoLogin] = useState(false);
-  const [partnerConfigRole, setPartnerConfigRole] = useState("Maker");
   const allowSharedOfferJourney = useMemo(() => hasMatchingShareContext(activeJourney), [activeJourney]);
   const resolvedActiveJourney = useMemo(
     () => sanitizeJourneyForRole(activeJourney, sessionRole, { allowSharedOfferJourney }),
@@ -141,8 +140,6 @@ export default function App() {
       getActiveRecord={getActiveRecord}
       setActiveTransactionId={setActiveTransactionId}
       setActiveJourney={setActiveJourney}
-      partnerConfigRole={partnerConfigRole}
-      setPartnerConfigRole={setPartnerConfigRole}
       exitSharedJourneyToProducts={exitSharedJourneyToProducts}
       externalAccountMenuItems={externalAccountMenuItems}
       onLogout={handleLogout}

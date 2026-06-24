@@ -71,18 +71,6 @@ export default function LoginMenu({
         >
           {accountPrimaryLabel}
         </button>
-        {isInternalSession ? (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              closeMenu();
-              onOpenJourney("partner-config");
-            }}
-          >
-            Konfigurasi Partner
-          </button>
-        ) : null}
       </div>
     </div>
   );

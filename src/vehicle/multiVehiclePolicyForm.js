@@ -10,6 +10,7 @@ export function createMultiVehiclePolicyForm() {
     coverageEndDate: "",
     selectedCustomerCif: "",
     quoted: false,
+    dataConfirmed: false,
     consentApproved: false,
     paymentMethod: "",
     paymentStatus: "",

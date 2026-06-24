@@ -9,7 +9,6 @@ export default function InternalVehicleJourney({
   onOperatingSignal = () => {},
   onOpenWorkspace = () => {},
   onOpenQueue = () => {},
-  onOpenPartnerConfig = () => {},
 }) {
   return (
     <MotorLatestExact
@@ -28,10 +27,6 @@ export default function InternalVehicleJourney({
         {
           label: "Antrean Internal",
           onClick: onOpenQueue,
-        },
-        {
-          label: "Konfigurasi Partner",
-          onClick: onOpenPartnerConfig,
         },
       ]}
     />

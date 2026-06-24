@@ -214,7 +214,7 @@ function AppLogo() {
   );
 }
 
-function TopBar({ sessionName, sessionRoleLabel, onGoHome, onGoProducts, accountMenuOpen, setAccountMenuOpen, onOpenWorkspace, onOpenPartnerConfig }) {
+function TopBar({ sessionName, sessionRoleLabel, onGoHome, onGoProducts, accountMenuOpen, setAccountMenuOpen, onOpenWorkspace }) {
   return (
     <header className="fixed left-0 right-0 top-0 z-30 h-[52px] bg-[#004B78] text-white shadow-sm">
       <div className="flex h-full items-center justify-between px-5 md:px-[70px]">
@@ -254,16 +254,6 @@ function TopBar({ sessionName, sessionRoleLabel, onGoHome, onGoProducts, account
                   className="flex w-full items-center justify-center rounded-[10px] px-3 py-3 text-center text-sm font-semibold text-[#004B78] hover:bg-[#F7FAFD]"
                 >
                   Ruang Kerja Saya
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountMenuOpen(false);
-                    onOpenPartnerConfig?.();
-                  }}
-                  className="mt-1 flex w-full items-center justify-center rounded-[10px] px-3 py-3 text-center text-sm font-semibold text-slate-700 hover:bg-[#F7FAFD]"
-                >
-                  Konfigurasi Partner
                 </button>
               </div>
             ) : null}
@@ -645,7 +635,6 @@ function DashboardView({ title, subtitle, records, onMenuChange, onOpenJourney }
               <SmallActionCard icon={ClipboardList} title="Task Aktif" helper="Lanjut kerja" onClick={() => onMenuChange("tasks")} tone="brand" />
               <SmallActionCard icon={ShieldAlert} title="Review Queue" helper="Prioritas staf" onClick={() => onMenuChange("claims")} />
               <SmallActionCard icon={Shield} title="Semua Transaksi" helper="Lihat portofolio lengkap" onClick={() => onMenuChange("policies")} />
-              <SmallActionCard icon={Settings2} title="Partner Config" helper="Atur studio partner" onClick={() => onMenuChange("settings")} />
             </div>
           </SectionBox>
           <SectionBox title="Transaksi Prioritas" icon={Clock3}>
@@ -786,7 +775,6 @@ export default function ReviewWorkbench({
   onNavigateProducts,
   onOpenWorkspace,
   onOpenQueue,
-  onOpenPartnerConfig,
   onUpdateRecord,
   defaultMenu,
 }) {
@@ -808,10 +796,6 @@ export default function ReviewWorkbench({
   };
 
   const handleMenuChange = (nextMenu) => {
-    if (nextMenu === "settings") {
-      onOpenPartnerConfig?.();
-      return;
-    }
     if (nextMenu === "claims" && !showWorkspaceRail) {
       onOpenQueue?.();
     }
@@ -890,7 +874,6 @@ export default function ReviewWorkbench({
         accountMenuOpen={accountMenuOpen}
         setAccountMenuOpen={setAccountMenuOpen}
         onOpenWorkspace={onOpenWorkspace}
-        onOpenPartnerConfig={onOpenPartnerConfig}
       />
       <Sidebar activeMenu={activeMenu} onMenuChange={handleMenuChange} sessionName={sessionName} onExit={onBack} />
       <PageShell>

@@ -152,7 +152,6 @@ export default function MotorInternalPrototype({
   onOperatingSignal = () => {},
   onOpenWorkspace = () => {},
   onOpenQueue = () => {},
-  onOpenPartnerConfig = () => {},
 }) {
   const [internalStep, setInternalStep] = useState(1);
   const [externalView, setExternalView] = useState("");
@@ -669,13 +668,6 @@ export default function MotorInternalPrototype({
                 onClick: () => {
                   setShowUserMenu(false);
                   onOpenQueue();
-                },
-              },
-              {
-                label: "Konfigurasi Partner",
-                onClick: () => {
-                  setShowUserMenu(false);
-                  onOpenPartnerConfig();
                 },
               },
             ]}

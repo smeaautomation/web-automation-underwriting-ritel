@@ -1156,13 +1156,6 @@ function fixDisplayText(value) {
     .replace(/Ã¢â‚¬Â°/g, "â€°");
 }
 
-function getRoleLabel(role) {
-  if (role === "Maker") return "ROM (Maker)";
-  if (role === "Checker") return "Admin UDW (Checker)";
-  if (role === "Approval") return "HO UDW (Approval)";
-  return "Pilih Peran";
-}
-
 function getAccountMeta(role) {
   if (role === "Maker") {
     return { name: "Bobby (ROM)", initials: "BO" };
@@ -2082,10 +2075,10 @@ function PartnerConfigStudio({
     if (!initialStatusOverride || !initialSelectedId) return baseConfigs;
     return baseConfigs.map((item) => (item.id === initialSelectedId ? { ...item, status: initialStatusOverride } : item));
   });
-  const [familyFilter, setFamilyFilter] = useState(urlState.familyFilter || cached?.familyFilter || "all");
-  const [scopeFilter, setScopeFilter] = useState(urlState.scopeFilter || cached?.scopeFilter || "all");
-  const [statusFilter, setStatusFilter] = useState(urlState.statusFilter || cached?.statusFilter || "Semua");
-  const [search, setSearch] = useState(urlState.search || cached?.search || "");
+  const [familyFilter] = useState(urlState.familyFilter || cached?.familyFilter || "all");
+  const [scopeFilter] = useState(urlState.scopeFilter || cached?.scopeFilter || "all");
+  const [statusFilter] = useState(urlState.statusFilter || cached?.statusFilter || "Semua");
+  const [search] = useState(urlState.search || cached?.search || "");
   const [selectedId, setSelectedId] = useState(initialSelectedId || urlState.selectedId || cached?.selectedId || null);
   const [stepIndex, setStepIndex] = useState(initialStepIndex ?? urlState.stepIndex ?? cached?.stepIndex ?? 0);
   const [roleState, setRoleState] = useState(cached?.role || initialRole);
@@ -2281,14 +2274,6 @@ function PartnerConfigStudio({
       return familyOk && scopeOk && statusOk && searchOk;
     });
   }, [configs, familyFilter, scopeFilter, statusFilter, search]);
-
-  const dashboard = useMemo(() => {
-    const activeCount = configs.filter((item) => item.status === "Active").length;
-    const readyCount = configs.filter((item) => getPendingItems(item).length === 0).length;
-    const mappedFields = configs.reduce((sum, item) => sum + getMappingCoverage(item), 0);
-    const partnerFacing = configs.reduce((sum, item) => sum + getPartnerFacingFields(item).length, 0);
-    return { activeCount, readyCount, mappedFields, partnerFacing };
-  }, [configs]);
 
   const stepState = useMemo(() => {
     if (!selectedConfig) return [];
@@ -4428,8 +4413,6 @@ function PartnerConfigStudio({
         </div>
       );
     }
-
-    const pendingItems = getPendingItems(selectedConfig);
 
     return (
       <div className="space-y-4">

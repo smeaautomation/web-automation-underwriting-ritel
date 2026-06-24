@@ -41,7 +41,7 @@ const SNAPSHOT_NOW = new Date("2026-05-10T09:00:00+07:00");
 test("internal portal menu matches updated ordering", () => {
   const labels = getInternalPortalMenus().map((item) => item.label);
 
-  assert.deepEqual(labels, ["Dashboard", "Task List", "Review Queue", "Semua Transaksi", "Partner Config"]);
+  assert.deepEqual(labels, ["Dashboard", "Task List", "Review Queue", "Semua Transaksi"]);
 });
 
 test("workspace summary counts review, action, and completed records", () => {

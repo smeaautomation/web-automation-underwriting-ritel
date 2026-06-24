@@ -1,5 +1,5 @@
 ﻿import React, { useState } from "react";
-import { AlertTriangle, BadgeCheck, CalendarDays, ChevronDown, ClipboardList, FileText, Hash, Mail, Pencil, Percent, Phone, ShieldCheck, Trash2, Upload, Wallet, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CalendarDays, ChevronDown, ClipboardList, FileText, Hash, Mail, Pencil, Percent, Phone, ShieldCheck, Trash2, Upload, UserCog, Wallet, X } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../../menuShared.jsx";
 import { cls } from "../../menuUtils.js";
@@ -993,32 +993,6 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         insuredName: trimmedValue ? nextValue : "",
         npwp: "",
         correspondenceAddress: "",
-      };
-    });
-  }
-
-  function toggleFormField(flagKey, valueKey, checked) {
-    if (!canEdit) return;
-    setDraftSaved(false);
-    setForm((current) => ({
-      ...current,
-      [flagKey]: checked,
-      [valueKey]: checked ? current[valueKey] : "",
-    }));
-  }
-
-  function toggleDeathBenefit(checked) {
-    if (!canEdit) return;
-    setDraftSaved(false);
-    setForm((current) => {
-      const mode = current.npAMode || "Setara dengan nilai tertentu";
-      const flags = checked ? npAFlagsFromMode(mode) : { hasNpAMin: false, hasNpAMax: false };
-      return {
-        ...current,
-        ...flags,
-        npCriteria: checked ? npCriteriaFromMode(mode) : current.npCriteria,
-        npAMin: checked && flags.hasNpAMin ? current.npAMin : "",
-        npAMax: checked && flags.hasNpAMax ? current.npAMax : "",
       };
     });
   }

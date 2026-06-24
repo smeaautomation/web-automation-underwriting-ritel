@@ -86,6 +86,7 @@ type FlowState = {
   uploads: Record<string, boolean>;
   paymentMethod: string;
   promoCode: string;
+  dataConfirmed: boolean;
   agree: boolean;
 };
 
@@ -342,7 +343,7 @@ const CONSENT_SECTIONS = [
     title: "Pemahaman Produk",
     summary: "Calon pemegang polis menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi.",
     detailLines: [
-      'Menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi PT Asuransi Jasa Indonesia (â€œPenanggungâ€) ini;',
+      'Menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi PT Asuransi Jasa Indonesia ("Penanggung") ini;',
     ],
   },
   {
@@ -375,10 +376,12 @@ function cls(...args: Array<string | false | null | undefined>) {
 
 function normalizeConsentTextLine(line: string) {
   return String(line || "")
-    .replaceAll("Ã¢â‚¬Å“", "â€œ")
-    .replaceAll("Ã¢â‚¬Â", "â€")
-    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ", "â€œ")
-    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â", "â€");
+    .replaceAll("â€œ", "\"")
+    .replaceAll("â€", "\"")
+    .replaceAll("Ã¢â‚¬Å“", "\"")
+    .replaceAll("Ã¢â‚¬Â", "\"")
+    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ", "\"")
+    .replaceAll("ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â", "\"");
 }
 
 function normalizeConsentLine(line: string) {
@@ -423,8 +426,20 @@ function createFlowState(type: FlowType): FlowState {
     uploads: Object.fromEntries(getVehicleUploadFields(type).map((label) => [label, false])),
     paymentMethod: "",
     promoCode: "",
+    dataConfirmed: false,
     agree: false,
   };
+}
+
+function getVehicleDataConfirmationSignature(flow: FlowState | null | undefined) {
+  if (!flow) return "";
+  return JSON.stringify({
+    insured: flow.insured,
+    vehicle: flow.vehicle,
+    quote: flow.quote,
+    underwriting: flow.underwriting,
+    uploads: flow.uploads,
+  });
 }
 
 function formatRupiah(v: number) {
@@ -1815,10 +1830,39 @@ export default function MotorLatestExact({
   const lastFraudSignalRef = useRef("");
   const lastStageSignalRef = useRef("");
   const lastHydratedShareKeyRef = useRef("");
+  const dataConfirmationSignatureRef = useRef<Record<FlowType, string>>({
+    motor: "",
+    carComp: "",
+    carTlo: "",
+  });
 
   useEffect(() => {
     replaceVehicleFlowUrlState({ step, mode: vehicleObjectMode });
   }, [step, vehicleObjectMode]);
+
+  useEffect(() => {
+    const resetTypes: FlowType[] = [];
+    (["motor", "carComp", "carTlo"] as FlowType[]).forEach((type) => {
+      const signature = getVehicleDataConfirmationSignature(flows[type]);
+      const previousSignature = dataConfirmationSignatureRef.current[type];
+      if (flows[type].dataConfirmed && previousSignature && previousSignature !== signature) {
+        resetTypes.push(type);
+      }
+      dataConfirmationSignatureRef.current[type] = signature;
+    });
+    if (!resetTypes.length) return;
+    setFlows((prev) => {
+      let changed = false;
+      const next: Record<FlowType, FlowState> = { ...prev };
+      resetTypes.forEach((type) => {
+        if (prev[type].dataConfirmed) {
+          next[type] = { ...prev[type], dataConfirmed: false };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [flows]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -2130,7 +2174,7 @@ export default function MotorLatestExact({
       coverageStartDate: includeAdvancedData ? "2026-05-01" : prev.coverageStartDate,
       coverageEndDate: includeAdvancedData ? addOneYear("2026-05-01") : prev.coverageEndDate,
       selectedCustomerCif: isInternalMode ? demoCustomer.cif : prev.selectedCustomerCif,
-      quoted: includeAdvancedData,
+      quoted: prev.quoted,
       paymentStatus: "",
       notice: "",
     }));
@@ -2149,12 +2193,9 @@ export default function MotorLatestExact({
     }
     if (step === 1) {
       fillStepOneDemoData(flowType);
-      setStep(2);
-      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     fillStepTwoDemoData(flowType);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const openFlow = (type: FlowType) => {
@@ -2416,6 +2457,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const dataComplete = selected ? !!(selected.insured.customerType && selected.insured.fullName && selected.insured.address && selected.insured.email && selected.insured.phone && selected.vehicle.plateNumber && selected.vehicle.chassisNumber && selected.vehicle.engineNumber) : false;
   const periodComplete = selected ? !!(selected.quote.coverageStart && selected.quote.coverageEnd) : false;
   const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
+  const dataConfirmed = Boolean(selected?.dataConfirmed);
+  const canCustomerProceedToPayment = readyForNextStage && dataConfirmed;
   const isMultiVehicleMode = supportsMultiVehicleMode && vehicleObjectMode === "multi";
   const canOpenStepTwo = isMultiVehicleMode ? Boolean(activeMultiVehiclePolicyForm.quoted) : showPremiumDetails;
   const canOpenStepThree = isMultiVehicleMode ? step > 2 : step > 1 && readyForNextStage;
@@ -2427,7 +2470,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       onMulti={switchToMultiVehicleFlow}
     />
   ) : null;
-  const canIssue = !!(readyForNextStage && selected.agree && selected.paymentMethod);
+  const canIssue = !!(readyForNextStage && dataConfirmed && selected.agree && selected.paymentMethod);
   const coverageEndDate = selected?.quote?.coverageStart ? addOneYear(selected.quote.coverageStart) : "";
   const coverageStartDisplay = selected?.quote?.coverageStart ? formatDisplayDate(new Date(`${selected.quote.coverageStart}T00:00:00`)) : "-";
   const coverageEndDisplay = coverageEndDate ? formatDisplayDate(new Date(`${coverageEndDate}T00:00:00`)) : "-";
@@ -2447,7 +2490,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     [flowType, operatingRecord, selected?.insured.fullName, selected?.quote.plateRegion, selected?.vehicle.plateNumber, sessionName, step],
   );
   const shareJourneyKey = flowType === "motor" ? "motor-external" : flowType === "carTlo" ? "car-tlo-external" : "mobil-comp";
-  const sharedOfferView = isInternalMode && step === 2 && readyForNextStage ? "payment" : "offer-indicative";
+  const sharedOfferView = "offer-indicative";
   const shareUrl = getJourneyShareUrl(shareJourneyKey, {
     role: "guest",
     view: sharedOfferView,
@@ -2957,7 +3000,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const renderSharedPreviewSummaryCard = () => (
     <SectionCard
       title="Ringkasan Penawaran Anda"
-      subtitle={`Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada ${policySummaryTitle}.`}
+      subtitle="Anda sedang melanjutkan proses SPAU elektronik berdasarkan penawaran awal yang tersedia. Silakan periksa data yang tercantum dan lakukan perbaikan jika ada informasi yang belum sesuai sebelum melanjutkan."
       headerAlign="center"
     >
       <div className="rounded-[24px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FBFDFF_0%,#F5F9FD_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -3208,14 +3251,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 onClick={() => setJourneyStatus("Tim asuransi akan membantu menindaklanjuti penawaran kendaraan ini.")}
                 className="text-sm font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
               >
-                Minta Bantuan Isi Data Lanjutan
+                Minta Bantuan Melengkapi Data
               </button>
               <button
                 type="button"
                 onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
                 className="text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
               >
-                Tidak mau melanjutkan penawaran
+                Saya Tidak Melanjutkan Penawaran Ini
               </button>
             </div>
           </div>
@@ -3277,7 +3320,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             onClick={() => setJourneyStatus("Tim asuransi akan membantu menindaklanjuti penawaran kendaraan ini.")}
             className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
           >
-            Minta Bantuan Isi Data Lanjutan
+            Minta Bantuan Melengkapi Data
           </button>
           <div className="text-center">
             <button
@@ -3285,7 +3328,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
               className="text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
             >
-              Tidak mau melanjutkan penawaran
+              Saya Tidak Melanjutkan Penawaran Ini
             </button>
           </div>
         </div>
@@ -3318,13 +3361,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           </button>
           <button
             onClick={() => {
-              if (readyForNextStage) {
+              if (canCustomerProceedToPayment) {
                 setJourneyStatus("");
                 setStep(3);
               }
             }}
-            disabled={!readyForNextStage}
-            className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", readyForNextStage ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
+            disabled={!canCustomerProceedToPayment}
+            className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", canCustomerProceedToPayment ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
           >
             Lanjut ke Pembayaran
           </button>
@@ -3336,14 +3379,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               onClick={() => setJourneyStatus("Tim asuransi akan membantu melengkapi data lanjutan kendaraan ini.")}
               className="text-sm font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
             >
-              Minta Bantuan Isi Data Lanjutan
+              Minta Bantuan Melengkapi Data
             </button>
             <button
               type="button"
               onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
               className="text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
             >
-              Tidak mau melanjutkan penawaran
+              Saya Tidak Melanjutkan Penawaran Ini
             </button>
           </div>
         ) : null}
@@ -3409,8 +3452,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               <div className="min-w-0 flex-1 text-center">
                 <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
                 <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-                  Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi
-                  Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada {policySummaryTitle} sebagai dasar ringkasan final sebelum pembayaran dan penerbitan polis.
+                  {isInternalMode
+                    ? "Lengkapi dan verifikasi fakta material, data kendaraan, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
+                    : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
                 </div>
               </div>
             </div>
@@ -4211,6 +4255,26 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </div>
             </div>
           ) : null}
+          {!isInternalMode ? (
+            <button
+              type="button"
+              onClick={() => setAt(flowType, "dataConfirmed", !dataConfirmed)}
+              className={cls(
+                "flex w-full items-start gap-3 rounded-[16px] border px-4 py-4 text-left transition",
+                dataConfirmed ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D8E1EA] bg-white hover:border-[#A9C7E3]",
+              )}
+            >
+              <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", dataConfirmed ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+                <Check className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                  Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                </span>
+              </span>
+            </button>
+          ) : null}
       </ActionCard>
     );
   };
@@ -4233,7 +4297,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             : null
         }
         onOpenFinalOffer={
-          sharedOfferView === "payment"
+          isInternalMode && step === 2 && readyForNextStage
             ? () => {
                 setShowOfferShareModal(false);
                 openOfferPreview(shareUrl);
@@ -4389,7 +4453,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                         <div className="text-center">
                           <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Simulasi Premi</div>
                           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-                            Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada {policySummaryTitle} sebagai dasar simulasi premi dan langkah berikutnya.
+                            {isInternalMode
+                              ? "Gunakan informasi awal calon tertanggung dan objek kendaraan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
+                              : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek kendaraan sebagai dasar indikasi premi dan langkah berikutnya."}
                           </div>
                         </div>
                       </ActionCard>
@@ -4554,9 +4620,29 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
                 {!isMultiVehicleMode && !isInternalMode && step === 3 ? (
                   <>
+                    {!dataConfirmed ? (
+                      <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
+                        <button
+                          type="button"
+                          onClick={() => setAt(flowType, "dataConfirmed", true)}
+                          className="flex w-full items-start gap-3 rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 text-left transition hover:border-[#A9C7E3]"
+                        >
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#B7C7D8] bg-white text-transparent">
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                            <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                              Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                            </span>
+                          </span>
+                        </button>
+                      </SectionCard>
+                    ) : null}
+
                     <SectionCard
                       title="Ringkasan Sebelum Pembayaran"
-                      subtitle={`Tinjau kembali ringkasan Anda sebelum melanjutkan ke pembayaran. Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada ${policySummaryTitle}.`}
+                      subtitle="Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran."
                       headerAlign="center"
                       heroHeader
                     >
@@ -4665,6 +4751,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     <SectionCard title="Lanjutkan Pembayaran" subtitle="Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran.">
                       {(() => {
                         const paymentPendingItems = [];
+                        if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
                         if (!selected.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
                         if (!selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
                         return (
@@ -4764,13 +4851,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           if (readyForNextStage) handleSendFinalizedOffer();
                           return;
                         }
-                        if (readyForNextStage) {
+                        if (canCustomerProceedToPayment) {
                           setJourneyStatus("");
                           setStep(3);
                         }
                       }}
-                      disabled={!readyForNextStage}
-                      className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", readyForNextStage ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
+                      disabled={isInternalMode ? !readyForNextStage : !canCustomerProceedToPayment}
+                      className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", (isInternalMode ? readyForNextStage : canCustomerProceedToPayment) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
                     >
                       {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
                     </button>
@@ -4780,7 +4867,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                         onClick={() => setJourneyStatus("Tim asuransi akan membantu melengkapi data lanjutan kendaraan ini.")}
                         className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
                       >
-                        Minta Bantuan Isi Data Lanjutan
+                        Minta Bantuan Melengkapi Data
                       </button>
                     ) : null}
                     <button onClick={() => { setJourneyStatus(""); setStep(1); }} className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]">{isInternalMode ? "Kembali ke Data Awal" : hasSharedOfferJourney ? "Kembali ke Tinjau Penawaran" : "Kembali ke Simulasi Premi"}</button>
@@ -4791,7 +4878,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
                           className="text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
                         >
-                          Tidak mau melanjutkan penawaran
+                          Saya Tidak Melanjutkan Penawaran Ini
                         </button>
                       </div>
                     ) : null}

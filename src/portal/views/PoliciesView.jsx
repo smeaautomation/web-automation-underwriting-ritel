@@ -314,7 +314,7 @@ export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
   );
 }
 
-export function PoliciesView({ policies, claims, billingItems, selectedPolicyId, setSelectedPolicyId }) {
+export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPolicyId }) {
   const [search, setSearch] = useState("");
   const [activeStatusFilter, setActiveStatusFilter] = useState("all");
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
@@ -440,7 +440,7 @@ export function PoliciesView({ policies, claims, billingItems, selectedPolicyId,
     setSelectedPolicyId(policy.id);
   };
 
-  const downloadPolicy = (policy) => {
+  const downloadPolicy = () => {
   };
 
   const endorsePolicy = (policy) => {
