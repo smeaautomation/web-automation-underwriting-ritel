@@ -5,7 +5,9 @@ import { clearSharedJourneyParams, normalizeJourneyEntryUrl, resolveRoleLabel } 
 import {
   CarCompInternalPrototype,
   CarTloInternalPrototype,
+  EduProtectInternalPrototype,
   InternalOperatingShell,
+  LifeGuardInternalPrototype,
   MotorInternalPrototype,
   MotorLatestExact,
   PartnerConfigStudio,
@@ -14,6 +16,8 @@ import {
   ReviewWorkbench,
   SelfCarePortalBridge,
   StaffWorkspacePortal,
+  TravelSafeInternalPrototype,
+  TripGuardInternalPrototype,
 } from "./lazyJourneys.js";
 
 export default function JourneyRouter({
@@ -187,6 +191,66 @@ export default function JourneyRouter({
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
           onOpenPolicies={() => openJourney("self-care-portal")}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "life-guard-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <LifeGuardInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "trip-guard-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TripGuardInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "edu-protect-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <EduProtectInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "travel-safe-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TravelSafeInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
         />
       </Suspense>
     );
