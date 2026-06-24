@@ -12,6 +12,7 @@ import {
 
 const completeForm = {
   insuredCode: "009281",
+  correspondencePhone: "081234567890",
   correspondenceEmail: "admin@rekanan.co.id",
   acquisitionCode: "Perusahaan",
   hasPolicyReference: true,
@@ -120,7 +121,7 @@ test("Rekanan UX validates coverage period date format", () => {
   const messages = buildStepValidationMessages({
     ...completeForm,
     startDate: "2026/08/01",
-    endDate: "31/12/2026",
+    endDate: "31/13/2026",
   });
 
   assert.deepEqual(messages[0], [

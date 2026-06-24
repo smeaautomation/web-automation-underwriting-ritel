@@ -46,7 +46,7 @@ const PRODUCTION_ASSETS = {
 
 const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dashboard", icon: Gauge },
-  { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList, badge: 5 },
+  { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList },
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: ShoppingCart },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },
@@ -309,9 +309,10 @@ function WorkspaceFilters({ activeMenu, setActiveMenu, navItems }) {
           key={item.key}
           type="button"
           onClick={() => setActiveMenu(item.key)}
-          className={cls("h-8 shrink-0 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
+          className={cls("inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
         >
           {item.label}
+          {item.badge ? <span className={cls("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black", activeMenu === item.key ? "bg-white text-[#004B78]" : "bg-[#F2A62A] text-white")}>{item.badge}</span> : null}
         </button>
       ))}
     </div>

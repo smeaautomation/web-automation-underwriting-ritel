@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Building2, CheckCircle2, Clock3, FileText, Search, ShieldCheck, WalletCards } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Clock3, FileText, ShieldCheck, WalletCards } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, claimStatusGroup, defaultListViewMode, productCategory } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const CLAIM_ROWS = [
@@ -9,6 +11,7 @@ const CLAIM_ROWS = [
   { claimNo: "CLM-2026-000902", policyNo: "204.297.100.26.00014/555/000", claimant: "PT Sinar Pertiwi", product: "Asuransi Property All Risk", branch: "RO Bandung", lossDate: "14/05/2026", reportDate: "15/05/2026", claimAmount: 825000000, paidAmount: 0, status: "Outstanding", stage: "Survey Risiko", handler: "Raka Pradana", sla: "2 hari" },
   { claimNo: "CLM-2026-000903", policyNo: "204.201.100.26.00012/555/000", claimant: "PT Maju Jaya Abadi", product: "Asuransi Kebakaran", branch: "RO Bekasi", lossDate: "16/05/2026", reportDate: "17/05/2026", claimAmount: 350000000, paidAmount: 0, status: "Outstanding", stage: "Verifikasi Dokumen", handler: "Maya Putri", sla: "Hari ini" },
   { claimNo: "CLM-2026-000904", policyNo: "204.601.100.26.00015/555/000", claimant: "Dewi Lestari", product: "Asuransi Mobil TLO", branch: "RO Jakarta", lossDate: "18/05/2026", reportDate: "18/05/2026", claimAmount: 185000000, paidAmount: 0, status: "Outstanding", stage: "Analisa Kerugian", handler: "Taqwim", sla: "1 hari" },
+  { claimNo: "CLM-2026-000911", policyNo: "204.201.100.26.00018/555/000", claimant: "Alya Permata", product: "Asuransi Kebakaran", branch: "RO Jakarta", lossDate: "26/05/2026", reportDate: "27/05/2026", claimAmount: 160000000, paidAmount: 0, status: "Outstanding", stage: "Verifikasi Dokumen", handler: "Taqwim", sla: "Hari ini" },
   { claimNo: "CLM-2026-000905", policyNo: "204.728.100.26.00010/555/000", claimant: "Budi Santoso", product: "Trip Guard", branch: "Digital Channel", lossDate: "20/05/2026", reportDate: "20/05/2026", claimAmount: 10000000, paidAmount: 10000000, status: "Settle", stage: "Dibayar", handler: "Nadia Fitri", sla: "Selesai" },
   { claimNo: "CLM-2026-000906", policyNo: "204.794.100.26.00011/555/000", claimant: "Rina Amelia", product: "Travel Safe", branch: "RO Yogyakarta", lossDate: "21/05/2026", reportDate: "22/05/2026", claimAmount: 7500000, paidAmount: 0, status: "Outstanding", stage: "Review Benefit", handler: "Yoga Pratama", sla: "3 hari" },
   { claimNo: "CLM-2026-000907", policyNo: "204.605.100.26.00016/555/000", claimant: "Ahmad Fadli", product: "Asuransi Sepeda Motor TLO", branch: "RO Jakarta", lossDate: "22/05/2026", reportDate: "23/05/2026", claimAmount: 28000000, paidAmount: 28000000, status: "Settle", stage: "Dibayar", handler: "Taqwim", sla: "Selesai" },
@@ -17,9 +20,13 @@ const CLAIM_ROWS = [
   { claimNo: "CLM-2026-000910", policyNo: "204.201.100.26.00017/555/000", claimant: "CV Tirta Abadi", product: "Asuransi Kebakaran", branch: "RO Surabaya", lossDate: "25/05/2026", reportDate: "26/05/2026", claimAmount: 210000000, paidAmount: 0, status: "Outstanding", stage: "Menunggu Approval", handler: "Ridho", sla: "Hari ini" },
 ];
 
-const STATUS_OPTIONS = ["Semua Status", "Outstanding", "Settle"];
-const PRODUCT_OPTIONS = ["Semua Produk", ...Array.from(new Set(CLAIM_ROWS.map((row) => row.product))).sort((a, b) => a.localeCompare(b, "id"))];
 const BRANCH_OPTIONS = ["Semua Cabang", ...Array.from(new Set(CLAIM_ROWS.map((row) => row.branch))).sort((a, b) => a.localeCompare(b, "id"))];
+const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+
+function defaultClaimViewMode() {
+  if (typeof window === "undefined") return "table";
+  return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
+}
 
 function normalizeRole(role) {
   const normalized = String(role || "").trim().toLowerCase();
@@ -29,11 +36,6 @@ function normalizeRole(role) {
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value).replace(/\s/g, " ");
-}
-
-function statusClass(status) {
-  if (status === "Settle") return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  return "border-amber-100 bg-amber-50 text-amber-700";
 }
 
 function buildClaimTimeline(row) {
@@ -132,7 +134,7 @@ function ClaimDetailView({ claim, onBack }) {
                     <div className="rounded-lg border border-[#D9E1EA] bg-white p-4 shadow-[0_8px_20px_rgba(4,30,66,0.04)]">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-[14px] font-black text-[#041E42]">{item.title}</div>
-                        <span className={cls("w-fit rounded-md border px-2.5 py-1 text-[11px] font-black", item.done ? "border-emerald-100 bg-emerald-50 text-emerald-700" : "border-amber-100 bg-amber-50 text-amber-700")}>{item.done ? "Selesai" : "Outstanding"}</span>
+                        <StatusPill>{item.done ? "Selesai" : "Outstanding"}</StatusPill>
                       </div>
                       <div className="mt-1 text-[12px] font-bold text-[#5F7A99]">{item.date}</div>
                       <p className="mt-2 text-[12px] leading-5 text-[#304B68]">{item.detail}</p>
@@ -148,13 +150,65 @@ function ClaimDetailView({ claim, onBack }) {
   );
 }
 
+function ClaimCards({ rows, onOpen }) {
+  if (!rows.length) {
+    return <div className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">Tidak ada klaim yang sesuai filter.</div>;
+  }
+
+  return (
+    <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+      {rows.map((row) => (
+        <article key={row.claimNo} className="rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.claimant}</h2>
+              <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNo}</div>
+            </div>
+            <StatusPill>{row.status}</StatusPill>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
+            <div className="text-[12px] font-medium text-[#304B68]">{row.product}</div>
+            <div className="mt-1 flex items-center gap-1.5 text-[12px] font-normal text-[#5F7A99]">
+              <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+              {row.branch}
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
+            <div className="flex items-center justify-between gap-3">
+              <span>Tgl Kejadian</span>
+              <span className="font-medium text-[#041E42]">{row.lossDate}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>Nilai Klaim</span>
+              <span className="font-medium text-[#041E42]">{formatCurrency(row.claimAmount)}</span>
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-[#E7EDF4] pt-3">
+            <div className="font-medium text-[#041E42]">{row.stage}</div>
+            <div className="mt-0.5 text-[11px] font-semibold text-[#5F7A99]">{row.handler} | SLA {row.sla}</div>
+            <div className="mt-3 flex justify-end">
+              <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" }) {
   const role = normalizeRole(staffRole);
   const canSeeAllBranches = role === "checker" || role === "approver";
-  const [statusFilter, setStatusFilter] = useState("Semua Status");
-  const [productFilter, setProductFilter] = useState("Semua Produk");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [branchFilter, setBranchFilter] = useState("Semua Cabang");
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState(defaultClaimViewMode);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [page, setPage] = useState(1);
   const [selectedClaim, setSelectedClaim] = useState(null);
 
   const scopedRows = useMemo(() => {
@@ -165,24 +219,21 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   const filteredRows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return scopedRows.filter((row) => {
-      const statusMatch = statusFilter === "Semua Status" || row.status === statusFilter;
-      const productMatch = productFilter === "Semua Produk" || row.product === productFilter;
+      const statusMatch = statusFilter === "all" || claimStatusGroup(row) === statusFilter;
+      const productMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
       const branchMatch = !canSeeAllBranches || branchFilter === "Semua Cabang" || row.branch === branchFilter;
       const searchMatch = !needle || [row.claimNo, row.policyNo, row.claimant, row.product, row.branch, row.stage, row.handler].some((value) => String(value).toLowerCase().includes(needle));
       return statusMatch && productMatch && branchMatch && searchMatch;
     });
-  }, [branchFilter, canSeeAllBranches, productFilter, scopedRows, search, statusFilter]);
+  }, [branchFilter, canSeeAllBranches, categoryFilter, scopedRows, search, statusFilter]);
 
-  const summary = useMemo(() => {
-    const outstanding = scopedRows.filter((row) => row.status === "Outstanding");
-    const settled = scopedRows.filter((row) => row.status === "Settle");
-    const totalClaim = scopedRows.reduce((total, row) => total + row.claimAmount, 0);
-    return { outstanding: outstanding.length, settled: settled.length, total: scopedRows.length, totalClaim };
-  }, [scopedRows]);
+  const statusFilters = useMemo(() => buildStatusFilters(scopedRows, claimStatusGroup), [scopedRows]);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
   const description = canSeeAllBranches
-    ? "Menampilkan seluruh klaim settle dan outstanding lintas cabang."
-    : `Menampilkan klaim settle dan outstanding yang tercatat pada ${branch}.`;
+    ? "Daftar klaim dari polis yang menjadi kewenangan akun ini, termasuk klaim yang masih diproses dan yang sudah selesai."
+    : "Daftar klaim dari polis yang ditangani oleh akun ini, termasuk klaim yang masih diproses dan yang sudah selesai.";
 
   if (selectedClaim) {
     return <ClaimDetailView claim={selectedClaim} onBack={() => setSelectedClaim(null)} />;
@@ -190,106 +241,86 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
 
   return (
     <div className="space-y-3">
-      <PageIntro title="Klaim" description={description} />
+      <InternalListPageIntro title="Klaim" description={description} />
 
-      <div className="grid gap-3 lg:grid-cols-4">
-        <SummaryCard icon={FileText} label="Total Klaim" value={summary.total} note={canSeeAllBranches ? "Seluruh cabang" : branch} />
-        <SummaryCard icon={Clock3} label="Outstanding" value={summary.outstanding} note="Masih dalam proses penanganan" />
-        <SummaryCard icon={CheckCircle2} label="Settle" value={summary.settled} note="Klaim sudah selesai dibayarkan" />
-        <SummaryCard icon={ShieldCheck} label="Nilai Klaim" value={formatCurrency(summary.totalClaim)} note="Akumulasi nilai klaim pada scope aktif" />
-      </div>
+      <ListFilterPanel
+        statusFilters={statusFilters}
+        activeStatus={statusFilter}
+        onStatusChange={(value) => { setStatusFilter(value); setPage(1); }}
+        activeCategory={categoryFilter}
+        onCategoryChange={(value) => { setCategoryFilter(value); setPage(1); }}
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        searchLabel="Cari klaim"
+        searchPlaceholder="Cari nomor klaim, polis, nama, produk"
+        utility={(
+          <>
+            <ListViewToggle viewMode={viewMode} onChange={setViewMode} />
+            {canSeeAllBranches ? <div className="sm:w-[220px]"><SelectFilter label="Cabang" value={branchFilter} options={BRANCH_OPTIONS} onChange={(value) => { setBranchFilter(value); setPage(1); }} /></div> : null}
+          </>
+        )}
+      />
 
-      <WorkPanel>
-        <div className="flex flex-col gap-3 border-b border-[#E1E8F0] pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#5F7A99]">Scope Data</div>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[12px] font-black text-[#005BAC]">{staffRole}</span>
-              <span className="rounded-full border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-1 text-[12px] font-bold text-[#304B68]">{canSeeAllBranches ? "Seluruh Cabang" : branch}</span>
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:w-[620px] lg:grid-cols-4">
-            <label className="space-y-1.5 sm:col-span-2">
-              <span className="text-[12px] font-black text-[#0C2454]">Cari Klaim</span>
-              <div className="flex h-10 items-center gap-2 rounded-lg border border-[#D6E0EA] bg-white px-3 transition focus-within:border-[#005BAC] focus-within:ring-2 focus-within:ring-blue-100">
-                <Search className="h-4 w-4 text-[#5F7A99]" strokeWidth={2.2} />
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="No polis, nama, produk..." className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold text-[#0C2454] outline-none placeholder:text-[#7E93AA]" />
-              </div>
-            </label>
-            <SelectFilter label="Status Klaim" value={statusFilter} options={STATUS_OPTIONS} onChange={setStatusFilter} />
-            <SelectFilter label="Produk" value={productFilter} options={PRODUCT_OPTIONS} onChange={setProductFilter} />
-          </div>
-        </div>
-
-        {canSeeAllBranches ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <SelectFilter label="Cabang" value={branchFilter} options={BRANCH_OPTIONS} onChange={setBranchFilter} />
-            <button type="button" onClick={() => { setStatusFilter("Semua Status"); setProductFilter("Semua Produk"); setBranchFilter("Semua Cabang"); setSearch(""); }} className="h-10 rounded-lg border border-[#BBD5F2] px-4 text-[12px] font-black text-[#005BAC] transition hover:bg-blue-50">
-              Reset Filter
-            </button>
-          </div>
-        ) : null}
-
-        <div className="mt-4 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white">
-          <div className="overflow-x-auto">
-            <table className="min-w-[1080px] w-full border-collapse text-left text-[12px]">
-              <thead className="bg-[#F7FAFD] text-[#0C2454]">
-                <tr>
-                  <th className="px-4 py-3 font-black">No Polis</th>
-                  <th className="px-4 py-3 font-black">Nama Tertanggung</th>
-                  <th className="px-4 py-3 font-black">Produk</th>
-                  <th className="px-4 py-3 font-black">Cabang</th>
-                  <th className="px-4 py-3 font-black">Tgl Kejadian</th>
-                  <th className="px-4 py-3 font-black">Nilai Klaim</th>
-                  <th className="px-4 py-3 font-black">Status Klaim</th>
-                  <th className="px-4 py-3 font-black">Tahapan</th>
-                  <th className="px-4 py-3 font-black">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E1E8F0]">
-                {filteredRows.map((row) => (
-                  <tr key={row.claimNo} className="text-[#0C2454] transition hover:bg-blue-50/40">
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold">{row.policyNo}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold">{row.claimant}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{row.product}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F7FB] px-2.5 py-1 font-bold text-[#304B68]">
-                        <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
-                        {row.branch}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold">{row.lossDate}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-black">{formatCurrency(row.claimAmount)}</td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className={cls("inline-flex rounded-md border px-2.5 py-1 text-[11px] font-black", statusClass(row.status))}>{row.status}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="font-black text-[#041E42]">{row.stage}</div>
-                      <div className="mt-0.5 text-[11px] font-semibold text-[#5F7A99]">{row.handler} | SLA {row.sla}</div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <button type="button" onClick={() => setSelectedClaim(row)} className="h-8 rounded-md border border-[#7DB7F0] px-3 text-[11px] font-black text-[#005BAC] transition hover:bg-blue-50">
-                        Detail
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
-                      Tidak ada klaim yang sesuai filter.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-col gap-2 border-t border-[#E1E8F0] bg-[#FBFCFE] px-4 py-3 text-[12px] font-semibold text-[#5F7A99] sm:flex-row sm:items-center sm:justify-between">
-            <span>Menampilkan {filteredRows.length} dari {scopedRows.length} klaim pada scope aktif.</span>
-            <span>{canSeeAllBranches ? "Checker/Approver melihat seluruh cabang." : "Maker hanya melihat cabangnya sendiri."}</span>
-          </div>
-        </div>
-      </WorkPanel>
+      <InternalTableShell>
+        {viewMode === "table" ? (
+        <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px]")}>
+          <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
+            <tr>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No Polis</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nama Tertanggung</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tgl Kejadian</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nilai Klaim</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Klaim</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tahapan</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Aksi</th>
+            </tr>
+          </thead>
+          <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
+            {visibleRows.map((row) => (
+              <tr key={row.claimNo} className={INTERNAL_LIST_TABLE_STYLES.row}>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNo}</td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.claimant}</td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
+                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F7FB] px-2.5 py-1 font-medium text-[#304B68]">
+                    <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    {row.branch}
+                  </span>
+                </td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.lossDate}</td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{formatCurrency(row.claimAmount)}</td>
+                <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
+                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                  <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.stage}</div>
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#5F7A99]">{row.handler} | SLA {row.sla}</div>
+                </td>
+                <td className={INTERNAL_LIST_TABLE_STYLES.cell}><TableActionButton onClick={() => setSelectedClaim(row)}>Detail</TableActionButton></td>
+              </tr>
+            ))}
+            {visibleRows.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
+                  Tidak ada klaim yang sesuai filter.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+        ) : (
+          <ClaimCards rows={visibleRows} onOpen={setSelectedClaim} />
+        )}
+        <ListPaginationFooter
+          page={page}
+          rowsPerPage={rowsPerPage}
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          totalItems={filteredRows.length}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
+        />
+      </InternalTableShell>
     </div>
   );
 }

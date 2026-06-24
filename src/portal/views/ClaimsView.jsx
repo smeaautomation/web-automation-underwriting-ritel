@@ -59,7 +59,6 @@ function ClaimCard({ claim, policy, expanded, onToggle, onOpenAction }) {
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-normal", statusClass(claim.tone))}>{claim.status}</span>
-              {claim.canUpload ? <span className="inline-flex h-7 items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-normal text-amber-800">Butuh dokumen</span> : null}
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{claim.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>

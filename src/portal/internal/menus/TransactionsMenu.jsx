@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, ChevronDown, Download, FileText, GraduationCap, House, IdCard, Landmark, Mail, MapPin, Plane, RotateCcw, Search, ShieldCheck, Tag, User, Wallet } from "lucide-react";
+import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, FileText, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet } from "lucide-react";
 
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
 import { PRODUCT_POLICY_CODES } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 
@@ -59,86 +61,11 @@ const JASINDO_BRANCHES = [
   "Yogyakarta",
 ];
 
-const DEFAULT_FILTERS = {
-  policyNumber: "",
-  invoice: "",
-  issuedPeriod: "",
-  product: "Semua Produk",
-  participant: "",
-  paymentStatus: "Semua Status",
-  policyStatus: "Semua Status",
-  branch: "Semua Cabang",
-};
-
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 
-function FieldShell({ label, children }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-[12px] font-bold text-[#0C2454]">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function TextFilter({ value, onChange, placeholder, icon: Icon }) {
-  return (
-    <div className="flex h-10 items-center gap-2 rounded-lg border border-[#D7E0ED] bg-white px-3 shadow-[0_1px_2px_rgba(12,36,84,0.04)]">
-      <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] font-medium text-[#0C2454] outline-none placeholder:text-[#6F7FA3]" />
-      {Icon ? <Icon className="h-4 w-4 shrink-0 text-[#526488]" /> : null}
-    </div>
-  );
-}
-
-function SelectFilter({ value, onChange, options }) {
-  return (
-    <div className="relative">
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-[#D7E0ED] bg-white px-3 pr-9 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)]">
-        {options.map((option) => <option key={option}>{option}</option>)}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0C4FB3]" />
-    </div>
-  );
-}
-
-function DateFilter({ value, onChange }) {
-  return (
-    <div className="relative">
-      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-[#D7E0ED] bg-white px-3 pr-10 text-[12px] font-semibold text-[#0C2454] outline-none shadow-[0_1px_2px_rgba(12,36,84,0.04)]" />
-      <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526488]" />
-    </div>
-  );
-}
-
-function StatusPill({ children, type }) {
-  const tones = {
-    paid: "border-emerald-100 bg-emerald-50 text-emerald-700",
-    waiting: "border-amber-200 bg-amber-50 text-amber-700",
-    expired: "border-rose-100 bg-rose-50 text-rose-700",
-    issued: "border-emerald-100 bg-emerald-50 text-emerald-700",
-    inactive: "border-slate-200 bg-slate-50 text-slate-600",
-    canceled: "border-slate-200 bg-slate-100 text-slate-600",
-  };
-  return <span className={cls("inline-flex h-6 items-center rounded-md border px-3 text-[11px] font-bold", tones[type])}>{children}</span>;
-}
-
-function paymentTone(value) {
-  if (value === "Lunas") return "paid";
-  if (value === "Pembayaran Kedaluwarsa") return "expired";
-  return "waiting";
-}
-
-function policyTone(value) {
-  if (value === "Aktif") return "issued";
-  if (value === "Belum Terbit") return "waiting";
-  if (value === "Non Aktif") return "inactive";
-  return "canceled";
-}
-
-function toDisplayDate(value) {
-  if (!value) return "";
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year}`;
+function defaultPolicyViewMode() {
+  if (typeof window === "undefined") return "table";
+  return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
 }
 
 function parseDisplayDate(value) {
@@ -421,7 +348,7 @@ function DetailInfo({ icon, label, value, badge }) {
       </div>
       <div className="min-w-0">
         <div className="text-[13px] font-medium text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] font-bold text-[#061B49]">{badge ? <StatusPill type="issued">{value}</StatusPill> : value}</div>
+        <div className="mt-1 truncate text-[15px] font-bold text-[#061B49]">{badge ? <StatusPill>{value}</StatusPill> : value}</div>
       </div>
     </div>
   );
@@ -532,7 +459,7 @@ function DetailView({ row, onBack }) {
   const detail = DETAIL_DATA[detailKey] || DETAIL_DATA["Life Guard"];
   const buyer = BUYER_DETAILS[detailKey] || BUYER_DETAILS[row.product] || { nik: "3174000000000000", name: detail.ownerName, email: detail.email, address: row.branch };
   return (
-    <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
+    <div className="space-y-3">
       <div className="flex items-center gap-2 border-b border-[#DCE5F2] pb-4 text-[13px] font-semibold text-[#0C2454]">
         <span>Transaksi</span><span className="text-[#A7B3C8]">›</span><span>Polis {row.product}</span><span className="text-[#A7B3C8]">›</span><span className="text-[#0057C8]">Detail</span>
       </div>
@@ -564,143 +491,125 @@ function DetailView({ row, onBack }) {
   );
 }
 
+function PolicyCards({ rows, onOpen }) {
+  if (!rows.length) {
+    return <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>;
+  }
+
+  return (
+    <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+      {rows.map((row) => (
+        <article key={row.invoice} className="rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.participant}</h2>
+              <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNumber}</div>
+            </div>
+            <StatusPill>{row.policyStatus}</StatusPill>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
+            <div className="text-[12px] font-medium text-[#304B68]">{row.product}</div>
+            <div className="mt-1 text-[12px] text-[#5F7A99]">{row.invoice}</div>
+          </div>
+
+          <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
+            <div className="flex items-center justify-between gap-3">
+              <span>Total Premi</span>
+              <span className="font-medium text-[#041E42]">{row.premium}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>Tgl Terbit</span>
+              <span className="font-medium text-[#041E42]">{row.issuedAt}</span>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E7EDF4] pt-3">
+            <StatusPill>{row.paymentStatus}</StatusPill>
+            <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default function TransactionsMenu({ staffRole = "Maker" }) {
-  const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("Semua");
+  const [search, setSearch] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState(defaultPolicyViewMode);
   const [selectedPolicy, setSelectedPolicy] = useState(null);
   const canSeeBranch = ["checker", "approver"].includes(String(staffRole).trim().toLowerCase());
 
-  const productOptions = ["Semua Produk", ...Array.from(new Set(POLICY_ROWS.map((row) => row.product)))];
-  const paymentOptions = ["Semua Status", ...Array.from(new Set(POLICY_ROWS.map((row) => row.paymentStatus)))];
-  const policyOptions = ["Semua Status", ...Array.from(new Set(POLICY_ROWS.map((row) => row.policyStatus)))];
-  const branchOptions = ["Semua Cabang", ...JASINDO_BRANCHES];
+  const statusFilters = useMemo(() => buildStatusFilters(POLICY_ROWS, transactionStatusGroup), []);
 
   const filteredRows = useMemo(() => {
-    const policyNumber = appliedFilters.policyNumber.trim().toLowerCase();
-    const invoice = appliedFilters.invoice.trim().toLowerCase();
-    const participant = appliedFilters.participant.trim().toLowerCase();
-    const issuedAt = toDisplayDate(appliedFilters.issuedPeriod);
+    const keyword = search.trim().toLowerCase();
     return POLICY_ROWS.filter((row) => {
-      const policyMatch = !policyNumber || row.policyNumber.toLowerCase().includes(policyNumber);
-      const invoiceMatch = !invoice || row.invoice.toLowerCase().includes(invoice);
-      const participantMatch = !participant || row.participant.toLowerCase().includes(participant);
-      const issuedMatch = !issuedAt || row.issuedAt === issuedAt;
-      const productMatch = appliedFilters.product === "Semua Produk" || row.product === appliedFilters.product;
-      const paymentMatch = appliedFilters.paymentStatus === "Semua Status" || row.paymentStatus === appliedFilters.paymentStatus;
-      const statusMatch = appliedFilters.policyStatus === "Semua Status" || row.policyStatus === appliedFilters.policyStatus;
-      const branchMatch = !canSeeBranch || appliedFilters.branch === "Semua Cabang" || row.branch === appliedFilters.branch;
-      return policyMatch && invoiceMatch && participantMatch && issuedMatch && productMatch && paymentMatch && statusMatch && branchMatch;
+      const statusMatch = statusFilter === "all" || transactionStatusGroup(row) === statusFilter;
+      const categoryMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
+      const searchMatch = !keyword || [row.policyNumber, row.invoice, row.participant, row.product, row.branch, row.paymentStatus, row.policyStatus]
+        .some((value) => String(value).toLowerCase().includes(keyword));
+      return statusMatch && categoryMatch && searchMatch;
     });
-  }, [appliedFilters, canSeeBranch]);
+  }, [categoryFilter, search, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
   const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
-  function updateFilter(key, value) {
-    setDraftFilters((current) => ({ ...current, [key]: value }));
-  }
-
-  function applyFilters() {
-    setAppliedFilters(draftFilters);
-    setPage(1);
-  }
-
-  function resetFilters() {
-    setDraftFilters(DEFAULT_FILTERS);
-    setAppliedFilters(DEFAULT_FILTERS);
-    setPage(1);
-  }
-
   if (selectedPolicy) return <DetailView row={selectedPolicy} onBack={() => setSelectedPolicy(null)} />;
 
   return (
-    <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-[#6F7FA3]">
-        <span>Ruang Kerja Saya</span>
-        <span className="text-[#A7B3C8]">›</span>
-        <span className="text-[#0057C8]">Polis</span>
-      </div>
+    <div className="space-y-3">
+      <InternalListPageIntro title="Polis" description="Daftar polis terbit yang terkait dengan akun ini, lengkap dengan status pembayaran dan riwayat transaksinya." />
 
-      <div>
-        <h1 className="text-[26px] font-bold leading-tight text-[#061B49]">Polis</h1>
-        <p className="mt-1 text-[14px] leading-6 text-[#65759B]">Daftar polis yang telah diterbitkan dan riwayat transaksinya.</p>
-      </div>
-
-      <section className="rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
-        <div className="grid gap-5 lg:grid-cols-4">
-          <FieldShell label="No Polis">
-            <TextFilter value={draftFilters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} placeholder="Contoh: 204.705.100.26.00008/555/000" />
-          </FieldShell>
-          <FieldShell label="No Invoice">
-            <TextFilter value={draftFilters.invoice} onChange={(value) => updateFilter("invoice", value)} placeholder="Contoh: INV-2026-000123" />
-          </FieldShell>
-          <FieldShell label="Periode Terbit">
-            <DateFilter value={draftFilters.issuedPeriod} onChange={(value) => updateFilter("issuedPeriod", value)} />
-          </FieldShell>
-          <FieldShell label="Produk">
-            <SelectFilter value={draftFilters.product} onChange={(value) => updateFilter("product", value)} options={productOptions} />
-          </FieldShell>
-          <FieldShell label="Nama Tertanggung">
-            <TextFilter value={draftFilters.participant} onChange={(value) => updateFilter("participant", value)} placeholder="Cari nama tertanggung" icon={Search} />
-          </FieldShell>
-          <FieldShell label="Status Pembayaran">
-            <SelectFilter value={draftFilters.paymentStatus} onChange={(value) => updateFilter("paymentStatus", value)} options={paymentOptions} />
-          </FieldShell>
-          <FieldShell label="Status Polis">
-            <SelectFilter value={draftFilters.policyStatus} onChange={(value) => updateFilter("policyStatus", value)} options={policyOptions} />
-          </FieldShell>
-          {canSeeBranch ? (
-            <FieldShell label="Cabang">
-              <SelectFilter value={draftFilters.branch} onChange={(value) => updateFilter("branch", value)} options={branchOptions} />
-            </FieldShell>
-          ) : null}
-        </div>
-
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={resetFilters} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#0B69D8] bg-white px-5 text-[13px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">
-            <RotateCcw className="h-4 w-4" />
-            Reset Filter
-          </button>
-          <button type="button" onClick={applyFilters} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#005FD7] px-6 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA]">
-            <Search className="h-4 w-4" />
-            Terapkan Filter
-          </button>
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-lg border border-[#DCE5F2] bg-white shadow-[0_10px_28px_rgba(12,36,84,0.06)]">
+      <ListFilterPanel
+        statusFilters={statusFilters}
+        activeStatus={statusFilter}
+        onStatusChange={(value) => { setStatusFilter(value); setPage(1); }}
+        activeCategory={categoryFilter}
+        onCategoryChange={(value) => { setCategoryFilter(value); setPage(1); }}
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        searchLabel="Cari transaksi polis"
+        searchPlaceholder="Cari nomor polis, invoice, nama, produk"
+        utility={<ListViewToggle viewMode={viewMode} onChange={setViewMode} />}
+      />
+      <InternalTableShell>
+        {viewMode === "table" ? (
         <div className="overflow-auto">
-          <table className="w-full min-w-[1180px] text-left text-[12px]">
-            <thead className="border-b border-[#DCE5F2] bg-[#F8FBFF] text-[11px] font-bold text-[#0C2454]">
+          <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px]")}>
+            <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
               <tr>
-                <th className="px-5 py-3">No. Polis</th>
-                <th className="px-5 py-3">No. Invoice</th>
-                <th className="px-5 py-3">Nama Tertanggung</th>
-                <th className="px-5 py-3">Produk</th>
-                {canSeeBranch ? <th className="px-5 py-3">Cabang</th> : null}
-                <th className="px-5 py-3">Total Premi</th>
-                <th className="px-5 py-3">Status Pembayaran</th>
-                <th className="px-5 py-3">Status Polis</th>
-                <th className="px-5 py-3">Tgl Terbit</th>
-                <th className="px-5 py-3">Aksi</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No. Polis</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No. Invoice</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nama Tertanggung</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
+                {canSeeBranch ? <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th> : null}
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Total Premi</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Pembayaran</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Polis</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tgl Terbit</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6EDF7]">
+            <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
               {visibleRows.map((row) => (
-                <tr key={row.invoice} className="hover:bg-[#F8FBFF]">
-                  <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.policyNumber}</td>
-                  <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.invoice}</td>
-                  <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.participant}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.product}</td>
-                  {canSeeBranch ? <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.branch}</td> : null}
-                  <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#0C2454]">{row.premium}</td>
-                  <td className="whitespace-nowrap px-5 py-3"><StatusPill type={paymentTone(row.paymentStatus)}>{row.paymentStatus}</StatusPill></td>
-                  <td className="whitespace-nowrap px-5 py-3"><StatusPill type={policyTone(row.policyStatus)}>{row.policyStatus}</StatusPill></td>
-                  <td className="whitespace-nowrap px-5 py-3 text-[#0C2454]">{row.issuedAt}</td>
-                  <td className="whitespace-nowrap px-5 py-3">
-                    <button type="button" onClick={() => setSelectedPolicy(row)} className="inline-flex h-8 items-center justify-center rounded-md border border-[#0B69D8] bg-white px-4 text-[12px] font-bold text-[#0B69D8] hover:bg-[#F3F8FF]">Detail</button>
+                <tr key={row.invoice} className={INTERNAL_LIST_TABLE_STYLES.row}>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNumber}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.invoice}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.participant}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
+                  {canSeeBranch ? <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.branch}</td> : null}
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.premium}</td>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.paymentStatus}</StatusPill></td>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.policyStatus}</StatusPill></td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAt}</td>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                    <TableActionButton onClick={() => setSelectedPolicy(row)}>Detail</TableActionButton>
                   </td>
                 </tr>
               ))}
@@ -708,22 +617,20 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           </table>
           {visibleRows.length ? null : <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>}
         </div>
+        ) : (
+          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} />
+        )}
 
-        <div className="flex flex-col gap-3 border-t border-[#E6EDF7] px-5 py-3 text-[12px] text-[#65759B] lg:flex-row lg:items-center lg:justify-between">
-          <div>Menampilkan {visibleRows.length ? (page - 1) * rowsPerPage + 1 : 0} - {Math.min(page * rowsPerPage, filteredRows.length)} dari {filteredRows.length || 0} data</div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-[#0C2454]">Rows per page</span>
-            <SelectFilter value={String(rowsPerPage)} onChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }} options={ROWS_PER_PAGE_OPTIONS.map(String)} />
-            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} className="grid h-8 w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B]" aria-label="Halaman sebelumnya">‹</button>
-            {[1, 2, 3, 4, 5].map((item) => (
-              <button key={item} type="button" onClick={() => setPage(Math.min(item, totalPages))} className={cls("grid h-8 w-8 place-items-center rounded-md text-[12px] font-bold", page === item ? "bg-[#005FD7] text-white" : "bg-white text-[#0C2454] hover:bg-[#F3F8FF]")}>{item}</button>
-            ))}
-            <span className="px-1 text-[#65759B]">...</span>
-            <span className="font-bold text-[#0C2454]">125</span>
-            <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="grid h-8 w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B]" aria-label="Halaman berikutnya">›</button>
-          </div>
-        </div>
-      </section>
+        <ListPaginationFooter
+          page={page}
+          rowsPerPage={rowsPerPage}
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          totalItems={filteredRows.length}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
+        />
+      </InternalTableShell>
     </div>
   );
 }
