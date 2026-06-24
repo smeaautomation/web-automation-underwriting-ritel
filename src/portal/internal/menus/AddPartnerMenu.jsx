@@ -8,6 +8,7 @@ import {
   CreditCard,
   Eye,
   GraduationCap,
+  History,
   Pencil,
   Plane,
   Power,
@@ -159,6 +160,57 @@ function rowCategoryLabel(row) {
   return row.product?.includes("Motor") ? "Motor" : "Mobil";
 }
 
+function buildRekananHistory(row) {
+  return [
+    {
+      title: "Konfigurasi Rekanan Dibuat",
+      time: row.pksNo,
+      detail: `${row.partnerName} dikonfigurasi untuk produk ${row.product} melalui ${row.channel}.`,
+    },
+    {
+      title: "Status Alur Kerja",
+      time: row.status,
+      detail: `Data rekanan saat ini berada pada status ${row.status} dan ditangani oleh ${row.pic}.`,
+    },
+    {
+      title: "Pembaruan Terakhir",
+      time: row.updatedAt,
+      detail: `Periode kerja sama ${row.period}. Polis induk yang terhubung: ${row.policyNo}.`,
+    },
+  ];
+}
+
+function RekananHistoryModal({ row, onClose }) {
+  if (!row) return null;
+  const historyItems = buildRekananHistory(row);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
+          <div className="min-w-0">
+            <div className="text-[15px] font-bold text-[#041E42]">Riwayat Rekanan</div>
+            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.partnerName} - {row.product}</div>
+          </div>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup riwayat rekanan">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="space-y-2 bg-[#FBFCFE] p-4">
+          {historyItems.map((entry) => (
+            <div key={entry.title} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="text-[12px] font-medium text-[#041E42]">{entry.title}</div>
+                <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
+              </div>
+              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AddPartnerMenu() {
   const [modalOpen, setModalOpen] = useState(false);
   const [openActionId, setOpenActionId] = useState(null);
@@ -172,6 +224,7 @@ export default function AddPartnerMenu() {
   const [page, setPage] = useState(1);
   const [productSearch, setProductSearch] = useState("");
   const [productCategory, setProductCategory] = useState(ALL_FILTER_LABEL);
+  const [historyTarget, setHistoryTarget] = useState(null);
   const [configParams, setConfigParams] = useState(() => {
     replaceLegacyConfigUrl();
     return readConfigParams();
@@ -347,6 +400,7 @@ export default function AddPartnerMenu() {
                     {openActionId === row.id ? (
                       <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
+                        <button type="button" role="menuitem" onClick={() => { setHistoryTarget(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><History className="h-3.5 w-3.5" />Lihat Riwayat</button>
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
                         <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
@@ -368,6 +422,8 @@ export default function AddPartnerMenu() {
         </div>
         <ListPaginationFooter page={page} rowsPerPage={rowsPerPage} rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} totalItems={filteredRows.length} totalPages={totalPages} onPageChange={setPage} onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }} />
       </section>
+
+      <RekananHistoryModal row={historyTarget} onClose={() => setHistoryTarget(null)} />
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-end bg-[#061B49]/40 p-3 md:place-items-center">

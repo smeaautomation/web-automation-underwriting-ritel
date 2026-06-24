@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, FileText, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet } from "lucide-react";
+import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, FileText, History, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet, X } from "lucide-react";
 
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill, TableActionButton } from "../internalListComponents.jsx";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
@@ -491,7 +491,59 @@ function DetailView({ row, onBack }) {
   );
 }
 
-function PolicyCards({ rows, onOpen }) {
+function buildPolicyHistory(row) {
+  const published = row.policyStatus === "Aktif" || row.policyStatus === "Non Aktif";
+  return [
+    {
+      title: "Transaksi Dibuat",
+      time: row.invoice,
+      detail: `Transaksi ${row.product} dibuat untuk ${row.participant}.`,
+    },
+    {
+      title: row.paymentStatus === "Lunas" ? "Pembayaran Tercatat" : "Menunggu Pembayaran",
+      time: row.paymentStatus === "Lunas" ? row.issuedAt : "Belum dibayar",
+      detail: `Status pembayaran saat ini: ${row.paymentStatus}.`,
+    },
+    {
+      title: published ? "Polis Terbit" : "Polis Belum Terbit",
+      time: row.issuedAt,
+      detail: published ? `Polis ${row.policyNumber} sudah tercatat dengan status ${row.policyStatus}.` : `Polis akan terbit setelah persyaratan transaksi selesai.`,
+    },
+  ];
+}
+
+function PolicyHistoryModal({ row, onClose }) {
+  if (!row) return null;
+  const historyItems = buildPolicyHistory(row);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
+          <div className="min-w-0">
+            <div className="text-[15px] font-bold text-[#041E42]">Riwayat Polis</div>
+            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.policyNumber}</div>
+          </div>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup riwayat polis">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="space-y-2 bg-[#FBFCFE] p-4">
+          {historyItems.map((entry) => (
+            <div key={entry.title} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="text-[12px] font-medium text-[#041E42]">{entry.title}</div>
+                <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
+              </div>
+              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PolicyCards({ rows, onOpen, onOpenHistory }) {
   if (!rows.length) {
     return <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>;
   }
@@ -524,9 +576,15 @@ function PolicyCards({ rows, onOpen }) {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E7EDF4] pt-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7EDF4] pt-3">
             <StatusPill>{row.paymentStatus}</StatusPill>
-            <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
+            <div className="flex gap-2">
+              <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
+              <TableActionButton onClick={() => onOpenHistory(row)}>
+                <History className="h-3.5 w-3.5" />
+                Riwayat
+              </TableActionButton>
+            </div>
           </div>
         </article>
       ))}
@@ -542,6 +600,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useState(defaultPolicyViewMode);
   const [selectedPolicy, setSelectedPolicy] = useState(null);
+  const [historyPolicy, setHistoryPolicy] = useState(null);
   const canSeeBranch = ["checker", "approver"].includes(String(staffRole).trim().toLowerCase());
 
   const statusFilters = useMemo(() => buildStatusFilters(POLICY_ROWS, transactionStatusGroup), []);
@@ -609,7 +668,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.policyStatus}</StatusPill></td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAt}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                    <TableActionButton onClick={() => setSelectedPolicy(row)}>Detail</TableActionButton>
+                    <div className="flex flex-wrap gap-2">
+                      <TableActionButton onClick={() => setSelectedPolicy(row)}>Detail</TableActionButton>
+                      <TableActionButton onClick={() => setHistoryPolicy(row)}>
+                        <History className="h-3.5 w-3.5" />
+                        Riwayat
+                      </TableActionButton>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -618,7 +683,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           {visibleRows.length ? null : <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>}
         </div>
         ) : (
-          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} />
+          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} onOpenHistory={setHistoryPolicy} />
         )}
 
         <ListPaginationFooter
@@ -631,6 +696,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
         />
       </InternalTableShell>
+      <PolicyHistoryModal row={historyPolicy} onClose={() => setHistoryPolicy(null)} />
     </div>
   );
 }

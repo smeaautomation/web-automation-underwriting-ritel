@@ -508,14 +508,6 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
             <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
           </div>
         )}
-
-        <div className="mt-3 flex items-center justify-between text-[12px] text-[#5F7A99]">
-          <span>Showing Page 1 of 1</span>
-          <div className="flex gap-2">
-            <button type="button" disabled className="h-8 rounded-lg border border-[#D9E1EA] px-3 font-bold text-[#B8C6D6]">Prev</button>
-            <button type="button" className="h-8 rounded-lg bg-[#7E9BBB] px-3 font-bold text-white">Next</button>
-          </div>
-        </div>
       </WorkPanel>
       {printPolicy ? (
         <PolicyPrintRequestModal
