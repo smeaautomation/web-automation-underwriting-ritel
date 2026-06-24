@@ -31,6 +31,14 @@ export default function PersonalPolicyPortal({
     writePortalMenu(normalizedMenu);
   }, []);
 
+  const sidebarBadges = useMemo(() => {
+    return {
+      policies: policies.length,
+      claims: claims.length + 3,
+      cart: billingItems.length + 3,
+    };
+  }, [billingItems, claims, policies]);
+
   useEffect(() => {
     replacePortalMenu(readPortalMenu(defaultTab));
     const handlePopState = () => setActiveMenu(readPortalMenu(defaultTab));
@@ -58,9 +66,9 @@ export default function PersonalPolicyPortal({
   return (
     <div className="min-h-screen bg-white text-[#041E42]">
       <TopBar sessionName={sessionName} onGoHome={onGoHome} onExit={onExit} />
-      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
+      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
       <PageShell>
-        <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
+        <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
         {content}
       </PageShell>
     </div>

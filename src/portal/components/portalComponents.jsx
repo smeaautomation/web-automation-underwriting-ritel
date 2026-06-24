@@ -1,19 +1,13 @@
 import React, { useState } from "react";
-import { Bell, ChevronDown, ClipboardList, FileText, Gauge, Headphones, Home, LogOut, Search, Settings, Shield, ShoppingCart, SlidersHorizontal } from "lucide-react";
+import { Bell, ChevronDown, FileText, Gauge, Headphones, Home, LogOut, Package, Search, Settings, Shield, ShoppingCart } from "lucide-react";
+import { PRODUCTION_ASSETS } from "../../app/productionAssets.js";
 import { cls, formatRupiah, getInitials, statusClass } from "../portalUtils.js";
 
 export function AppLogo() {
   return (
-    <div className="flex items-center gap-4 text-white">
-      <div className="leading-none">
-        <div className="text-[14px] font-bold">Danantara</div>
-        <div className="text-[13px] font-bold">Indonesia</div>
-      </div>
-      <div className="h-7 w-px bg-white/25" />
-      <div className="leading-none">
-        <div className="text-[18px] font-bold italic">J</div>
-        <div className="-mt-1 text-[11px] font-semibold">asuransi jasindo</div>
-      </div>
+    <div className="production-header__brand">
+      <img src={PRODUCTION_ASSETS.danantara} alt="Danantara Indonesia" />
+      <img src={PRODUCTION_ASSETS.jasindoWhite} alt="Asuransi Jasindo" />
     </div>
   );
 }
@@ -22,37 +16,39 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-30 h-[52px] bg-[#004B78] text-white shadow-sm">
-      <div className="flex h-full items-center justify-between px-5 md:px-[70px]">
+    <header className="production-header fixed left-0 right-0 top-0 z-30 h-[76px] shadow-sm">
+      <div className="production-header__inner h-full">
         <AppLogo />
-        <div className="hidden items-center gap-1 rounded-md bg-[#00436F] p-1 md:flex">
-          <button type="button" onClick={onGoHome} className="inline-flex h-8 items-center gap-2 rounded px-3 text-[13px] font-semibold hover:bg-white/10">
-            <Home className="h-4 w-4" />
-            Beranda
+
+        <nav className="production-nav" aria-label="Navigasi utama">
+          <button type="button" onClick={onGoHome} className="production-nav__item">
+            <Home size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>Beranda</span>
           </button>
-          <button type="button" className="inline-flex h-8 items-center gap-2 rounded px-3 text-[13px] font-semibold hover:bg-white/10">
-            <Shield className="h-4 w-4" />
-            Produk
+          <button type="button" className="production-nav__item is-active">
+            <Package size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>Produk</span>
           </button>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="hidden items-center gap-2 md:flex">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-[10px] font-bold text-red-600">ID</span>
-            <span className="text-[12px] font-semibold">ID</span>
-          </div>
-          <button type="button" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 hover:bg-white/15">
+        </nav>
+
+        <div className="production-actions">
+          <button type="button" className="production-language" aria-label="Bahasa Indonesia">
+            <span className="production-language__flag" aria-hidden="true" />
+            <span>ID</span>
+          </button>
+          <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15">
             <Bell className="h-4 w-4" />
           </button>
           <div className="relative" onMouseLeave={() => setAccountOpen(false)}>
             <button
               type="button"
               onClick={() => setAccountOpen((open) => !open)}
-              className="flex h-9 items-center gap-2 rounded-full px-1.5 pr-2 hover:bg-white/10"
+              className="production-profile"
               aria-expanded={accountOpen}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-300 text-[12px] font-bold text-[#004B78]">{getInitials(sessionName)}</span>
-              <span className="hidden text-[13px] font-bold md:inline">{sessionName}</span>
-              <ChevronDown className={cls("hidden h-4 w-4 transition md:block", accountOpen ? "rotate-180" : "")} />
+              <span className="production-profile__badge">{getInitials(sessionName)}</span>
+              <span>{sessionName}</span>
+              <ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" className={cls("transition", accountOpen ? "rotate-180" : "")} />
             </button>
             {accountOpen ? (
               <div className="absolute right-0 mt-2 w-[220px] overflow-hidden rounded-lg border border-[#D9E1EA] bg-white text-[#041E42] shadow-xl">
@@ -73,19 +69,19 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
   );
 }
 
-export function Sidebar({ activeMenu, setActiveMenu }) {
+export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
     { key: "dashboard", label: "Dashboard", icon: Gauge },
-    { key: "policies", label: "Polis Saya", icon: ClipboardList },
-    { key: "claims", label: "Klaim Saya", icon: FileText },
+    { key: "policies", label: "Polis", icon: Shield },
+    { key: "claims", label: "Klaim", icon: FileText },
     { key: "cart", label: "Keranjang", icon: ShoppingCart },
     { key: "help", label: "Bantuan", icon: Headphones },
     { key: "settings", label: "Setelan", icon: Settings },
   ];
 
   return (
-    <aside className="fixed bottom-0 left-0 top-[52px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
-      <nav className="space-y-2 px-3 py-5">
+    <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
+      <nav className="flex-1 space-y-2 px-3 py-5">
         {menus.map((item) => {
           const Icon = item.icon;
           const active = activeMenu === item.key;
@@ -100,17 +96,32 @@ export function Sidebar({ activeMenu, setActiveMenu }) {
               )}
             >
               <Icon className="h-4 w-4" />
-              {item.label}
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {badges[item.key] ? (
+                <span
+                  className={cls(
+                    "ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-black leading-none",
+                    active ? "bg-white text-[#004B78]" : "bg-[#F5A623] text-white",
+                  )}
+                >
+                  {badges[item.key]}
+                </span>
+              ) : null}
             </button>
           );
         })}
       </nav>
-      <div className="mt-auto p-3" />
+      <div className="border-t border-[#D9E1EA] p-3">
+        <button type="button" className="inline-flex h-9 w-full items-center gap-2 rounded-lg text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
+      </div>
     </aside>
   );
 }
 
-export function MobileTabs({ activeMenu, setActiveMenu }) {
+export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
     { key: "dashboard", label: "Dashboard" },
     { key: "policies", label: "Polis" },
@@ -127,9 +138,14 @@ export function MobileTabs({ activeMenu, setActiveMenu }) {
           key={item.key}
           type="button"
           onClick={() => setActiveMenu(item.key)}
-          className={cls("h-8 shrink-0 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
+          className={cls("inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
         >
-          {item.label}
+          <span>{item.label}</span>
+          {badges[item.key] ? (
+            <span className={cls("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black", activeMenu === item.key ? "bg-white text-[#004B78]" : "bg-[#F5A623] text-white")}>
+              {badges[item.key]}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>
@@ -138,17 +154,17 @@ export function MobileTabs({ activeMenu, setActiveMenu }) {
 
 export function PageShell({ children }) {
   return (
-    <main className="min-h-screen bg-white pt-[52px] md:pl-[270px]">
+    <main className="min-h-screen bg-white pt-[76px] md:pl-[270px]">
       <div className="px-3 py-3 md:px-[22px] md:py-5">{children}</div>
     </main>
   );
 }
 
 export function WorkPanel({ children }) {
-  return <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-2 shadow-sm md:rounded-[20px] md:p-4">{children}</section>;
+  return <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-2 shadow-sm md:rounded-[14px] md:p-3">{children}</section>;
 }
 
-export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filters }) {
+export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filters, placeholder = "Cari nomor, nama, produk", action }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap gap-2">
@@ -158,7 +174,7 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
             type="button"
             onClick={() => setActiveFilter(item.key)}
             className={cls(
-              "h-8 rounded-full border px-3.5 text-[12px] font-bold",
+              "h-9 rounded-full border px-4 text-[12px] font-bold",
               activeFilter === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
             )}
           >
@@ -167,20 +183,16 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
         ))}
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[280px]">
+        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[390px]">
           <Search className="h-4 w-4 text-[#9AAAC0]" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari nomor, nama, produk"
+            placeholder={placeholder}
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
           />
         </label>
-        <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-bold text-[#304B68] hover:bg-[#F6F8FA]">
-          <SlidersHorizontal className="h-4 w-4" />
-          Filter
-          <ChevronDown className="h-4 w-4" />
-        </button>
+        {action}
       </div>
     </div>
   );
@@ -214,10 +226,10 @@ export function SectionBox({ title, icon = Shield, children }) {
 
 export function PageIntro({ title, description, action, tone = "light" }) {
   return (
-    <div className={cls("rounded-xl border p-3 md:p-4", tone === "brand" ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#041E42]")}>
+    <div className={cls("rounded-xl border bg-[#F4F7FB] p-3 md:p-4", tone === "brand" ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] text-[#041E42]")}>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[17px] font-bold leading-6 md:text-[20px] md:leading-7">{title}</h1>
+          <h1 className="text-[18px] font-bold leading-6 md:text-[21px] md:leading-7">{title}</h1>
           <p className={cls("mt-1 max-w-3xl text-[12px] leading-5 md:text-[13px] md:leading-6", tone === "brand" ? "text-white/80" : "text-[#5F7A99]")}>{description}</p>
         </div>
         {action}
@@ -265,8 +277,8 @@ export function Timeline({ items }) {
 
 export function PolicyRow({ policy, selected, onClick, policyClaim, policyBilling, children }) {
   return (
-    <div className={cls("overflow-hidden rounded-xl border bg-white transition", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
-      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.4fr)_minmax(180px,1fr)_140px_150px_120px_32px] lg:items-center">
+    <div className={cls("overflow-hidden border bg-white transition first:rounded-t-xl last:rounded-b-xl", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
+      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_160px_150px_120px_82px] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="truncate text-[13px] font-bold text-[#041E42] md:text-[14px]">{policy.product}</div>
@@ -291,9 +303,9 @@ export function PolicyRow({ policy, selected, onClick, policyClaim, policyBillin
           {policyBilling ? <StatusBadge tone={policyBilling.tone}>Tagihan</StatusBadge> : null}
           {!policyClaim && !policyBilling ? <StatusBadge tone="default">Aman</StatusBadge> : null}
         </div>
-        <div className="inline-flex items-center gap-1 self-start text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
-          <span className="hidden sm:inline">{selected ? "Tutup" : "Detail"}</span>
-          <ChevronDown className={cls("h-4 w-4 text-[#5F7A99] transition", selected ? "rotate-180" : "")} />
+        <div className="inline-flex h-8 items-center justify-center gap-1 self-start rounded-md bg-[#004B78] px-3 text-[11px] font-bold text-white sm:self-auto md:text-[12px] lg:justify-self-end">
+          <span>{selected ? "Tutup" : "Detail"}</span>
+          <ChevronDown className={cls("h-4 w-4 text-white transition", selected ? "rotate-180" : "")} />
         </div>
       </button>
       {selected ? <div className="border-t border-[#D9E1EA] bg-[#FBFCFD] p-2 md:p-3">{children}</div> : null}
@@ -303,8 +315,8 @@ export function PolicyRow({ policy, selected, onClick, policyClaim, policyBillin
 
 export function ClaimRow({ claim, policy, selected, onClick, children }) {
   return (
-    <div className={cls("overflow-hidden rounded-xl border bg-white transition", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
-      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.3fr)_minmax(200px,1fr)_120px_140px_140px_32px] lg:items-center">
+    <div className={cls("overflow-hidden border bg-white transition first:rounded-t-xl last:rounded-b-xl", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
+      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.25fr)_minmax(200px,1fr)_135px_140px_150px_82px] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="truncate text-[13px] font-bold text-[#041E42] md:text-[14px]">{claim.title}</div>
@@ -325,9 +337,9 @@ export function ClaimRow({ claim, policy, selected, onClick, children }) {
           <div className="text-[12px] font-semibold text-[#304B68]">{claim.amount}</div>
         </div>
         <div className="hidden text-[12px] font-semibold text-[#5F7A99] sm:block">{claim.dueLabel}</div>
-        <div className="inline-flex items-center gap-1 self-start text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
-          <span className="hidden sm:inline">{selected ? "Tutup" : "Detail"}</span>
-          <ChevronDown className={cls("h-4 w-4 text-[#5F7A99] transition", selected ? "rotate-180" : "")} />
+        <div className="inline-flex h-8 items-center justify-center gap-1 self-start rounded-md bg-[#004B78] px-3 text-[11px] font-bold text-white sm:self-auto md:text-[12px] lg:justify-self-end">
+          <span>{selected ? "Tutup" : "Detail"}</span>
+          <ChevronDown className={cls("h-4 w-4 text-white transition", selected ? "rotate-180" : "")} />
         </div>
       </button>
       {selected ? <div className="border-t border-[#D9E1EA] bg-[#FBFCFD] p-2 md:p-3">{children}</div> : null}

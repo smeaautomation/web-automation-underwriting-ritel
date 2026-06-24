@@ -41,3 +41,5 @@ tmp-*.mjs
 audit-*.png
 smoke-*.png
 .codex-remote-attachments/
+
+.codex/

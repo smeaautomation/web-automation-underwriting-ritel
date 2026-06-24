@@ -1,24 +1,37 @@
 import React from "react";
+import { Bike, Car, ClipboardList, FileText, Home, User } from "lucide-react";
 import { cls } from "../portalUtils.js";
 import { POLICY_FILTERS } from "../portalData.js";
+
+const CATEGORY_ICONS = {
+  all: ClipboardList,
+  properti: Home,
+  mobil: Car,
+  motor: Bike,
+  personal: User,
+  lainnya: FileText,
+};
 
 export function PolicyCategoryFilters({ activeCategory, onChange }) {
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      {POLICY_FILTERS.category.map((item) => (
-        <button
-          key={item.key}
-          type="button"
-          onClick={() => onChange(item.key)}
-          className={cls(
-            "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] font-bold",
-            activeCategory === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
-          )}
-        >
-          <span aria-hidden="true">{item.icon}</span>
-          {item.label}
-        </button>
-      ))}
+      {POLICY_FILTERS.category.map((item) => {
+        const Icon = CATEGORY_ICONS[item.key] || FileText;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => onChange(item.key)}
+            className={cls(
+              "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[12px] font-bold",
+              activeCategory === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]",
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

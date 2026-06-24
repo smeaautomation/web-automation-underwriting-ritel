@@ -108,7 +108,7 @@ export default function App() {
   };
   const externalAccountMenuItems = [
     {
-      label: "Polis Saya",
+      label: "Polis",
       primary: true,
       onClick: () => handleOpenJourney("self-care-portal"),
     },

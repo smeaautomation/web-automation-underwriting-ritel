@@ -1,41 +1,141 @@
-import React, { useState } from "react";
-import { ChevronDown, CreditCard } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ChevronDown, CreditCard, FileText } from "lucide-react";
 import { cls, findPolicy, formatRupiah, policyCategory } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
-import { WorkPanel, Toolbar, InfoBox } from "../components/portalComponents.jsx";
+import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
 
-function CartRow({ item, policy, selected, onClick, children }) {
+function BillingSummaryTile({ label, value }) {
+  return (
+    <div className="rounded-xl border border-[#E3EAF2] bg-white px-3 py-3">
+      <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</div>
+      <div className="mt-1 truncate text-[13px] font-normal leading-5 text-[#0C2454]">{value}</div>
+    </div>
+  );
+}
+
+function BillingActionButton({ children, icon: Icon, variant = "outline", onClick, disabled = false }) {
+  const variantClass =
+    variant === "primary"
+      ? "border-[#004B78] bg-[#004B78] text-white hover:bg-[#003F65] disabled:border-[#CBD5E1] disabled:bg-[#CBD5E1]"
+      : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]";
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-normal leading-4 transition-colors duration-200 disabled:cursor-not-allowed ${variantClass}`}
+    >
+      {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
+      <span className="truncate">{children}</span>
+    </button>
+  );
+}
+
+function BillingStatusPill({ paid }) {
+  return (
+    <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-normal", paid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800")}>
+      {paid ? "Sudah dibayar" : "Belum dibayar"}
+    </span>
+  );
+}
+
+function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   const paid = item.status === "Lunas";
 
   return (
-    <div className={cls("overflow-hidden rounded-xl border bg-white transition", selected ? "border-[#004B78] shadow-[0_0_0_1px_#004B78]" : "border-[#D9E1EA]")}>
-      <button type="button" onClick={onClick} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2.5 text-left hover:bg-[#F8FAFC] sm:gap-3 sm:px-4 sm:py-3 lg:grid-cols-[minmax(220px,1.35fr)_minmax(180px,1fr)_130px_150px_120px_32px] lg:items-center">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="truncate text-[13px] font-bold text-[#041E42] md:text-[14px]">{item.title}</div>
-            {!selected ? <span className={cls("inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold", paid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700")}>{paid ? "Selesai" : "Aktif"}</span> : null}
+    <article className={cls("overflow-hidden rounded-2xl border bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]", paid ? "border-[#D9E1EA]" : "border-amber-200")}>
+      <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.85fr)_32px] lg:items-center">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <BillingStatusPill paid={paid} />
+            </div>
+            <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{item.title}</div>
+            <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{policy.product}</div>
+            <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{item.id} - {policy.policyNumber}</div>
           </div>
-          <div className="mt-0.5 truncate text-[11px] text-[#5F7A99] md:mt-1 md:text-[12px]">{item.id}</div>
-        </div>
-        <div className="hidden min-w-0 sm:block">
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9AAAC0]">Polis</div>
-          <div className="truncate text-[12px] font-semibold text-[#304B68]">{policy.product}</div>
-        </div>
-        <div className="hidden lg:block">
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9AAAC0]">Jatuh Tempo</div>
-          <div className="text-[12px] font-semibold text-[#304B68]">{item.dueDate}</div>
-        </div>
-        <div className="hidden lg:block">
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9AAAC0]">Jumlah</div>
-          <div className="text-[12px] font-semibold text-[#304B68]">Rp {formatRupiah(item.amount)}</div>
-        </div>
-        <div className="hidden text-[12px] font-semibold text-[#5F7A99] sm:block">{item.status}</div>
-        <div className="inline-flex items-center gap-1 self-start text-[11px] font-bold text-[#004B78] sm:self-auto md:text-[12px] lg:justify-self-end">
-          <span className="hidden sm:inline">{selected ? "Tutup" : "Detail"}</span>
-          <ChevronDown className={cls("h-4 w-4 text-[#5F7A99] transition", selected ? "rotate-180" : "")} />
+
+          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+            <BillingSummaryTile label="Jatuh Tempo" value={item.dueDate} />
+            <BillingSummaryTile label="Jumlah" value={`Rp ${formatRupiah(item.amount)}`} />
+            <div className="col-span-2 lg:col-span-1">
+              <BillingSummaryTile label="Metode" value={item.method || "-"} />
+            </div>
+          </div>
+
+          <div className="hidden justify-self-end lg:block">
+            <ChevronDown className={cls("h-5 w-5 text-[#5F7A99] transition", expanded ? "rotate-180" : "")} />
+          </div>
         </div>
       </button>
-      {selected ? <div className="border-t border-[#D9E1EA] bg-[#FBFCFD] p-2 md:p-3">{children}</div> : null}
+
+      {expanded ? (
+        <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
+          <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+            <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Tagihan</div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <BillingActionButton icon={paid ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : "pay", item, policy)}>
+                {paid ? "Lihat Bukti Bayar" : "Bayar Tagihan"}
+              </BillingActionButton>
+              <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>
+                Detail Tagihan
+              </BillingActionButton>
+              <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>
+                Lihat Invoice
+              </BillingActionButton>
+            </div>
+            <div className="mt-3 rounded-xl bg-[#FBFCFE] px-3 py-2 ring-1 ring-[#EEF2F6]">
+              <div className="mb-2 text-[10px] font-normal uppercase tracking-[0.14em] text-[#9AAAC0]">Catatan</div>
+              <div className="text-[12px] font-normal leading-5 text-[#304B68]">{item.helper || "Tagihan mengikuti data polis dan invoice terkait."}</div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function BillingActionModal({ target, onClose }) {
+  if (!target) return null;
+  const { action, item, policy } = target;
+  const title = action === "pay" ? "Bayar Tagihan" : action === "invoice" ? "Invoice" : "Detail Tagihan";
+  const description = action === "pay"
+    ? "Lanjutkan pembayaran untuk tagihan aktif ini. Setelah pembayaran berhasil, status akan tercatat pada transaksi polis."
+    : action === "invoice"
+      ? "Invoice tagihan dapat digunakan sebagai referensi pembayaran dan arsip transaksi."
+      : "Rincian tagihan mengikuti data polis, metode pembayaran, dan catatan transaksi terkait.";
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[500px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="border-b border-[#E3EAF2] px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{title}</div>
+              <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{item.id} - {policy.policyNumber}</div>
+            </div>
+            <button type="button" onClick={onClose} className="h-8 shrink-0 rounded-lg border border-[#D9E1EA] px-3 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-[#F8FAFC]">
+              Tutup
+            </button>
+          </div>
+        </div>
+        <div className="px-4 py-4">
+          <div className="rounded-xl border border-[#CFE3F5] bg-[#F7FBFF] px-3 py-3">
+            <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#7E91A8]">Total Tagihan</div>
+            <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">Rp {formatRupiah(item.amount)}</div>
+            <div className="mt-2 text-[12px] font-normal leading-5 text-[#5F7A99]">{description}</div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="h-9 rounded-lg border border-[#D9E1EA] px-4 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-white">
+            Batal
+          </button>
+          <button type="button" onClick={onClose} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]">
+            Mengerti
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -45,34 +145,78 @@ export function CartView({ billingItems, policies }) {
   const [activeFilter, setActiveFilter] = useState("all");
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
   const [selectedBillingId, setSelectedBillingId] = useState("");
-  const payableItems = billingItems.filter((item) => item.status !== "Lunas");
-  const paidItems = billingItems.filter((item) => item.status === "Lunas");
-  const totalPayable = payableItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const nextDue = payableItems[0];
+  const [actionTarget, setActionTarget] = useState(null);
+
+  const demoBillingItems = useMemo(() => {
+    const primaryPolicy = policies[0];
+    const vehiclePolicy = policies[1] || primaryPolicy;
+    const travelPolicy = policies[2] || primaryPolicy;
+
+    if (!primaryPolicy) return billingItems;
+
+    return [
+      {
+        id: "INV-DEMO-0001",
+        policyId: primaryPolicy.id,
+        title: "Tagihan cetak polis fisik",
+        status: "Menunggu Pembayaran",
+        amount: 30000,
+        dueDate: "24 Jun 2026",
+        method: "Virtual Account",
+        helper:
+          "Biaya cetak polis fisik Rp30.000 sudah termasuk cetak dan pengiriman ke alamat yang dikonfirmasi user.",
+      },
+      {
+        id: "INV-DEMO-0002",
+        policyId: vehiclePolicy.id,
+        title: "Perpanjangan polis kendaraan",
+        status: "Menunggu Pembayaran",
+        amount: 3520000,
+        dueDate: "28 Jun 2026",
+        method: "Transfer Bank",
+        helper:
+          "Contoh tagihan perpanjangan yang masih menunggu pembayaran dari customer.",
+      },
+      {
+        id: "INV-DEMO-0003",
+        policyId: travelPolicy.id,
+        title: "Invoice perubahan polis",
+        status: "Lunas",
+        amount: 150000,
+        dueDate: "10 Jun 2026",
+        method: "Virtual Account",
+        helper:
+          "Contoh biaya administrasi perubahan polis yang sudah tercatat pembayarannya.",
+      },
+      ...billingItems,
+    ];
+  }, [billingItems, policies]);
+
+  const payableItems = demoBillingItems.filter((item) => item.status !== "Lunas");
+  const paidItems = demoBillingItems.filter((item) => item.status === "Lunas");
   const statusFilters = [
-    { key: "all", label: `Semua (${billingItems.length})` },
-    { key: "open", label: `Aktif (${payableItems.length})` },
-    { key: "settled", label: `Selesai (${paidItems.length})` },
+    { key: "all", label: `Semua (${demoBillingItems.length})` },
+    { key: "open", label: `Belum Dibayar (${payableItems.length})` },
+    { key: "settled", label: `Sudah Dibayar (${paidItems.length})` },
   ];
-  const keyword = search.trim().toLowerCase();
-  const filteredBillingItems = billingItems.filter((item) => {
-    const policy = findPolicy(policies, item.policyId);
-    const filterMatch = activeFilter === "all" || (activeFilter === "open" ? item.status !== "Lunas" : item.status === "Lunas");
-    const categoryMatch = activeCategoryFilter === "all" || policyCategory(policy) === activeCategoryFilter;
-    const searchMatch = !keyword || [item.id, item.title, item.status, item.method, policy.product, policy.policyNumber].some((field) => String(field).toLowerCase().includes(keyword));
-    return filterMatch && categoryMatch && searchMatch;
-  });
+
+  const filteredBillingItems = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+    return demoBillingItems.filter((item) => {
+      const policy = findPolicy(policies, item.policyId);
+      const filterMatch = activeFilter === "all" || (activeFilter === "open" ? item.status !== "Lunas" : item.status === "Lunas");
+      const categoryMatch = activeCategoryFilter === "all" || policyCategory(policy) === activeCategoryFilter;
+      const searchMatch = !keyword || [item.id, item.title, item.status, item.method, policy.product, policy.policyNumber].some((field) => String(field).toLowerCase().includes(keyword));
+      return filterMatch && categoryMatch && searchMatch;
+    });
+  }, [activeCategoryFilter, activeFilter, demoBillingItems, policies, search]);
 
   return (
     <div className="space-y-3">
-      <WorkPanel>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <InfoBox label="Total Tagihan" value={`Rp ${formatRupiah(totalPayable)}`} />
-          <InfoBox label="Aktif" value={`${payableItems.length} tagihan`} />
-          <InfoBox label="Selesai" value={`${paidItems.length} tagihan`} />
-          <InfoBox label="Jatuh Tempo" value={nextDue?.dueDate || "Tidak ada"} />
-        </div>
-      </WorkPanel>
+      <PageIntro
+        title="Keranjang"
+        description="Lihat tagihan aktif, invoice, metode pembayaran, dan catatan transaksi polis."
+      />
 
       <WorkPanel>
         <Toolbar
@@ -81,6 +225,7 @@ export function CartView({ billingItems, policies }) {
           activeFilter={activeFilter}
           setActiveFilter={setActiveFilter}
           filters={statusFilters}
+          placeholder="Cari invoice, polis, produk, atau metode"
         />
         <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
         <div className="mt-3 space-y-2">
@@ -88,48 +233,26 @@ export function CartView({ billingItems, policies }) {
             filteredBillingItems.map((item) => {
               const policy = findPolicy(policies, item.policyId);
               return (
-                <CartRow
+                <BillingCard
                   key={item.id}
                   item={item}
                   policy={policy}
-                  selected={selectedBillingId === item.id}
-                  onClick={() => setSelectedBillingId(selectedBillingId === item.id ? "" : item.id)}
-                >
-                  <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_260px]">
-                    <div className="overflow-hidden rounded-lg border border-[#D9E1EA] bg-white">
-                      <div className="divide-y divide-[#EEF2F6]">
-                        {[
-                          { label: "Polis", value: policy.policyNumber },
-                          { label: "Produk", value: policy.product },
-                          { label: "Metode", value: item.method },
-                          { label: "Catatan", value: item.helper },
-                        ].map((detail) => (
-                          <div key={detail.label} className="flex items-start justify-between gap-3 px-3 py-2">
-                            <div className="shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">{detail.label}</div>
-                            <div className="min-w-0 text-right text-[12px] font-semibold leading-5 text-[#041E42]">{detail.value || "-"}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#D9E1EA] bg-white p-3">
-                      <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Pembayaran</div>
-                      <div className="mt-1 text-[20px] font-bold text-[#041E42]">Rp {formatRupiah(item.amount)}</div>
-                      <button type="button" className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#F2A62A] px-4 text-[12px] font-bold text-white hover:bg-[#DF9620]">
-                        <CreditCard className="h-4 w-4" />
-                        Bayar
-                      </button>
-                    </div>
-                  </div>
-                </CartRow>
+                  expanded={selectedBillingId === item.id}
+                  onToggle={() => setSelectedBillingId(selectedBillingId === item.id ? "" : item.id)}
+                  onOpenAction={(action, selectedItem, selectedPolicy) => setActionTarget({ action, item: selectedItem, policy: selectedPolicy })}
+                />
               );
             })
           ) : (
-            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-6 text-center text-[12px] text-[#5F7A99]">
-              Tidak ada tagihan yang cocok dengan filter ini.
+            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
+              <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada tagihan yang cocok dengan filter ini.</div>
+              <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau cari dengan nomor invoice/polis lain.</div>
             </div>
           )}
         </div>
       </WorkPanel>
+
+      <BillingActionModal target={actionTarget} onClose={() => setActionTarget(null)} />
     </div>
   );
 }
