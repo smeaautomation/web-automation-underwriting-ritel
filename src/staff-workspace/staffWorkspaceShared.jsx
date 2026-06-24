@@ -50,8 +50,8 @@ const STAFF_NAV_ITEMS = [
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: ShoppingCart },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },
-  { key: "transaksi-polis", slug: "transaksi-polis", label: "Transaksi Polis", icon: Shield },
-  { key: "riwayat-klaim", slug: "riwayat-klaim", label: "Riwayat Klaim", icon: FileText },
+  { key: "transaksi-polis", slug: "transaksi-polis", label: "Polis", icon: Shield },
+  { key: "riwayat-klaim", slug: "riwayat-klaim", label: "Klaim", icon: FileText },
   { key: "add-user", slug: "add-user", label: "Add User", icon: User },
   { key: "master-data", slug: "master-data", label: "Master Data", icon: Settings },
   { key: "settings", slug: "setelan", label: "Setelan", icon: Settings },
@@ -651,15 +651,15 @@ function StaffPipeline() {
 
 function StaffDashboardView() {
   const [activeFilter, setActiveFilter] = useState("Semua");
-  const dashboardFilters = ["Semua", "Penawaran", "Tasklist", "Transaksi Polis", "Klaim"];
+  const dashboardFilters = ["Semua", "Penawaran", "Tasklist", "Polis", "Klaim"];
   const showOverview = activeFilter === "Semua" || activeFilter === "Penawaran";
   const showTasklist = activeFilter === "Semua" || activeFilter === "Tasklist";
-  const showPipeline = activeFilter === "Semua" || activeFilter === "Transaksi Polis";
+  const showPipeline = activeFilter === "Semua" || activeFilter === "Polis";
   return (
     <div className="space-y-3">
       <PageIntro
         title="Dashboard"
-        description="Ringkasan aktivitas penawaran, tasklist, transaksi polis, dan monitoring klaim."
+        description="Ringkasan aktivitas penawaran, tasklist, polis, dan klaim."
         action={<span className="rounded-lg bg-[#EEF5FA] px-3 py-2 text-[11px] font-bold text-[#004B78]">Data diperbarui: 18 Mei 2026 09:30 WIB</span>}
       />
       <FilterPills items={dashboardFilters} active={activeFilter} onChange={setActiveFilter} />
@@ -673,7 +673,7 @@ function StaffDashboardView() {
           <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             <StaffStat icon={ShoppingCart} title="Penawaran Hari Ini" value="24" note="4 menunggu respons nasabah" />
             <StaffStat icon={ClipboardList} title="Tasklist Aktif" value="5" note="1 butuh assist internal" />
-            <StaffStat icon={CheckCircle2} title="Transaksi Polis" value="18" note="10 polis sudah terbit" />
+            <StaffStat icon={CheckCircle2} title="Polis" value="18" note="10 polis sudah terbit" />
             <StaffStat icon={FileText} title="Klaim Dipantau" value="9" note="2 butuh tindak lanjut" />
           </div>
         </WorkPanel>
@@ -1082,8 +1082,8 @@ function GenericStaffView({ active }) {
     tasklist: { label: "Tasklist", subtitle: "Daftar pekerjaan operasional sesuai status dan kebutuhan tindak lanjut." },
     "add-partner": { label: "Rekanan", subtitle: "Maker input partner, Checker verifikasi, Approver memberikan persetujuan final." },
     promotion: { label: "Promosi", subtitle: "Checker/Approver mengelola atau menyetujui program promosi." },
-    "transaksi-polis": { label: "Transaksi Polis", subtitle: "Monitoring status penawaran, pembayaran, penerbitan polis, dan transaksi terkait." },
-    "riwayat-klaim": { label: "Riwayat Klaim", subtitle: "Melihat riwayat klaim nasabah/polis sebagai referensi layanan." },
+    "transaksi-polis": { label: "Polis", subtitle: "Monitoring status penawaran, pembayaran, penerbitan polis, dan transaksi terkait." },
+    "riwayat-klaim": { label: "Klaim", subtitle: "Melihat klaim nasabah/polis sebagai referensi layanan." },
     "add-user": { label: "Add User", subtitle: "Checker/Approver mengelola user dan role akses." },
     "master-data": { label: "Master Data", subtitle: "Pengelolaan referensi data sistem seperti produk, partner, promo, dan parameter." },
   };

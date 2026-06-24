@@ -107,6 +107,10 @@ test("resolves slash based guest journey routes", () => {
     { journey: "car-tlo-external", role: "guest", step: 1 },
   );
   assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/properti/kebakaran/tinjau-penawaran"),
+    { journey: "property-external", role: "guest", view: "offer-indicative", viewer: "customer" },
+  );
+  assert.deepEqual(
     resolvePathRouteFromUrl("http://localhost/guest/properti/kebakaran/pembayaran"),
     { journey: "property-external", role: "guest", view: "payment", viewer: "customer" },
   );
