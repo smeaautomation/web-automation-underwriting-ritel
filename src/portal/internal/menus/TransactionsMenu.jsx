@@ -618,13 +618,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   return (
     <div className="space-y-5 bg-[#F7FAFE] px-1 pb-4 text-[#0C2454] md:-mx-[22px] md:-my-5 md:px-8 md:py-6">
       <div className="flex items-center gap-2 text-[13px] font-semibold text-[#6F7FA3]">
-        <span>Transaksi</span>
+        <span>Ruang Kerja Saya</span>
         <span className="text-[#A7B3C8]">›</span>
         <span className="text-[#0057C8]">Polis</span>
       </div>
 
       <div>
-        <h1 className="text-[26px] font-bold leading-tight text-[#061B49]">Transaksi Polis</h1>
+        <h1 className="text-[26px] font-bold leading-tight text-[#061B49]">Polis</h1>
         <p className="mt-1 text-[14px] leading-6 text-[#65759B]">Daftar polis yang telah diterbitkan dan riwayat transaksinya.</p>
       </div>
 

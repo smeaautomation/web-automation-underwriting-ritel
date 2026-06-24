@@ -1718,13 +1718,13 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const operatingValidUntil = operatingRecord?.validUntil;
   const operatingOwner = operatingRecord?.owner;
   const operatingId = operatingRecord?.id;
-  const primaryLabel = isIndicative ? "Isi Data Lanjutan" : "Pembayaran";
+  const primaryLabel = isIndicative ? "Isi Data Lanjutan" : "Lanjut ke Data Lanjutan";
   const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === constructionClass);
   const [summaryEditing, setSummaryEditing] = useState({ insured: false, property: false });
   const offerMeta = useMemo(() => {
     const now = new Date();
     const validity = resolveOfferValidity(isIndicative, uwForm.coverageStartDate);
-    const currentStatus = !isIndicative && operatingStatusValue ? operatingStatusValue : validity.expired ? "Expired" : "Siap Bayar";
+    const currentStatus = !isIndicative && operatingStatusValue ? operatingStatusValue : validity.expired ? "Expired" : "Menunggu Data Lanjutan";
     return {
       reference: transactionAuthority?.transactionId || createTransactionAuthority({ productCode: activeVariant.productCode, primaryValue: customerName || propertyType, versionLabel: isIndicative ? "Rev 1" : (operatingVersion || "Rev 2"), preparedBy: operatingOwner || preparedBy || "Tim Jasindo", transactionId: operatingId, validUntil: operatingValidUntil || formatDisplayDateTime(validity.expiresAt) }).transactionId,
       authority: transactionAuthority || null,
@@ -1732,7 +1732,7 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
       lastUpdated: formatDisplayDateTime(now),
       validUntil: isIndicative ? formatDisplayDate(validity.expiresAt) : operatingValidUntil || formatDisplayDateTime(validity.expiresAt),
       preparedBy: operatingOwner || preparedBy || "Tim Jasindo",
-      statusLabel: isIndicative ? "Menunggu Data Lanjutan" : currentStatus,
+      statusLabel: currentStatus,
       isExpired: validity.expired || currentStatus === "Expired",
     };
   }, [activeVariant.productCode, customerName, isIndicative, operatingId, operatingOwner, operatingStatusValue, operatingValidUntil, operatingVersion, preparedBy, propertyType, transactionAuthority, uwForm.coverageStartDate]);
@@ -1810,11 +1810,11 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
 
           <div className="mx-auto mt-6 max-w-[960px] rounded-[28px] bg-white p-5 shadow-sm">
             <div className="flex flex-col gap-6 rounded-[18px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-5 md:flex-row md:items-center md:gap-4 md:px-6">
-              <StepNode step="Langkah 1" title="Tinjau Penawaran" subtitle={isIndicative ? "Sedang dibuka" : "Selesai"} active={isIndicative} done={!isIndicative} icon={<FileText className="h-4 w-4" />} onClick={isIndicative ? undefined : onSecondary} />
+              <StepNode step="Langkah 1" title="Tinjau Penawaran" subtitle="Sedang dibuka" active={true} done={false} icon={<FileText className="h-4 w-4" />} />
               <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-              <StepNode step="Langkah 2" title="Data Lanjutan" subtitle={isIndicative ? "Menunggu" : "Selesai"} active={false} done={!isIndicative} icon={<FileText className="h-4 w-4" />} />
+              <StepNode step="Langkah 2" title="Data Lanjutan" subtitle="Menunggu" active={false} done={false} icon={<FileText className="h-4 w-4" />} />
               {!isInternalPreview ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
-              {!isInternalPreview ? <StepNode step="Langkah 3" title="Pembayaran" subtitle={isIndicative ? "Menunggu" : "Siap dilanjutkan"} active={!isIndicative} done={false} icon={<Wallet className="h-4 w-4" />} /> : null}
+              {!isInternalPreview ? <StepNode step="Langkah 3" title="Pembayaran" subtitle="Menunggu" active={false} done={false} icon={<Wallet className="h-4 w-4" />} /> : null}
             </div>
           </div>
         </div>
@@ -2863,7 +2863,7 @@ export default function PropertyStepOneFrontendCompact({
   const customerName = selectedCustomer ? selectedCustomer.name : form.identity;
   const effectiveCustomerName = customerName || sharedCustomerName;
   const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === form.constructionClass);
-  const currentExternalTarget = internalStep === 2 ? "offer-final" : "offer-indicative";
+  const currentExternalTarget = "offer-indicative";
   const isSharedOfferUrl = Boolean(readShareContextFromUrl().view);
   const allowCustomerLookup = isInternalMode;
   const referralCode = createReferralCode(sessionName, transactionAuthority.transactionId);
@@ -3268,8 +3268,8 @@ export default function PropertyStepOneFrontendCompact({
           }}
           backLabel={isSharedOfferUrl ? "Kembali ke Penawaran" : "Kembali ke Produk"}
           onPrimary={() => {
-            pushFlowState({ step: 2, view: "payment" });
-            setExternalView("payment");
+            pushFlowState({ step: 2, view: "external-underwriting" });
+            setExternalView("external-underwriting");
           }}
           onSecondary={() => {
             pushFlowState({ step: 1, view: "offer-indicative" });
@@ -3342,7 +3342,7 @@ export default function PropertyStepOneFrontendCompact({
           operatingRecord={operatingRecord}
           isExpired={operatingRecord?.status === "Expired"}
           productConfig={activeVariant}
-          stepOneTitle="Simulasi Premi"
+          stepOneTitle="Tinjau Penawaran"
           guestMode={entryMode === "external"}
           onSimulate={() => {
             setPaymentMethod(PAYMENT_OPTIONS[0]);
@@ -3398,8 +3398,8 @@ export default function PropertyStepOneFrontendCompact({
         onToggleDataConfirmation={() => setPropertyDataConfirmed((current) => !current)}
         onBack={() => goBackInHistory(() => setExternalView("offer-indicative"))}
         showSidebar={false}
-        stepOneTitle="Simulasi Premi"
-        bottomBackLabel="Kembali ke Simulasi Premi"
+        stepOneTitle="Tinjau Penawaran"
+        bottomBackLabel="Kembali ke Tinjau Penawaran"
         topActionLabel="Simulasi"
         onTopAction={fillStepTwoDemoData}
       >
@@ -3422,7 +3422,7 @@ export default function PropertyStepOneFrontendCompact({
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
       <SentOffersModal open={showSentOffers} onClose={() => setShowSentOffers(false)} />
-      <IndicationModal open={showIndicationModal} onClose={() => { setShowIndicationModal(false); setShareFeedback(""); }} onOpenIndicativeOffer={() => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); }} onOpenFinalOffer={internalStep === 2 ? () => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-final"); openShareWindow(shareUrl); } : null} customerName={effectiveCustomerName} shareUrl={shareUrl} onShowQrInfo={() => setQrInfoVisible((prev) => !prev)} onCopyLink={handleCopyLink} copyStatus={shareFeedback} shareLabel={activeVariant.shareLabel} shareSubject={activeVariant.shareSubject} />
+      <IndicationModal open={showIndicationModal} onClose={() => { setShowIndicationModal(false); setShareFeedback(""); }} onOpenIndicativeOffer={() => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); }} onOpenFinalOffer={internalStep === 2 ? () => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); } : null} customerName={effectiveCustomerName} shareUrl={shareUrl} onShowQrInfo={() => setQrInfoVisible((prev) => !prev)} onCopyLink={handleCopyLink} copyStatus={shareFeedback} shareLabel={activeVariant.shareLabel} shareSubject={activeVariant.shareSubject} />
 
       <ProductionHeader
         sessionRole={isInternalMode ? "internal" : sessionProfile?.authenticated ? "external" : "guest"}

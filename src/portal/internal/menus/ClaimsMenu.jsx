@@ -190,7 +190,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
 
   return (
     <div className="space-y-3">
-      <PageIntro title="Riwayat Klaim" description={description} />
+      <PageIntro title="Klaim" description={description} />
 
       <div className="grid gap-3 lg:grid-cols-4">
         <SummaryCard icon={FileText} label="Total Klaim" value={summary.total} note={canSeeAllBranches ? "Seluruh cabang" : branch} />

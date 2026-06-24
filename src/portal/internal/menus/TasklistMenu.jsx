@@ -2,22 +2,20 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Building2,
   Car,
-  ChevronDown,
   CreditCard,
   Eye,
   FileSearch,
   FileText,
   History,
   LayoutGrid,
-  Network,
   Search,
   Settings,
   Table2,
   User,
-  WandSparkles,
   X,
 } from "lucide-react";
 
+import { ToolbarIconButton, ToolbarRoleMenu } from "../../../components/ToolbarControls.jsx";
 import { PageIntro } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 
@@ -284,6 +282,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   const [search, setSearch] = useState("");
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
 
   useEffect(() => {
     setRoleView(normalizeStaffRole(staffRole));
@@ -312,17 +311,19 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
         title="Tasklist"
         description="Daftar pekerjaan dari perubahan data calon tertanggung setelah penawaran dikirim. Periksa perubahan yang perlu dicek sebelum pembayaran atau penerbitan polis dilanjutkan."
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <RoleSwitcher roleView={roleView} onRoleChange={setRoleView} />
-            <button
-              type="button"
-              onClick={simulateCustomerChange}
-              aria-label="Simulasi perubahan data"
-              title="Simulasi perubahan data"
-              className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] transition-colors duration-200 hover:bg-[#EEF5FA]"
-            >
-              <WandSparkles className="h-[18px] w-[18px]" />
-            </button>
+          <div className="flex shrink-0 items-center gap-2 pt-1 lg:pt-0">
+            <ToolbarIconButton title="Simulasi isi semua field" onClick={simulateCustomerChange} />
+            <ToolbarRoleMenu
+              title={`View as ${roleLabel(roleView)}`}
+              open={roleMenuOpen}
+              onToggle={() => setRoleMenuOpen((value) => !value)}
+              options={ROLE_OPTIONS}
+              selectedKey={roleView}
+              onSelect={(role) => {
+                setRoleView(role);
+                setRoleMenuOpen(false);
+              }}
+            />
           </div>
         }
       />
@@ -366,43 +367,6 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       </section>
       {auditTrailTarget ? <TaskHistoryModal task={auditTrailTarget} onClose={() => setAuditTrailTarget(null)} /> : null}
       {reviewTarget ? <TaskReviewModal task={reviewTarget} onClose={() => setReviewTarget(null)} /> : null}
-    </div>
-  );
-}
-
-function RoleSwitcher({ roleView, onRoleChange }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-label={`View as ${roleLabel(roleView)}`}
-        title={`View as ${roleLabel(roleView)}`}
-        className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#004B78] transition-colors duration-200 hover:bg-[#EEF5FA]"
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        <Network className="h-[18px] w-[18px]" />
-      </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 z-20 mt-2 w-40 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
-          {ROLE_OPTIONS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                onRoleChange(item.key);
-                setOpen(false);
-              }}
-              className={cls("flex h-9 w-full items-center px-3 text-left text-[12px] font-medium hover:bg-[#F8FAFC]", roleView === item.key ? "text-[#004B78]" : "text-[#304B68]")}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

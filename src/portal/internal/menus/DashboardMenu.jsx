@@ -25,7 +25,7 @@ export default function DashboardMenu() {
           <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             <StaffStat icon={ShoppingCart} title="Penawaran Hari Ini" value="24" note="4 menunggu respons nasabah" />
             <StaffStat icon={ClipboardList} title="Tasklist Aktif" value="5" note="1 butuh assist internal" />
-            <StaffStat icon={CheckCircle2} title="Transaksi Polis" value="18" note="10 polis sudah terbit" />
+            <StaffStat icon={CheckCircle2} title="Polis" value="18" note="10 polis sudah terbit" />
             <StaffStat icon={FileText} title="Klaim Dipantau" value="9" note="2 butuh tindak lanjut" />
           </div>
         </WorkPanel>

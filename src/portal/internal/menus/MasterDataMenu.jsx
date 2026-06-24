@@ -166,7 +166,7 @@ function PackageDetailPanel() {
         <div>
           <div className="text-[11px] font-black uppercase tracking-[0.14em] text-[#5F7A99]">Preview Parameter Terpakai</div>
           <h2 className="mt-1 text-[18px] font-black text-[#041E42]">Edu Protect - Paket Bright</h2>
-          <p className="mt-1 text-[12px] leading-5 text-[#5F7A99]">Paket ini dipakai pada detail polis Edu Protect yang sedang ditampilkan di menu Transaksi Polis.</p>
+          <p className="mt-1 text-[12px] leading-5 text-[#5F7A99]">Paket ini dipakai pada detail polis Edu Protect yang sedang ditampilkan di menu Polis.</p>
         </div>
         <span className="rounded-md border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-700">{activePackage.status}</span>
       </div>
