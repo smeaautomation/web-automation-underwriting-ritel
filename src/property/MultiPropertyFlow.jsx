@@ -932,7 +932,36 @@ export default function MultiPropertyFlow({
   const showPricing = Boolean(policyForm.quoted || step > 1);
   const canQuote = stepOnePendingItems.length === 0;
   const canAdvanceStepOne = canQuote && policyForm.quoted;
+  const dataConfirmed = Boolean(policyForm.dataConfirmed);
   const canAdvanceStepTwo = stepTwoPendingItems.length === 0;
+  const canCustomerProceedToPayment = canAdvanceStepTwo && dataConfirmed;
+  const dataConfirmationSignatureRef = React.useRef("");
+  const dataConfirmationSignature = useMemo(
+    () => JSON.stringify({
+      policy: {
+        identity: policyForm.identity,
+        selectedCustomerCif: policyForm.selectedCustomerCif,
+        customerType: policyForm.customerType,
+        idNumber: policyForm.idNumber,
+        phone: policyForm.phone,
+        email: policyForm.email,
+        coverageStartDate: policyForm.coverageStartDate,
+        selectedGuarantees: policySelectedGuarantees,
+      },
+      properties,
+    }),
+    [
+      policyForm.coverageStartDate,
+      policyForm.customerType,
+      policyForm.email,
+      policyForm.identity,
+      policyForm.idNumber,
+      policyForm.phone,
+      policyForm.selectedCustomerCif,
+      policySelectedGuarantees,
+      properties,
+    ],
+  );
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
   const [customerSummaryEditing, setCustomerSummaryEditing] = React.useState(false);
   const [openPaymentGroup, setOpenPaymentGroup] = React.useState("Bank Transfer");
@@ -990,8 +1019,9 @@ export default function MultiPropertyFlow({
   }, [policyForm.customerType, properties, showStepTwoFieldErrors]);
   const transactionFee = policyForm.paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[policyForm.paymentMethod] || 0 : 0;
   const totalPayment = policyTotals.totalPremium + transactionFee;
-  const canPay = Boolean(policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
+  const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
   const paymentPendingItems = [];
+  if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!policyForm.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
   if (!policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const selectedExtensionItems = extensionOptions
@@ -1013,6 +1043,13 @@ export default function MultiPropertyFlow({
   const showCustomerTypeField = Boolean(String(policyForm.identity || "").trim()) && !hasSelectedCustomer && !isDigitsOnly(policyForm.identity);
 
   const updatePolicy = (patch) => setPolicyForm((prev) => ({ ...prev, ...patch }));
+  React.useEffect(() => {
+    const previousSignature = dataConfirmationSignatureRef.current;
+    if (dataConfirmed && previousSignature && previousSignature !== dataConfirmationSignature) {
+      setPolicyForm((prev) => (prev.dataConfirmed ? { ...prev, dataConfirmed: false } : prev));
+    }
+    dataConfirmationSignatureRef.current = dataConfirmationSignature;
+  }, [dataConfirmationSignature, dataConfirmed, setPolicyForm]);
   React.useEffect(() => {
     if (!isAuthenticatedExternalJourney) {
       setCustomerSummaryEditing(false);
@@ -1085,7 +1122,9 @@ export default function MultiPropertyFlow({
         <div className="space-y-5">
           <SectionCard
             title="Data Lanjutan"
-            subtitle="Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum pembayaran dan penerbitan polis."
+            subtitle={isInternalMode
+              ? "Lengkapi dan verifikasi fakta material, data properti, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
+              : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
             headerAlign="center"
             heroHeader
           />
@@ -1112,19 +1151,39 @@ export default function MultiPropertyFlow({
           </SectionCard>
           <NoticePanel text={policyForm.notice} />
           <PendingItems items={stepTwoPendingItems} />
+          {!isInternalMode ? (
+            <button
+              type="button"
+              onClick={() => updatePolicy({ dataConfirmed: !dataConfirmed })}
+              className={cls(
+                "flex w-full items-start gap-3 rounded-[16px] border px-4 py-4 text-left transition",
+                dataConfirmed ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D8E1EA] bg-white hover:border-[#A9C7E3]",
+              )}
+            >
+              <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", dataConfirmed ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+                <Check className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                  Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                </span>
+              </span>
+            </button>
+          ) : null}
           <div className="grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setStep(1)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
               Kembali ke Simulasi Premi
             </button>
             <button
               type="button"
-              disabled={!canAdvanceStepTwo}
+              disabled={isInternalMode ? !canAdvanceStepTwo : !canCustomerProceedToPayment}
               onClick={() => {
                   if (isInternalMode) updatePolicy({ notice: "Penawaran final beberapa properti siap dikirim. Integrasi pengiriman akan mengikuti handoff IT." });
                 else setStep(3);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition", canAdvanceStepTwo ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
+              className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition", (isInternalMode ? canAdvanceStepTwo : canCustomerProceedToPayment) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
             >
               {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
             </button>
@@ -1138,9 +1197,28 @@ export default function MultiPropertyFlow({
     return (
       <div className="mx-auto mt-6 max-w-[860px] px-4 md:px-6">
         <div className="space-y-5">
+          {!dataConfirmed ? (
+            <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
+              <button
+                type="button"
+                onClick={() => updatePolicy({ dataConfirmed: true })}
+                className="flex w-full items-start gap-3 rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 text-left transition hover:border-[#A9C7E3]"
+              >
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#B7C7D8] bg-white text-transparent">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                  <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                    Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                  </span>
+                </span>
+              </button>
+            </SectionCard>
+          ) : null}
           <SectionCard
             title="Ringkasan Sebelum Pembayaran"
-            subtitle="Tinjau kembali ringkasan Anda sebelum melanjutkan ke pembayaran. Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada ringkasan penawaran beberapa properti."
+            subtitle="Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran."
             headerAlign="center"
             heroHeader
           >
@@ -1294,7 +1372,9 @@ export default function MultiPropertyFlow({
         {!isInternalMode ? (
           <SectionCard
             title="Simulasi Premi"
-            subtitle="Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya."
+            subtitle={isInternalMode
+              ? "Gunakan informasi awal calon tertanggung dan objek properti untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
+              : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek properti sebagai dasar indikasi premi dan langkah berikutnya."}
             headerAlign="center"
             heroHeader
           />

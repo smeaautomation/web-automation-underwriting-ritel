@@ -1708,7 +1708,7 @@ function UnderwritingSections({
   );
 }
 
-function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali ke Produk", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {}, onSimulate = null }) {
+function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali ke Produk", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {} }) {
   const isIndicative = mode === "indicative";
   const isInternalPreview = viewerMode === "internal";
   const activeVariant = productConfig || getPropertyVariant("property-safe");
@@ -1774,8 +1774,6 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const stockTypeSummary = selectedStockTypeMeta ? `${selectedStockTypeMeta.label} (${selectedStockTypeMeta.risk})` : uwForm.stockType || "-";
   const [viewerMenuOpen, setViewerMenuOpen] = useState(false);
   const headerUserLabel = senderName || "Taqwim (Internal)";
-  const guestMode = viewerMode !== "internal" && !senderName;
-
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
       <PublicEsppaHeader
@@ -1826,7 +1824,7 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
         <div className="space-y-3">
           <SectionCard
             title="Ringkasan Penawaran Anda"
-            subtitle={`Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada ${activeVariant.policyDocumentName || activeVariant.primaryCoverageTitle}.`}
+            subtitle="Anda sedang melanjutkan proses SPAU elektronik berdasarkan penawaran awal yang tersedia. Silakan periksa data yang tercantum dan lakukan perbaikan jika ada informasi yang belum sesuai sebelum melanjutkan."
             headerAlign="center"
           >
             <div className="rounded-[24px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FBFDFF_0%,#F5F9FD_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -2125,12 +2123,12 @@ function ExternalPaymentPage({
   totalValue,
   estimatedTotal,
   basePremium,
-  extensionPremium,
-  stampDuty,
   paymentMethod,
   onSelectMethod,
   onBack,
   onEditExtensions,
+  dataConfirmed = false,
+  onConfirmData = () => {},
   policyConsentApproved,
   onOpenConsent,
   onConfirmPayment,
@@ -2138,9 +2136,6 @@ function ExternalPaymentPage({
   operatingRecord,
   isExpired,
   productConfig,
-  stepOneTitle = "Tinjau Penawaran",
-  guestMode = false,
-  onSimulate,
   onNavigateProducts = () => {},
 }) {
   const [openPaymentGroup, setOpenPaymentGroup] = useState("");
@@ -2150,9 +2145,6 @@ function ExternalPaymentPage({
   const effectiveConstructionClass = form.constructionClass || deriveConstructionClass(form);
   const customerDisplay = customerName || form.identity || uwForm.picName || "Calon Pemegang Polis";
   const coverageEndDate = calculateCoverageEnd(uwForm.coverageStartDate);
-  const coveragePeriod = uwForm.coverageStartDate && coverageEndDate
-    ? `${formatDisplayDate(new Date(`${uwForm.coverageStartDate}T00:00:00`))} - ${formatDisplayDate(new Date(`${coverageEndDate}T00:00:00`))}`
-    : "-";
   const selectedExtensions = extensionOptions.filter((item) => selectedGuarantees[item.key]);
   const occupancyCode = getOccupancyCode(form.propertyType, occupancy);
   const guaranteeSummaryItems = selectedExtensions.map((item) => ({
@@ -2170,28 +2162,17 @@ function ExternalPaymentPage({
         : "Ada"
       : uwForm.fireProtectionChoice || uwForm.fireProtection || "-";
   const claimHistorySummary = uwForm.claimHistory || "-";
-  const hasStockObject = objectRows.some((row) => row.type === "Stok");
   const stockAmount = objectRows
     .filter((row) => row.type === "Stok")
     .reduce((total, row) => total + parseNumber(row.amount), 0);
-  const stockTypeSummary = hasStockObject ? uwForm.stockType || "-" : "";
-  const objectSummary = objectRows.length
-    ? objectRows
-        .map((row) => {
-          const pieces = [row.type || "Objek", `Rp ${formatRupiah(parseNumber(row.amount))}`];
-          if (row.note) pieces.push(row.note);
-          return pieces.join(" - ");
-        })
-        .join(", ")
-    : "-";
   const phoneDisplay = form.phone || "-";
   const emailDisplay = form.email || "-";
-  const policySummaryTitle = activeVariant.policyDocumentName || activeVariant.primaryCoverageTitle;
   const coverageValue = `Rp ${formatRupiah(totalValue)}`;
   const transactionFee = paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[paymentMethod] || 0 : 0;
   const totalPayment = estimatedTotal + transactionFee;
-  const canConfirmPayment = Boolean(paymentMethod) && policyConsentApproved && canProceedPayment && !isExpired && !paymentStatus;
+  const canConfirmPayment = dataConfirmed && Boolean(paymentMethod) && policyConsentApproved && canProceedPayment && !isExpired && !paymentStatus;
   const paymentPendingItems = [];
+  if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
   if (!policyConsentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const terms = buildPropertyTerms({
@@ -2222,16 +2203,40 @@ function ExternalPaymentPage({
             <div className="relative flex items-start justify-between">
               <div className="absolute left-[15%] right-[15%] top-[23px] h-[3px] bg-[#004B78]" />
               <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} />
-              <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} />
+              <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} />
               <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
             </div>
           </div>
+
+          {!dataConfirmed ? (
+            <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
+              <div className="mb-3 flex items-center gap-2 text-[18px] font-bold text-slate-900">
+                <Check className="h-4 w-4" />
+                Konfirmasi Data SPAU Elektronik
+              </div>
+              <button
+                type="button"
+                onClick={onConfirmData}
+                className="flex w-full items-start gap-3 rounded-[6px] border border-[#D5DDE6] bg-white px-4 py-4 text-left transition hover:border-[#004B78] hover:bg-[#F8FBFE]"
+              >
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#C8D4E0] bg-white text-transparent">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                  <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                    Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                  </span>
+                </span>
+              </button>
+            </section>
+          ) : null}
 
           <div className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5">
             <div className="rounded-[6px] border border-[#E6D4AE] bg-[#FFF7E6] px-5 py-4">
               <div className="text-left text-[16px] font-bold leading-tight text-[#071323]">Ringkasan Sebelum Pembayaran</div>
               <p className="mt-2 max-w-[760px] text-left text-[13px] leading-5 text-[#69788A]">
-                Tinjau kembali ringkasan Anda sebelum melanjutkan ke pembayaran. Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada Polis Standar Asuransi Kebakaran Indonesia.
+                Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran.
               </p>
             </div>
           </div>
@@ -2430,245 +2435,6 @@ function ExternalPaymentPage({
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
-      <header className="sticky top-0 z-30 bg-[#0A4D82] shadow-sm">
-        <div className="mx-auto grid max-w-[1280px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6">
-          <div className="flex min-w-0 items-center gap-3 text-white">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-sm bg-[#091E42] md:h-8 md:w-8">
-                <div className="absolute left-0 top-0 h-full w-full bg-[linear-gradient(135deg,#D71920_0%,#D71920_42%,transparent_42%,transparent_100%)]" />
-                <div className="absolute bottom-0 right-0 h-3.5 w-3.5 bg-white" />
-              </div>
-              <div className="text-[12px] font-black leading-[0.95] md:text-[18px]">Danantara<div className="-mt-0.5 md:-mt-1">Indonesia</div></div>
-            </div>
-            <div className="hidden h-10 w-px bg-white/20 md:block" />
-            <div className="hidden items-center gap-2.5 text-white md:flex">
-              <div className="text-[14px] font-semibold leading-none md:text-[15px]">asuransi</div>
-              <div className="h-1.5 w-1.5 rounded-full bg-white/70" />
-              <div className="text-[14px] font-semibold leading-none md:text-[15px]">jasindo</div>
-            </div>
-          </div>
-
-          <div className="hidden items-center gap-3 md:flex">
-            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex items-center gap-2 rounded-[8px] bg-white/10 px-5 py-3 text-sm font-medium text-white hover:bg-white/15">
-              <Home className="h-4 w-4" />
-              Beranda
-            </button>
-            <button type="button" onClick={onNavigateProducts} className="inline-flex items-center gap-2 rounded-[8px] bg-[#F5A623] px-5 py-3 text-sm font-semibold text-white shadow-sm">
-              <Shield className="h-4 w-4" />
-              Produk
-            </button>
-          </div>
-
-          <div className="relative flex items-center justify-end gap-2 md:gap-3 text-white">
-            <ToolbarIconButton title="Simulasi" onClick={onSimulate} className="hidden shadow-sm transition md:grid" />
-            <button type="button" className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm md:px-4">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#EA4335] text-[10px] font-bold text-white">ID</span>
-              <span className="max-w-[108px] truncate text-[13px] md:max-w-none md:text-sm">{guestMode ? "Tamu (Tanpa Login)" : String(customerDisplay).trim() || "Calon Pemegang Polis"}</span>
-            </button>
-            <button type="button" onClick={() => { window.location.href = "https://esppa.asuransijasindo.co.id/"; }} className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white shadow-sm ring-1 ring-white/20 hover:bg-[#0C5D9E]">
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              Masuk
-            </button>
-          </div>
-        </div>
-      </header>
-      <div className="bg-[#0A4D82] pb-8">
-        <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Data Lanjutan</button>
-          <div className="mt-5 text-center text-white">
-            {!guestMode ? <div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">Halo, {String(customerDisplay).trim() || "Calon Pemegang Polis"}</div> : null}
-            <h1 className="mt-4 text-[32px] font-bold tracking-tight md:text-[40px]">{productTitle || activeVariant.title}</h1>
-            <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">Pilih metode pembayaran dan tinjau ringkasan singkat penawaran Anda sebelum melanjutkan.</p>
-          </div>
-          <div className="mx-auto mt-6 max-w-[860px] rounded-[28px] bg-white p-5 shadow-sm">
-            <div className="flex flex-col gap-6 rounded-[18px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-5 md:flex-row md:items-center md:gap-4 md:px-6">
-              <StepNode step="Langkah 1" title={stepOneTitle} subtitle="Selesai" active={false} done={true} icon={<FileText className="h-4 w-4" />} />
-              <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-              <StepNode step="Langkah 2" title="Data Lanjutan" subtitle="Selesai" active={false} done={true} icon={<FileText className="h-4 w-4" />} />
-              <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-              <StepNode step="Langkah 3" title="Pembayaran" subtitle={paymentStatus ? "Selesai" : "Sedang dibuka"} active={!paymentStatus} done={Boolean(paymentStatus)} icon={<Wallet className="h-4 w-4" />} />
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="mx-auto max-w-[860px] px-4 py-8 md:px-6">
-        <div className="space-y-5">
-          <SectionCard
-            title="Ringkasan Sebelum Pembayaran"
-            subtitle={`Tinjau kembali ringkasan Anda sebelum melanjutkan ke pembayaran. Ringkasan ini disusun dari data SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada ${policySummaryTitle}.`}
-            headerAlign="center"
-            heroHeader
-          >
-            <div className="rounded-[24px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FBFDFF_0%,#F5F9FD_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-              <div className="space-y-3">
-                <OfferSummarySection title="Ringkasan Informasi Calon Pemegang Polis">
-                  <div className="space-y-2.5">
-                    <OfferSummaryKeyValue label="Nama Calon Pemegang Polis" value={customerDisplay} />
-                    <OfferSummaryKeyValue label="Alamat Email" value={emailDisplay} />
-                    <OfferSummaryKeyValue label="Nomor Handphone" value={phoneDisplay} />
-                  </div>
-                </OfferSummarySection>
-
-                <OfferSummarySection title="Ringkasan Informasi Properti">
-                  <div className="space-y-2.5">
-                    <OfferSummaryKeyValue label="Penggunaan Properti yang Diasuransikan" value={occupancy || "-"} />
-                    <OfferSummaryKeyValue label="Objek Pertanggungan" value={objectSummary} />
-                    <OfferSummaryKeyValue label="Total Harga Pertanggungan" value={coverageValue} />
-                    <OfferSummaryKeyValue label="Kelas Konstruksi" value={effectiveConstructionClass || "-"} />
-                    <OfferSummaryKeyValue label="Perlindungan Kebakaran" value={fireProtectionSummary} />
-                    <OfferSummaryKeyValue label="Riwayat Klaim 3 Tahun Terakhir" value={claimHistorySummary} />
-                    {hasStockObject ? <OfferSummaryKeyValue label="Jenis Stok" value={stockTypeSummary} /> : null}
-                    <OfferSummaryKeyValue label="Jangka Waktu Pertanggungan" value={coveragePeriod} />
-                  </div>
-                </OfferSummarySection>
-
-                <OfferSummarySection title="Ringkasan Syarat dan Ketentuan">
-                  <div className="space-y-4">
-                    <div className="text-[15px] font-normal text-slate-900">{policySummaryTitle}</div>
-                    <div className="space-y-2">
-                      <div className="text-[13px] font-medium text-slate-500">Risiko yang dijamin</div>
-                      <PropertyGuaranteeDetailCard
-                        title={activeVariant.primaryCoverageTitle}
-                        icon={Flame}
-                        premium={`Rp ${formatRupiah(basePremium)}`}
-                        detail={activeVariant.primaryCoverageDescription}
-                        deductible={effectiveConstructionClass === "Kelas 1" ? activeVariant.primaryCoverageDeductibleClassOne : activeVariant.primaryCoverageDeductibleOther}
-                      />
-                    </div>
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-3">
-                        <div className="text-[13px] font-medium text-slate-500">Perluasan Jaminan</div>
-                        <button type="button" onClick={onEditExtensions} className="text-[12px] font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">
-                          {guaranteeSummaryItems.length ? "Ubah Perluasan Jaminan" : "Tambahkan Perluasan Jaminan"}
-                        </button>
-                      </div>
-                      {guaranteeSummaryItems.length ? (
-                        <div className="space-y-2">
-                          {guaranteeSummaryItems.map((item) => (
-                            <PropertyGuaranteeDetailCard
-                              key={item.title}
-                              title={item.title}
-                              icon={item.icon}
-                              premium={item.premium}
-                              detail={item.detail}
-                              deductible={item.deductible}
-                            />
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                    <div className="space-y-2">
-                      <div className="text-[13px] font-medium text-slate-500">Syarat dan Ketentuan Lainnya</div>
-                      <SpecialWarrantiesAccordion productKey={activeVariant.key} stockAmount={stockAmount} occupancyCode={occupancyCode} selectedGuarantees={selectedGuarantees} />
-                    </div>
-                  </div>
-                </OfferSummarySection>
-
-                <OfferSummarySection title="Ringkasan Pembayaran">
-                  <PremiumPriceHero label="Total Pembayaran" value={`Rp ${formatRupiah(totalPayment)}`} />
-                  <PremiumBreakdown>
-                    <ProposalRow label="Premi" value={`Rp ${formatRupiah(basePremium)}`} />
-                    {extensionPremium > 0 ? <ProposalRow label="Premi Perluasan" value={`Rp ${formatRupiah(extensionPremium)}`} /> : null}
-                    <ProposalRow label="Biaya Transaksi" value={`Rp ${formatRupiah(transactionFee)}`} />
-                    <ProposalRow label="Biaya Meterai" value={`Rp ${formatRupiah(stampDuty)}`} />
-                    <ProposalRow label="Total Pembayaran" value={`Rp ${formatRupiah(totalPayment)}`} strong />
-                  </PremiumBreakdown>
-                </OfferSummarySection>
-              </div>
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Pilih Metode Pembayaran">
-            <div className="space-y-7">
-              {PAYMENT_METHOD_GROUPS.map((group) => (
-                <div key={group.label} className="space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => setOpenPaymentGroup((current) => (current === group.label ? "" : group.label))}
-                    className="flex w-full items-center justify-between border-b border-[#D8E1EA] pb-3 text-left"
-                  >
-                    <div className="text-[15px] font-semibold text-slate-600">{group.label}</div>
-                    <ChevronDown className={cls("h-4 w-4 text-slate-500 transition-transform", openPaymentGroup === group.label ? "rotate-180" : "")} />
-                  </button>
-                  {openPaymentGroup === group.label ? (
-                    <div className="grid gap-3 md:grid-cols-3">
-                      {group.methods.map((method) => {
-                        const selected = paymentMethod === method.label;
-                        return (
-                          <button
-                            key={method.label}
-                            type="button"
-                            onClick={() => onSelectMethod(method.label)}
-                            className={cls(
-                              "min-h-[52px] rounded-[6px] border px-4 py-3 text-left transition",
-                              selected
-                                ? "border-[#0A4D82] bg-[#F8FBFE] shadow-sm"
-                                : "border-[#7E9AB6] bg-white hover:border-[#0A4D82] hover:bg-[#FBFDFF]"
-                            )}
-                          >
-                            <div className="text-[15px] font-semibold leading-5 text-[#5A748B]">{method.label}</div>
-                            <div className="mt-0.5 text-[12px] leading-4 text-[#7B97AC]">+IDR {formatRupiah(method.feeAmount)}</div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-            {operatingBlockedMessage ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{operatingBlockedMessage}</div> : null}
-            {isExpired ? <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Masa berlaku penawaran ini sudah berakhir. Silakan minta versi penawaran terbaru sebelum melanjutkan pembayaran.</div> : null}
-            {paymentStatus ? <div className="mt-4 rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{paymentStatus}</div> : null}
-          </SectionCard>
-
-          <SectionCard title="Lanjutkan Pembayaran" subtitle="Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran.">
-            <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  className={cls(
-                    "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
-                    policyConsentApproved ? "cursor-default border-[#0A4D82] bg-[#0A4D82] text-white" : "cursor-default border-[#B7C7D8] bg-white text-transparent"
-                  )}
-                  disabled
-                  aria-label={policyConsentApproved ? "Persetujuan kebijakan sudah disetujui" : "Persetujuan kebijakan belum disetujui"}
-                >
-                  <Check className="h-3.5 w-3.5" />
-                </button>
-                <div className="min-w-0 text-sm leading-6 text-slate-700">
-                  <span>Saya telah membaca dan menyetujui </span>
-                  <button type="button" onClick={onOpenConsent} className="inline p-0 font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">
-                    Syarat dan Ketentuan Persetujuan
-                  </button>
-                  <span> atas SPAU elektronik ini.</span>
-                </div>
-              </div>
-            </div>
-            {!paymentStatus ? <div className="mt-4"><SummarySidebarAlert items={paymentPendingItems} /></div> : null}
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={onBack}
-                className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE] sm:flex-1"
-              >
-                Kembali ke Data Lanjutan
-              </button>
-              <button
-                type="button"
-                disabled={!canConfirmPayment}
-                onClick={onConfirmPayment}
-                className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-bold uppercase tracking-wide text-white shadow-sm sm:flex-1", canConfirmPayment ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
-              >
-                {paymentStatus ? "Pembayaran Selesai" : "Lanjutkan Pembayaran"}
-              </button>
-            </div>
-          </SectionCard>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function ExternalDeclinedPage({ customerName, reason, onBackHome }) {
@@ -2707,8 +2473,6 @@ export default function PropertyStepOneFrontendCompact({
   sessionName = "Taqwim (Internal)",
   operatingRecord = null,
   onOperatingSignal = () => {},
-  onOpenWorkspace = () => {},
-  onOpenQueue = () => {},
   sessionProfile = null,
   onSelectRole = null,
 }) {
@@ -2741,12 +2505,12 @@ export default function PropertyStepOneFrontendCompact({
   const [showIndicationModal, setShowIndicationModal] = useState(false);
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [showSentOffers, setShowSentOffers] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectCustomReason, setRejectCustomReason] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [policyConsentApproved, setPolicyConsentApproved] = useState(false);
+  const [propertyDataConfirmed, setPropertyDataConfirmed] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
   const [showDataLanjutanSummaryBreakdown, setShowDataLanjutanSummaryBreakdown] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
@@ -2843,14 +2607,29 @@ export default function PropertyStepOneFrontendCompact({
   const resultsRef = useRef(null);
   const floorFieldRef = useRef(null);
   const previousFloorFieldVisibleRef = useRef(false);
+  const propertyDataSignatureRef = useRef("");
   const effectivePropertyType = (form.occupancy && derivePropertyTypeFromOccupancy(form.occupancy, availablePropertyTypes)) || form.propertyType;
+  const propertyDataSignature = useMemo(
+    () => JSON.stringify({
+      form,
+      uwForm,
+      objectRows,
+      propertyCards,
+      selectedGuarantees,
+      floorCount,
+      uploads,
+    }),
+    [floorCount, form, objectRows, propertyCards, selectedGuarantees, uploads, uwForm],
+  );
 
-  const customerSuggestions = useMemo(() => {
-    const keyword = String(form.identity || "").trim().toLowerCase();
-    if (!isInternalMode) return [];
-    if (!keyword) return [];
-    return MOCK_CIF.filter((item) => item.name.toLowerCase().includes(keyword) || item.cif.toLowerCase().includes(keyword)).slice(0, 5);
-  }, [form.identity, isInternalMode]);
+  useEffect(() => {
+    const previousSignature = propertyDataSignatureRef.current;
+    if (propertyDataConfirmed && previousSignature && previousSignature !== propertyDataSignature) {
+      setPropertyDataConfirmed(false);
+    }
+    propertyDataSignatureRef.current = propertyDataSignature;
+  }, [propertyDataConfirmed, propertyDataSignature]);
+
   const showFloorInput = selectedGuarantees.earthquake && isFloorRelevant(effectivePropertyType, form.occupancy);
   const fraudAlerts = useMemo(() => summarizeFraudSignals({ documentChecks: [documentChecks.ktp], evidenceChecks: [evidence.location, evidence.photos.frontView, evidence.photos.sideRightView, evidence.photos.sideLeftView] }), [documentChecks, evidence]);
   const operatingVersion = operatingRecord?.version;
@@ -3083,7 +2862,6 @@ export default function PropertyStepOneFrontendCompact({
   const estimatedTotalNumber = hasQuoteBasis ? basePremiumNumber + additionalPremiumNumber + stampDutyNumber : 0;
   const customerName = selectedCustomer ? selectedCustomer.name : form.identity;
   const effectiveCustomerName = customerName || sharedCustomerName;
-  const occupancyCode = getOccupancyCode(effectivePropertyType, form.occupancy);
   const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === form.constructionClass);
   const currentExternalTarget = internalStep === 2 ? "offer-final" : "offer-indicative";
   const isSharedOfferUrl = Boolean(readShareContextFromUrl().view);
@@ -3338,13 +3116,9 @@ export default function PropertyStepOneFrontendCompact({
   const fillDemoForCurrentStep = () => {
     if (internalStep === 1) {
       fillStepOneDemoData();
-      setQuoted(false);
-      pushFlowState({ step: 1, view: externalView });
-      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     fillStepTwoDemoData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleNavigateProducts = () => {
     if (embedded && onExit) {
@@ -3559,6 +3333,8 @@ export default function PropertyStepOneFrontendCompact({
             setExternalView(sharedOfferSnapshot ? "offer-indicative" : "");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
+          dataConfirmed={propertyDataConfirmed}
+          onConfirmData={() => setPropertyDataConfirmed(true)}
           policyConsentApproved={policyConsentApproved}
           onOpenConsent={() => setShowConsentModal(true)}
           onConfirmPayment={() => setPaymentStatus(`${activeVariant.paymentSuccessMessage} Integrasi pembayaran online akan disambungkan pada tahap berikutnya.`)}
@@ -3604,19 +3380,22 @@ export default function PropertyStepOneFrontendCompact({
         version={externalDataOfferMeta.version}
         validUntil={externalDataOfferMeta.validUntil}
         statusLabel={externalDataOfferMeta.statusLabel}
-        guidanceText="Informasi yang Anda isi di halaman ini akan dipakai untuk menyiapkan penawaran final dan tahap pembayaran."
+        contentDescription="Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."
+        guidanceText="Konfirmasi data SPAU elektronik diperlukan sebelum melanjutkan ke pembayaran."
         summaryRows={[
           { label: activeVariant.primaryCoveragePremiumLabel, value: `Rp ${formatRupiah(basePremiumNumber)}` },
           ...(additionalPremiumNumber > 0 ? [{ label: "Premi Perluasan", value: `Rp ${formatRupiah(additionalPremiumNumber)}` }] : []),
           { label: "Biaya Meterai", value: `Rp ${formatRupiah(stampDutyNumber)}` },
         ]}
         pendingItems={underwritingPendingItems}
-        canContinue={canAdvanceUnderwriting}
+        canContinue={canAdvanceUnderwriting && propertyDataConfirmed}
         continueLabel="Lanjut ke Pembayaran"
         onContinue={() => {
           pushFlowState({ step: 2, view: "payment" });
           setExternalView("payment");
         }}
+        dataConfirmationChecked={propertyDataConfirmed}
+        onToggleDataConfirmation={() => setPropertyDataConfirmed((current) => !current)}
         onBack={() => goBackInHistory(() => setExternalView("offer-indicative"))}
         showSidebar={false}
         stepOneTitle="Simulasi Premi"
@@ -3696,7 +3475,7 @@ export default function PropertyStepOneFrontendCompact({
                 <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                     <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
                     <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                    <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                     {!isInternalMode ? (
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                     ) : null}
@@ -3716,18 +3495,18 @@ export default function PropertyStepOneFrontendCompact({
                       <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                         <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
                         <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                        <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                        <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                         <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                       </div>
                     </div>
                   ) : null}
-                  {!isInternalMode ? (
-                    <SectionCard
-                      title="Simulasi Premi"
-                      subtitle="Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya."
-                      variant="esppaTitle"
-                    />
-                  ) : null}
+                  <SectionCard
+                    title="Simulasi Premi"
+                    subtitle={isInternalMode
+                      ? "Gunakan informasi awal calon tertanggung dan objek properti untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
+                      : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek properti sebagai dasar indikasi premi dan langkah berikutnya."}
+                    variant="esppaTitle"
+                  />
 
                   <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
                     <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
@@ -4046,18 +3825,18 @@ export default function PropertyStepOneFrontendCompact({
                     <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                       <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#0A4D82] md:block" aria-hidden="true" />
                       <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                      <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                      <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
                     </div>
                   </div>
                 ) : null}
-                {!isInternalMode ? (
-                  <SectionCard
-                    title="Data Lanjutan"
-                    subtitle="Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum pembayaran dan penerbitan polis."
-                    variant="esppaTitle"
-                  />
-                ) : null}
+                <SectionCard
+                  title="Data Lanjutan"
+                  subtitle={isInternalMode
+                    ? "Lengkapi dan verifikasi fakta material, data properti, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
+                    : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
+                  variant="esppaTitle"
+                />
 
                 <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} />
                 <div className={cls(!isInternalMode ? "mt-6 rounded-[6px] bg-[#004B78] p-5 text-white" : "rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5")}>
@@ -4083,6 +3862,26 @@ export default function PropertyStepOneFrontendCompact({
                     </div>
                 ) : null}
                 {!isInternalMode ? (
+                    <button
+                      type="button"
+                      onClick={() => setPropertyDataConfirmed((current) => !current)}
+                      className={cls(
+                        "mb-4 flex w-full items-start gap-3 rounded-[6px] border px-4 py-4 text-left transition",
+                        propertyDataConfirmed ? "border-[#F5A623] bg-white/10" : "border-white/20 bg-white/10 hover:bg-white/15",
+                      )}
+                    >
+                      <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", propertyDataConfirmed ? "border-[#F5A623] bg-[#F5A623] text-white" : "border-white/50 bg-white/10 text-transparent")}>
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold leading-6 text-white">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                        <span className="mt-1 block text-[13px] leading-6 text-white/75">
+                          Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                        </span>
+                      </span>
+                    </button>
+                ) : null}
+                {!isInternalMode ? (
                     <div className="mb-4 rounded-[6px] bg-white/12 p-4">
                       <div className="text-[14px] font-semibold text-white/85">Total Pembayaran</div>
                       <div className="mt-2 text-[18px] font-bold text-white">IDR {formatRupiah(estimatedTotalNumber)}</div>
@@ -4098,7 +3897,7 @@ export default function PropertyStepOneFrontendCompact({
                     </button>
                     <button
                       type="button"
-                      disabled={isInternalMode ? !canAdvanceUnderwriting : false}
+                      disabled={isInternalMode ? !canAdvanceUnderwriting : !propertyDataConfirmed}
                       onClick={() => {
                         if (isInternalMode) setShowIndicationModal(true);
                         else {
@@ -4109,7 +3908,7 @@ export default function PropertyStepOneFrontendCompact({
                       className={cls(
                         "flex h-[48px] w-full items-center justify-center px-5 text-center text-sm font-semibold uppercase text-white shadow-sm transition",
                         !isInternalMode ? "rounded-[6px]" : "rounded-[12px]",
-                        canAdvanceUnderwriting || !isInternalMode ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
+                        (isInternalMode ? canAdvanceUnderwriting : propertyDataConfirmed) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
                       )}
                     >
                       {isInternalMode ? "Kirim Penawaran Final" : "Pembayaran"}

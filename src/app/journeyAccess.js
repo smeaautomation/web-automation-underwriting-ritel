@@ -15,18 +15,83 @@ const INTERNAL_ONLY_JOURNEYS = new Set([
   "motor-internal",
   "car-tlo-internal",
   "car-comp-internal",
-  "partner-config",
 ]);
 const PUBLIC_GUEST_JOURNEYS = new Set([
   "property-external",
   "property-all-risk-external",
   "motor-external",
   "car-tlo-external",
+  "life-guard-external",
+  "trip-guard-external",
+  "edu-protect-external",
+  "travel-safe-external",
   "self-care-portal",
   "self-care-lookup",
 ]);
 const DISABLED_PUBLIC_JOURNEYS = new Set(["mobil-comp"]);
+const REMOVED_JOURNEYS = new Set(["partner-config"]);
 const SHARED_JOURNEY_QUERY_PARAMS = ["view", "viewer", "share", "referral", "sender", "customer", "offer", "step", "mode"];
+const PATH_ROUTE_MAP = new Map([
+  ["/dashboard", { journey: "internal-workspace", role: "internal" }],
+  ["/internal/dashboard", { journey: "internal-workspace", role: "internal" }],
+  ["/internal/review", { journey: "review-internal", role: "internal" }],
+  ["/internal/properti/kebakaran", { journey: "property-internal", role: "internal" }],
+  ["/internal/properti/all-risk", { journey: "property-all-risk-internal", role: "internal" }],
+  ["/internal/kendaraan/motor", { journey: "motor-internal", role: "internal" }],
+  ["/internal/kendaraan/mobil-tlo", { journey: "car-tlo-internal", role: "internal" }],
+  ["/internal/kendaraan/mobil-comprehensive", { journey: "car-comp-internal", role: "internal" }],
+  ["/internal/personal/life-guard", { journey: "life-guard-internal", role: "internal" }],
+  ["/internal/personal/trip-guard", { journey: "trip-guard-internal", role: "internal" }],
+  ["/internal/personal/edu-protect", { journey: "edu-protect-internal", role: "internal" }],
+  ["/internal/perjalanan/travel-safe", { journey: "travel-safe-internal", role: "internal" }],
+  ["/guest/personal/life-guard/tinjau-penawaran", { journey: "life-guard-external", role: "guest", view: "offer-indicative" }],
+  ["/guest/personal/trip-guard/tinjau-penawaran", { journey: "trip-guard-external", role: "guest", view: "offer-indicative" }],
+  ["/guest/personal/edu-protect/tinjau-penawaran", { journey: "edu-protect-external", role: "guest", view: "offer-indicative" }],
+  ["/guest/perjalanan/travel-safe/tinjau-penawaran", { journey: "travel-safe-external", role: "guest", view: "offer-indicative" }],
+  ["/guest/kendaraan/motor", { journey: "motor-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/motor/simulasi", { journey: "motor-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/motor/tinjau-penawaran", { journey: "motor-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/motor/data-lanjutan", { journey: "motor-external", role: "guest", step: 2 }],
+  ["/guest/kendaraan/motor/pembayaran", { journey: "motor-external", role: "guest", step: 3 }],
+  ["/guest/kendaraan/mobil-tlo", { journey: "car-tlo-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/mobil-tlo/simulasi", { journey: "car-tlo-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/mobil-tlo/tinjau-penawaran", { journey: "car-tlo-external", role: "guest", step: 1 }],
+  ["/guest/kendaraan/mobil-tlo/data-lanjutan", { journey: "car-tlo-external", role: "guest", step: 2 }],
+  ["/guest/kendaraan/mobil-tlo/pembayaran", { journey: "car-tlo-external", role: "guest", step: 3 }],
+  ["/guest/properti/kebakaran", { journey: "property-external", role: "guest" }],
+  ["/guest/properti/kebakaran/simulasi", { journey: "property-external", role: "guest" }],
+  ["/guest/properti/kebakaran/tinjau-penawaran", { journey: "property-external", role: "guest", view: "offer-final", viewer: "customer" }],
+  ["/guest/properti/kebakaran/data-lanjutan", { journey: "property-external", role: "guest", view: "external-underwriting", viewer: "customer" }],
+  ["/guest/properti/kebakaran/pembayaran", { journey: "property-external", role: "guest", view: "payment", viewer: "customer" }],
+  ["/guest/properti/all-risk", { journey: "property-all-risk-external", role: "guest" }],
+  ["/guest/properti/all-risk/simulasi", { journey: "property-all-risk-external", role: "guest" }],
+  ["/guest/properti/all-risk/tinjau-penawaran", { journey: "property-all-risk-external", role: "guest", view: "offer-final", viewer: "customer" }],
+  ["/guest/properti/all-risk/data-lanjutan", { journey: "property-all-risk-external", role: "guest", view: "external-underwriting", viewer: "customer" }],
+  ["/guest/properti/all-risk/pembayaran", { journey: "property-all-risk-external", role: "guest", view: "payment", viewer: "customer" }],
+  ["/customer/polis", { journey: "self-care-portal", role: "external" }],
+]);
+
+function normalizePathname(value) {
+  const normalized = String(value || "/").replace(/\/+$/g, "").toLowerCase();
+  return normalized || "/";
+}
+
+export function resolvePathRouteFromUrl(urlInput) {
+  const url = urlInput instanceof URL ? urlInput : new URL(urlInput || "http://localhost/");
+  return PATH_ROUTE_MAP.get(normalizePathname(url.pathname)) || null;
+}
+
+function applyPathRouteToUrl(url, pathRoute) {
+  if (!pathRoute) return url;
+  const nextUrl = new URL(url.toString());
+  if (pathRoute.journey && !nextUrl.searchParams.get("journey")) nextUrl.searchParams.set("journey", pathRoute.journey);
+  if (pathRoute.role && !nextUrl.searchParams.get("role")) nextUrl.searchParams.set("role", pathRoute.role);
+  if (pathRoute.step !== undefined && !nextUrl.searchParams.get("step")) nextUrl.searchParams.set("step", String(pathRoute.step));
+  if (pathRoute.mode && !nextUrl.searchParams.get("mode")) nextUrl.searchParams.set("mode", pathRoute.mode);
+  if (pathRoute.view && !nextUrl.searchParams.get("view")) nextUrl.searchParams.set("view", pathRoute.view);
+  if (pathRoute.viewer && !nextUrl.searchParams.get("viewer")) nextUrl.searchParams.set("viewer", pathRoute.viewer);
+  return nextUrl;
+}
 
 function isValidSessionRole(value) {
   return SESSION_OPTIONS.some((item) => item.key === value);
@@ -78,6 +143,7 @@ function inferSessionRoleFromJourney(journey) {
 
 export function sanitizeJourneyForRole(journey, sessionRole, options = {}) {
   if (!journey) return "";
+  if (REMOVED_JOURNEYS.has(journey)) return "";
   if (DISABLED_PUBLIC_JOURNEYS.has(journey) && !options.allowSharedOfferJourney) return "";
   if (INTERNAL_ONLY_JOURNEYS.has(journey) && sessionRole !== "internal") return "";
   if (journey === "self-care-portal" && sessionRole === "guest") return "self-care-lookup";
@@ -89,18 +155,25 @@ export function resolveInitialNavigationState() {
     return { activeJourney: "", sessionRole: "guest" };
   }
 
-  const params = new URLSearchParams(window.location.search);
+  const currentUrl = new URL(window.location.href);
+  const pathRoute = resolvePathRouteFromUrl(currentUrl);
+  const normalizedUrl = applyPathRouteToUrl(currentUrl, pathRoute);
+  if (normalizedUrl.toString() !== currentUrl.toString()) {
+    window.history.replaceState({}, "", `${normalizedUrl.pathname}${normalizedUrl.search}${normalizedUrl.hash}`);
+  }
+  const params = new URLSearchParams(normalizedUrl.search);
   const shareJourney = inferJourneyFromShareData(decodeUrlShareToken(params.get("share") || ""));
   const propertyOfferViews = new Set(["offer-indicative", "offer-final", "external-underwriting", "payment"]);
   const propertyOfferJourney =
-    propertyOfferViews.has(params.get("view") || "") && window.location.pathname.includes("/guest/property")
+    propertyOfferViews.has(params.get("view") || "") && normalizedUrl.pathname.includes("/guest/property")
       ? "property-external"
       : "";
-  const requestedJourney = params.get("journey") || shareJourney || propertyOfferJourney || "";
+  const requestedJourney = params.get("journey") || shareJourney || propertyOfferJourney || pathRoute?.journey || "";
   const allowSharedOfferJourney = Boolean(shareJourney && requestedJourney === shareJourney);
   const requestedJourneyRole = requestedJourney ? inferSessionRoleFromJourney(requestedJourney) : null;
   const sessionRole =
-    resolveUrlSessionRole(params.get("role"))
+    pathRoute?.role
+    || resolveUrlSessionRole(params.get("role"))
     || requestedJourneyRole
     || readStoredSessionRole()
     || "guest";

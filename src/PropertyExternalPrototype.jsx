@@ -73,7 +73,6 @@ const rp = (v) => new Intl.NumberFormat("id-ID").format(Number(v || 0));
 const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
 const validPhone = (v) => { const d = digits(v); return d.length >= 10 && d.length <= 15; };
 const reqNote = (t) => t === "Stok";
-const notePlaceholder = (t) => t === "Stok" ? "Keterangan stok wajib diisi" : "Contoh: perabot utama atau barang dagangan";
 const floorRelevant = (type, occ) => type !== "Rumah Tinggal" || occ !== "Hunian";
 const derivePropertyTypeFromOccupancy = (occupancy) => PROPERTY_TYPE_BY_OCCUPANCY[occupancy] || "";
 const addYear = (s) => { if (!s) return ""; const d = new Date(`${s}T00:00:00`); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };

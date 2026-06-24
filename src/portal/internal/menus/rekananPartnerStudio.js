@@ -25,6 +25,6 @@ export function getPartnerStudioConfig(productSlug) {
   return PARTNER_STUDIO_CONFIGS[productSlug] || PARTNER_STUDIO_CONFIGS["life-guard"];
 }
 
-export function shouldUsePartnerStudio(productSlug) {
+export function shouldUsePartnerStudio() {
   return false;
 }

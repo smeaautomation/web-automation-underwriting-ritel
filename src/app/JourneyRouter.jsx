@@ -10,7 +10,6 @@ import {
   LifeGuardInternalPrototype,
   MotorInternalPrototype,
   MotorLatestExact,
-  PartnerConfigStudio,
   PropertySafeBrdPage,
   PropertyPrototype,
   ReviewWorkbench,
@@ -32,8 +31,6 @@ export default function JourneyRouter({
   getActiveRecord,
   setActiveTransactionId,
   setActiveJourney,
-  partnerConfigRole,
-  setPartnerConfigRole,
   exitSharedJourneyToProducts,
   externalAccountMenuItems,
   onLogout,
@@ -86,7 +83,6 @@ export default function JourneyRouter({
   const internalMenuHandlers = {
     onOpenWorkspace: () => openJourney("internal-workspace"),
     onOpenQueue: () => openJourney("review-internal"),
-    onOpenPartnerConfig: () => openJourney("partner-config"),
   };
   const returnToProducts = exitSharedJourneyToProducts || (() => setActiveJourney(""));
 
@@ -104,7 +100,6 @@ export default function JourneyRouter({
           onNavigateProducts={returnToProducts}
           onOpenWorkspace={() => openJourney("internal-workspace")}
           onOpenQueue={() => openJourney("review-internal")}
-          onOpenPartnerConfig={() => openJourney("partner-config")}
           onUpdateRecord={updateOperatingRecord}
         />
       </Suspense>
@@ -256,6 +251,70 @@ export default function JourneyRouter({
     );
   }
 
+  if (resolvedActiveJourney === "life-guard-external") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <LifeGuardInternalPrototype
+          entryMode="external"
+          sessionRole="guest"
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "trip-guard-external") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TripGuardInternalPrototype
+          entryMode="external"
+          sessionRole="guest"
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "edu-protect-external") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <EduProtectInternalPrototype
+          entryMode="external"
+          sessionRole="guest"
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "travel-safe-external") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TravelSafeInternalPrototype
+          entryMode="external"
+          sessionRole="guest"
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
   if (resolvedActiveJourney === "motor-internal") {
     return buildShell(
       "motor-internal",
@@ -357,24 +416,6 @@ export default function JourneyRouter({
           sessionRoleLabel={resolveRoleLabel(sessionRole)}
           onGoHome={returnToProducts}
           onExit={returnToProducts}
-        />
-      </Suspense>
-    );
-  }
-
-  if (resolvedActiveJourney === "partner-config") {
-    return (
-      <Suspense fallback={<JourneyFallback />}>
-        <PartnerConfigStudio
-          initialRole={partnerConfigRole}
-          role={partnerConfigRole}
-          onRoleChange={setPartnerConfigRole}
-          onExit={returnToProducts}
-          onOpenWorkspace={() => openJourney("internal-workspace")}
-          onOpenQueue={() => openJourney("review-internal")}
-          onOpenPartnerConfig={() => openJourney("partner-config")}
-          sessionName={activeSessionName}
-          sessionRoleLabel={resolveRoleLabel(sessionRole)}
         />
       </Suspense>
     );

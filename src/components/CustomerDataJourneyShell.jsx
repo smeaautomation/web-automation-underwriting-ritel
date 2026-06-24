@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, ArrowLeft, Bell, CheckCircle2, FileText, Home, Package, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bell, Check, CheckCircle2, FileText, Home, Package, Wallet } from "lucide-react";
 
 function DetailRow({ label, value }) {
   return (
@@ -68,6 +68,8 @@ export function CustomerDataJourneyShell({
   showSidebar = true,
   showPaymentStep = true,
   guestMode = false,
+  dataConfirmationChecked = false,
+  onToggleDataConfirmation = null,
   children,
 }) {
   const shouldShowPrimaryAction = canContinue || !(secondaryLabel && onSecondary);
@@ -196,7 +198,7 @@ export function CustomerDataJourneyShell({
                   <div className="min-w-0 flex-1 text-center">
                     <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
                     <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-                      {contentDescription || "Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum pembayaran dan penerbitan polis."}
+                      {contentDescription || "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
                     </div>
                   </div>
                 </div>
@@ -230,6 +232,30 @@ export function CustomerDataJourneyShell({
                     </div>
                   </div>
                 )}
+
+                {onToggleDataConfirmation ? (
+                  <button
+                    type="button"
+                    onClick={onToggleDataConfirmation}
+                    className={[
+                      "mt-4 flex w-full items-start gap-3 rounded-[16px] border px-4 py-4 text-left transition",
+                      dataConfirmationChecked ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D8E1EA] bg-white hover:border-[#A9C7E3]",
+                    ].join(" ")}
+                  >
+                    <span className={[
+                      "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
+                      dataConfirmationChecked ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent",
+                    ].join(" ")}>
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                      <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                        Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                      </span>
+                    </span>
+                  </button>
+                ) : null}
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                   <button

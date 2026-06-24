@@ -7,7 +7,7 @@ import {
   readJourneyUrlStateFromUrl,
   writeJourneyUrlStateToUrl,
 } from "../journeyUrlState.js";
-import { clearSharedJourneyParamsFromUrl, normalizeJourneyEntryUrlFromUrl } from "../journeyAccess.js";
+import { clearSharedJourneyParamsFromUrl, normalizeJourneyEntryUrlFromUrl, resolvePathRouteFromUrl, sanitizeJourneyForRole } from "../journeyAccess.js";
 
 test("normalizes journey step inside configured range", () => {
   assert.equal(normalizeJourneyStep("2", { max: 3 }), 2);
@@ -74,12 +74,58 @@ test("clears shared flow params without removing navigation identity", () => {
 
 test("normalizes internal workspace entry to dashboard", () => {
   const url = normalizeJourneyEntryUrlFromUrl(
-    "http://localhost/promotion?journey=partner-config&role=internal&menu=promotion",
+    "http://localhost/promotion?journey=review-internal&role=internal&menu=promotion",
     "internal-workspace",
   );
 
   assert.equal(url.pathname, "/dashboard");
   assert.equal(url.searchParams.has("menu"), false);
-  assert.equal(url.searchParams.get("journey"), "partner-config");
+  assert.equal(url.searchParams.get("journey"), "review-internal");
   assert.equal(url.searchParams.get("role"), "internal");
+});
+
+test("removed partner config journey is no longer routable", () => {
+  assert.equal(sanitizeJourneyForRole("partner-config", "internal"), "");
+  assert.equal(resolvePathRouteFromUrl("http://localhost/internal/rekanan"), null);
+});
+
+test("resolves slash based guest journey routes", () => {
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/personal/life-guard/tinjau-penawaran"),
+    { journey: "life-guard-external", role: "guest", view: "offer-indicative" },
+  );
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/perjalanan/travel-safe/tinjau-penawaran"),
+    { journey: "travel-safe-external", role: "guest", view: "offer-indicative" },
+  );
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/kendaraan/mobil-tlo/data-lanjutan"),
+    { journey: "car-tlo-external", role: "guest", step: 2 },
+  );
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/kendaraan/mobil-tlo/tinjau-penawaran"),
+    { journey: "car-tlo-external", role: "guest", step: 1 },
+  );
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/guest/properti/kebakaran/pembayaran"),
+    { journey: "property-external", role: "guest", view: "payment", viewer: "customer" },
+  );
+});
+
+test("resolves slash based internal journey routes", () => {
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/internal/kendaraan/motor"),
+    { journey: "motor-internal", role: "internal" },
+  );
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/internal/properti/all-risk"),
+    { journey: "property-all-risk-internal", role: "internal" },
+  );
+});
+
+test("slash based internal route keeps internal role despite conflicting query", () => {
+  assert.deepEqual(
+    resolvePathRouteFromUrl("http://localhost/internal/properti/kebakaran?role=guest"),
+    { journey: "property-internal", role: "internal" },
+  );
 });

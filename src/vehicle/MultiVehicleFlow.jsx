@@ -1041,9 +1041,40 @@ export default function MultiVehicleFlow({
   const stepTwoBlockingItems = useMemo(() => stepTwoPendingItems.concat(reviewPendingItems), [reviewPendingItems, stepTwoPendingItems]);
   const canQuote = stepOnePendingItems.length === 0;
   const canAdvanceStepOne = canQuote && policyForm.quoted;
+  const dataConfirmed = Boolean(policyForm.dataConfirmed);
   const canAdvanceStepTwo = stepTwoBlockingItems.length === 0;
+  const canCustomerProceedToPayment = canAdvanceStepTwo && dataConfirmed;
+  const dataConfirmationSignatureRef = React.useRef("");
+  const dataConfirmationSignature = useMemo(
+    () => JSON.stringify({
+      policy: {
+        insuredName: policyForm.insuredName,
+        selectedCustomerCif: policyForm.selectedCustomerCif,
+        customerType: policyForm.customerType,
+        idNumber: policyForm.idNumber,
+        address: policyForm.address,
+        phone: policyForm.phone,
+        email: policyForm.email,
+        coverageStartDate: policyForm.coverageStartDate,
+        coverageEndDate: policyForm.coverageEndDate,
+      },
+      vehicles,
+    }),
+    [
+      policyForm.address,
+      policyForm.coverageEndDate,
+      policyForm.coverageStartDate,
+      policyForm.customerType,
+      policyForm.email,
+      policyForm.idNumber,
+      policyForm.insuredName,
+      policyForm.phone,
+      policyForm.selectedCustomerCif,
+      vehicles,
+    ],
+  );
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
-  const canPay = Boolean(policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
+  const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
   const selectedCustomer = Boolean(policyForm.selectedCustomerCif);
@@ -1051,6 +1082,13 @@ export default function MultiVehicleFlow({
     ? customerOptions.filter((item) => item.name.toLowerCase().includes(customerKeyword) || item.cif.toLowerCase().includes(customerKeyword)).slice(0, 5)
     : [];
   const updatePolicy = (patch) => setPolicyForm((prev) => ({ ...prev, ...patch }));
+  React.useEffect(() => {
+    const previousSignature = dataConfirmationSignatureRef.current;
+    if (dataConfirmed && previousSignature && previousSignature !== dataConfirmationSignature) {
+      setPolicyForm((prev) => (prev.dataConfirmed ? { ...prev, dataConfirmed: false } : prev));
+    }
+    dataConfirmationSignatureRef.current = dataConfirmationSignature;
+  }, [dataConfirmationSignature, dataConfirmed, setPolicyForm]);
   const updateVehicle = (vehicleId, patch, resetQuote = true) => {
     setVehicles((prev) =>
       prev.map((vehicle) => {
@@ -1102,7 +1140,9 @@ export default function MultiVehicleFlow({
           <div className="text-center">
             <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
             <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-              Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada polis kendaraan sebagai dasar ringkasan final sebelum pembayaran dan penerbitan polis.
+              {isInternalMode
+                ? "Lengkapi dan verifikasi fakta material, data kendaraan, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
+                : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
             </div>
           </div>
         </ActionCard>
@@ -1152,19 +1192,39 @@ export default function MultiVehicleFlow({
         </SectionCard>
         <PendingItems items={stepTwoBlockingItems} />
         {policyForm.notice ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.notice}</div> : null}
+        {!isInternalMode ? (
+          <button
+            type="button"
+            onClick={() => updatePolicy({ dataConfirmed: !dataConfirmed })}
+            className={cls(
+              "flex w-full items-start gap-3 rounded-[16px] border px-4 py-4 text-left transition",
+              dataConfirmed ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D8E1EA] bg-white hover:border-[#A9C7E3]",
+            )}
+          >
+            <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", dataConfirmed ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+              <Check className="h-3.5 w-3.5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+              <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+              </span>
+            </span>
+          </button>
+        ) : null}
         <div className="grid gap-3 md:grid-cols-2">
           <button type="button" onClick={() => setStep(1)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
             Kembali ke Simulasi Premi
           </button>
           <button
             type="button"
-            disabled={!canAdvanceStepTwo}
+            disabled={isInternalMode ? !canAdvanceStepTwo : !canCustomerProceedToPayment}
             onClick={() => {
               if (isInternalMode) updatePolicy({ notice: "Penawaran final beberapa kendaraan siap dikirim ke calon pemegang polis." });
               else setStep(3);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition", canAdvanceStepTwo ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
+            className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition", (isInternalMode ? canAdvanceStepTwo : canCustomerProceedToPayment) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
           >
             {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
           </button>
@@ -1177,7 +1237,26 @@ export default function MultiVehicleFlow({
     return (
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
-          <SectionCard title="Ringkasan Sebelum Pembayaran" subtitle="Tinjau kembali ringkasan beberapa kendaraan sebelum melanjutkan ke pembayaran." action={flowModeAction}>
+          {!dataConfirmed ? (
+            <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
+              <button
+                type="button"
+                onClick={() => updatePolicy({ dataConfirmed: true })}
+                className="flex w-full items-start gap-3 rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 text-left transition hover:border-[#A9C7E3]"
+              >
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#B7C7D8] bg-white text-transparent">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                  <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                    Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                  </span>
+                </span>
+              </button>
+            </SectionCard>
+          ) : null}
+          <SectionCard title="Ringkasan Sebelum Pembayaran" subtitle="Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran." action={flowModeAction}>
             <div className="grid gap-4 md:grid-cols-2">
               <SummaryRow label="Pemegang Polis" value={policyForm.insuredName} strong />
               <SummaryRow label="Total Kendaraan" value={String(vehicles.length)} strong />
@@ -1235,6 +1314,16 @@ export default function MultiVehicleFlow({
             </div>
           </SectionCard>
           {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
+          {!policyForm.paymentStatus && (!dataConfirmed || !policyForm.paymentMethod || !policyForm.consentApproved) ? (
+            <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
+              <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
+              <div className="mt-1.5 space-y-1.5">
+                {!dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
+                {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
+                {!policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
+              </div>
+            </div>
+          ) : null}
           <div className="grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
               Kembali ke Data Lanjutan
@@ -1260,7 +1349,9 @@ export default function MultiVehicleFlow({
         <div className="text-center">
           <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Simulasi Premi</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-            Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta mengacu pada Polis Standar Asuransi Kendaraan Bermotor Indonesia sebagai dasar simulasi premi dan langkah berikutnya.
+            {isInternalMode
+              ? "Gunakan informasi awal calon tertanggung dan objek kendaraan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
+              : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek kendaraan sebagai dasar indikasi premi dan langkah berikutnya."}
           </div>
         </div>
       </ActionCard>

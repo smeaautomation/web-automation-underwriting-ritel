@@ -1,7 +1,9 @@
 ﻿import { useState } from "react";
 import { ArrowLeft, CheckCircle2, ClipboardList, GraduationCap, Wallet } from "lucide-react";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
+import { PersonalDataConfirmation, PersonalExternalCheckout } from "./components/PersonalExternalCheckout.jsx";
 import ProductionHeader from "./app/ProductionHeader.jsx";
+import { buildPersonalOfferUrl } from "./app/personalOfferRoutes.js";
 
 function cls() {
   return Array.from(arguments).filter(Boolean).join(" ");
@@ -206,6 +208,7 @@ const defaultEduCoverageStart = toIsoDate(new Date());
 const defaultEduCoverageEnd = calculateCoverageEnd(defaultEduCoverageStart, EDU_PACKAGES[0]);
 
 export default function EduProtectInternalPrototype({
+  entryMode = "internal",
   sessionRole = "internal",
   sessionName = "Internal",
   onExit,
@@ -213,6 +216,7 @@ export default function EduProtectInternalPrototype({
   onGuestLogin,
   onOpenJourney,
 }) {
+  const isInternalMode = entryMode !== "external";
   const [step, setStep] = useState(1);
   const [selectedPackage, setSelectedPackage] = useState(EDU_PACKAGES[0]);
   const [buyer, setBuyer] = useState({
@@ -230,6 +234,9 @@ export default function EduProtectInternalPrototype({
   const [showOfferShareModal, setShowOfferShareModal] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
   const [participantFileKey, setParticipantFileKey] = useState(0);
+  const [dataConfirmed, setDataConfirmed] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
 
   function updateParticipant(id, patch) {
     setParticipants((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -298,8 +305,17 @@ export default function EduProtectInternalPrototype({
     setShowOfferShareModal(true);
   }
 
-  function handleCopyLink() {
-    setShareFeedback("Link penawaran belum disalin otomatis di prototype ini.");
+  function openSharedOffer() {
+    window.open(shareUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleCopyLink() {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareFeedback("Link penawaran berhasil disalin.");
+      return;
+    }
+    setShareFeedback(shareUrl);
   }
 
   function handleDownloadOffer() {
@@ -377,39 +393,41 @@ export default function EduProtectInternalPrototype({
   }
 
   const canContinue = Boolean(buyer.nik && buyer.email && buyer.name && buyer.address && coverageStartDate && coverageEndDate);
+  const canProceedToPayment = canContinue && dataConfirmed;
   const recipientName = buyer.name || "Calon tertanggung";
   const shareLabel = "Asuransi Kecelakaan Diri - Edu Protect";
-  const shareUrl = typeof window === "undefined" ? "about:blank" : window.location.href;
+  const shareUrl = buildPersonalOfferUrl("edu-protect-external", {
+    view: step === 2 ? "offer-final" : "offer-indicative",
+    recipientName,
+  });
 
-  function OfferShareDialog() {
-    if (!showOfferShareModal) return null;
-
-    return (
-      <OfferShareModal
-        open={showOfferShareModal}
-        onClose={() => {
-          setShowOfferShareModal(false);
-          setShareFeedback("");
-        }}
-        recipientName={recipientName}
-        shareLabel={shareLabel}
-        productIcon={<GraduationCap className="h-5 w-5" />}
-        onOpenIndicativeOffer={() => {
-          setShowOfferShareModal(false);
-        }}
-        onOpenFinalOffer={() => {
-          setShowOfferShareModal(false);
-        }}
-        onOpenWhatsApp={() => setShareFeedback("Bagikan via WhatsApp belum diaktifkan di prototype ini.")}
-        onOpenEmail={() => setShareFeedback("Bagikan via email belum diaktifkan di prototype ini.")}
-        onPrintPdf={handleDownloadOffer}
-        onCopyLink={handleCopyLink}
-        onShowQrInfo={() => setShareFeedback("QR belum digenerate otomatis di prototype ini.")}
-        feedback={shareFeedback}
-        shareUrl={shareUrl}
-      />
-    );
-  }
+  const offerShareDialog = showOfferShareModal ? (
+    <OfferShareModal
+      open={showOfferShareModal}
+      onClose={() => {
+        setShowOfferShareModal(false);
+        setShareFeedback("");
+      }}
+      recipientName={recipientName}
+      shareLabel={shareLabel}
+      productIcon={<GraduationCap className="h-5 w-5" />}
+      onOpenIndicativeOffer={() => {
+        setShowOfferShareModal(false);
+        openSharedOffer();
+      }}
+      onOpenFinalOffer={() => {
+        setShowOfferShareModal(false);
+        openSharedOffer();
+      }}
+      onOpenWhatsApp={() => setShareFeedback("Bagikan via WhatsApp belum diaktifkan di prototype ini.")}
+      onOpenEmail={() => setShareFeedback("Bagikan via email belum diaktifkan di prototype ini.")}
+      onPrintPdf={handleDownloadOffer}
+      onCopyLink={handleCopyLink}
+      onShowQrInfo={() => setShareFeedback("QR belum digenerate otomatis di prototype ini.")}
+      feedback={shareFeedback}
+      shareUrl={shareUrl}
+    />
+  ) : null;
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
@@ -434,7 +452,7 @@ export default function EduProtectInternalPrototype({
           </button>
         </div>
       </div>
-      <OfferShareDialog />
+      {offerShareDialog}
 
       <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0B5A92_55%,#1B78B6_100%)] pb-10 pt-8">
         <div className="mx-auto max-w-[1280px] px-4 md:px-6">
@@ -459,18 +477,29 @@ export default function EduProtectInternalPrototype({
                 <StepNode
                   step="LANGKAH 2"
                   title="Isi Data"
-                  subtitle={step === 2 ? "Dalam proses" : "Tertunda"}
+                  subtitle={step === 2 ? "Dalam proses" : step > 2 ? "Selesai" : "Tertunda"}
                   active={step === 2}
-                  done={false}
+                  done={step > 2}
                   icon={<ClipboardList className="h-4 w-4" />}
                   onClick={() => setStep(2)}
                 />
+                {!isInternalMode ? (
+                  <StepNode
+                    step="LANGKAH 3"
+                    title="Pembayaran"
+                    subtitle={step === 3 ? "Dalam proses" : "Tertunda"}
+                    active={step === 3}
+                    done={Boolean(paymentStatus)}
+                    icon={<Wallet className="h-4 w-4" />}
+                    onClick={canProceedToPayment ? () => setStep(3) : undefined}
+                  />
+                ) : null}
               </div>
             </div>
 
             {step === 1 ? (
               <div className="mt-5 space-y-5">
-                <SectionCard title="Pilih Paket Edu Protect" subtitle="Pilih paket pendidikan yang paling sesuai untuk kebutuhan perlindunganmu.">
+                <SectionCard title="Pilih Paket Edu Protect" subtitle="Gunakan informasi awal calon tertanggung dan kebutuhan perlindungan pendidikan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan.">
                   <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
                     {EDU_PACKAGES.map((item) => {
                       const selected = selectedPackage.code === item.code;
@@ -523,17 +552,19 @@ export default function EduProtectInternalPrototype({
                 </SectionCard>
 
                 <div className="flex flex-col gap-3 md:flex-row">
-                  <Button onClick={openInitialOfferModal} className="flex-1">
-                    Kirim Penawaran Awal
-                  </Button>
-                  <Button variant="secondary" onClick={() => setStep(2)} className="flex-1">
+                  {isInternalMode ? (
+                    <Button onClick={openInitialOfferModal} className="flex-1">
+                      Kirim Penawaran Awal
+                    </Button>
+                  ) : null}
+                  <Button variant={isInternalMode ? "secondary" : "primary"} onClick={() => setStep(2)} className="flex-1">
                     Isi Data Lanjutan
                   </Button>
                 </div>
               </div>
-            ) : (
+            ) : step === 2 ? (
               <div className="mt-5 space-y-5">
-                <SectionCard title="Data Pembeli" subtitle="Lengkapi data pembeli untuk melanjutkan penawaran final.">
+                <SectionCard title="Data Lanjutan" subtitle="Lengkapi dan verifikasi fakta material, data pembeli, data peserta, serta informasi pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, premi final, serta penerbitan polis.">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <FieldLabel label="Nomor Induk Kependudukan (NIK)" required />
@@ -626,15 +657,41 @@ export default function EduProtectInternalPrototype({
                   </div>
                 </SectionCard>
 
+                {!isInternalMode ? (
+                  <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data yang tercantum sebelum melanjutkan ke pembayaran.">
+                    <PersonalDataConfirmation checked={dataConfirmed} onToggle={() => setDataConfirmed((current) => !current)} />
+                  </SectionCard>
+                ) : null}
+
                 <div className="flex flex-col gap-3 md:flex-row">
                   <Button variant="secondary" onClick={() => setStep(1)} className="flex-1">
                     Kembali ke Simulasi Premi
                   </Button>
-                  <Button onClick={sendFinalOffer} disabled={!canContinue} className="flex-1">
-                    Kirim Penawaran Final
+                  <Button
+                    onClick={() => {
+                      if (isInternalMode) sendFinalOffer();
+                      else if (canProceedToPayment) setStep(3);
+                    }}
+                    disabled={isInternalMode ? !canContinue : !canProceedToPayment}
+                    className="flex-1"
+                  >
+                    {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
                   </Button>
                 </div>
               </div>
+            ) : (
+              <PersonalExternalCheckout
+                productName="Asuransi Kecelakaan Diri - Edu Protect"
+                premiumLabel={`IDR ${formatRupiah(selectedPackage.premium)}`}
+                paymentMethod={paymentMethod}
+                paymentStatus={paymentStatus}
+                onSelectPaymentMethod={(method) => {
+                  setPaymentMethod(method);
+                  setPaymentStatus("");
+                }}
+                onBack={() => setStep(2)}
+                onConfirmPayment={() => setPaymentStatus("Pembayaran Edu Protect berhasil disimulasikan. Integrasi payment gateway akan disambungkan pada tahap berikutnya.")}
+              />
             )}
           </div>
         </div>

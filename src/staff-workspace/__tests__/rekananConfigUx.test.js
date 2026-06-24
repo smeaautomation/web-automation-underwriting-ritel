@@ -340,7 +340,7 @@ test("Rekanan UX validates death benefit minimum does not exceed maximum", () =>
 });
 
 test("Rekanan UX preserves legacy death benefit criteria without explicit mode", () => {
-  const { npAMode, ...legacyForm } = completeForm;
+  const { npAMode: _npAMode, ...legacyForm } = completeForm;
   const messages = buildStepValidationMessages({
     ...legacyForm,
     npCriteria: "kurang_dari",
