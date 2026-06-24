@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from "react";
-import { ChevronDown, CreditCard, FileText } from "lucide-react";
+import { ChevronDown, CreditCard, FileText, History } from "lucide-react";
 import { cls, findPolicy, formatRupiah, policyCategory } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
 import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
 
 function BillingSummaryTile({ label, value }) {
   return (
-    <div className="rounded-xl border border-[#E3EAF2] bg-white px-3 py-3">
+    <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
       <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</div>
-      <div className="mt-1 truncate text-[13px] font-normal leading-5 text-[#0C2454]">{value}</div>
+      <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{value}</div>
     </div>
   );
 }
@@ -34,8 +34,8 @@ function BillingActionButton({ children, icon: Icon, variant = "outline", onClic
 
 function BillingStatusPill({ paid }) {
   return (
-    <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-normal", paid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800")}>
-      {paid ? "Sudah dibayar" : "Belum dibayar"}
+    <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium", paid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800")}>
+      {paid ? "Sudah Dibayar" : "Belum Dibayar"}
     </span>
   );
 }
@@ -44,9 +44,9 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   const paid = item.status === "Lunas";
 
   return (
-    <article className={cls("overflow-hidden rounded-2xl border bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]", paid ? "border-[#D9E1EA]" : "border-amber-200")}>
+    <article className="overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
       <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.85fr)_32px] lg:items-center">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_32px] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <BillingStatusPill paid={paid} />
@@ -74,7 +74,7 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
         <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
           <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
             <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Tagihan</div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <BillingActionButton icon={paid ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : "pay", item, policy)}>
                 {paid ? "Lihat Bukti Bayar" : "Bayar Tagihan"}
               </BillingActionButton>
@@ -83,6 +83,9 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
               </BillingActionButton>
               <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>
                 Lihat Invoice
+              </BillingActionButton>
+              <BillingActionButton icon={History} onClick={() => onOpenAction("history", item, policy)}>
+                Lihat Riwayat
               </BillingActionButton>
             </div>
             <div className="mt-3 rounded-xl bg-[#FBFCFE] px-3 py-2 ring-1 ring-[#EEF2F6]">
@@ -96,15 +99,41 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   );
 }
 
+function buildBillingHistory(item, policy) {
+  const paid = item.status === "Lunas";
+  return [
+    {
+      title: "Invoice Dibuat",
+      time: "20 Jun 2026, 09:15 WIB",
+      detail: `${item.id} dibuat untuk ${policy.product} dengan nomor polis ${policy.policyNumber}.`,
+    },
+    {
+      title: paid ? "Pembayaran Diterima" : "Menunggu Pembayaran",
+      time: paid ? "10 Jun 2026, 14:32 WIB" : `Jatuh tempo ${item.dueDate}`,
+      detail: paid
+        ? `Pembayaran Rp ${formatRupiah(item.amount)} sudah tercatat melalui ${item.method || "metode pembayaran terdaftar"}.`
+        : `Tagihan Rp ${formatRupiah(item.amount)} masih dapat dibayar melalui ${item.method || "metode pembayaran terdaftar"}.`,
+    },
+    {
+      title: "Terhubung ke Polis",
+      time: policy.policyNumber,
+      detail: item.helper || "Tagihan mengikuti data polis dan invoice terkait.",
+    },
+  ];
+}
+
 function BillingActionModal({ target, onClose }) {
   if (!target) return null;
   const { action, item, policy } = target;
-  const title = action === "pay" ? "Bayar Tagihan" : action === "invoice" ? "Invoice" : "Detail Tagihan";
+  const title = action === "pay" ? "Bayar Tagihan" : action === "invoice" ? "Invoice" : action === "history" ? "Riwayat Tagihan" : "Detail Tagihan";
   const description = action === "pay"
     ? "Lanjutkan pembayaran untuk tagihan aktif ini. Setelah pembayaran berhasil, status akan tercatat pada transaksi polis."
     : action === "invoice"
       ? "Invoice tagihan dapat digunakan sebagai referensi pembayaran dan arsip transaksi."
-      : "Rincian tagihan mengikuti data polis, metode pembayaran, dan catatan transaksi terkait.";
+      : action === "history"
+        ? "Riwayat ini menunjukkan perubahan status tagihan dan keterkaitannya dengan polis."
+        : "Rincian tagihan mengikuti data polis, metode pembayaran, dan catatan transaksi terkait.";
+  const historyItems = action === "history" ? buildBillingHistory(item, policy) : [];
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
@@ -126,6 +155,19 @@ function BillingActionModal({ target, onClose }) {
             <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">Rp {formatRupiah(item.amount)}</div>
             <div className="mt-2 text-[12px] font-normal leading-5 text-[#5F7A99]">{description}</div>
           </div>
+          {historyItems.length ? (
+            <div className="mt-3 space-y-2">
+              {historyItems.map((entry) => (
+                <div key={entry.title} className="rounded-xl border border-[#E3EAF2] bg-white px-3 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="text-[12px] font-medium text-[#0C2454]">{entry.title}</div>
+                    <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
+                  </div>
+                  <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="h-9 rounded-lg border border-[#D9E1EA] px-4 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-white">
@@ -228,7 +270,10 @@ export function CartView({ billingItems, policies }) {
           placeholder="Cari invoice, polis, produk, atau metode"
         />
         <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
-        <div className="mt-3 space-y-2">
+      </WorkPanel>
+
+      <WorkPanel>
+        <div className="space-y-2">
           {filteredBillingItems.length ? (
             filteredBillingItems.map((item) => {
               const policy = findPolicy(policies, item.policyId);
