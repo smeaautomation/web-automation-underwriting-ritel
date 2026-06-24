@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, CheckCircle2, ClipboardList, Shield, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, Shield, Wallet } from "lucide-react";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import ProductionHeader from "./app/ProductionHeader.jsx";
 
@@ -15,10 +15,30 @@ function formatRupiah(value) {
   return new Intl.NumberFormat("id-ID").format(Number(String(value || 0).replace(/\D/g, "")) || 0);
 }
 
-function addOneYear(dateInput) {
+const MAX_COVERAGE_DAYS = 30;
+
+const LIFE_GUARD_BENEFITS = [
+  {
+    title: "Santunan Meninggal Dunia karena Kecelakaan",
+    amount: "IDR 100.000.000",
+    description: "Uang santunan untuk keluarga jika Anda meninggal dunia akibat kecelakaan.",
+  },
+  {
+    title: "Santunan Dampak Cedera Tetap/Sebagian",
+    amount: "IDR 100.000.000",
+    description: "Uang santunan jika Anda mengalami cacat tetap akibat kecelakaan.",
+  },
+  {
+    title: "Biaya Pengobatan Akibat Kecelakaan",
+    amount: "IDR 10.000.000",
+    description: "Penggantian biaya perawatan atau pengobatan cedera akibat kecelakaan.",
+  },
+];
+
+function addCoverageEndDate(dateInput, days = MAX_COVERAGE_DAYS) {
   const base = new Date(`${dateInput}T00:00:00`);
   if (Number.isNaN(base.getTime())) return dateInput;
-  base.setFullYear(base.getFullYear() + 1);
+  base.setDate(base.getDate() + days);
   const pad = (value) => String(value).padStart(2, "0");
   return `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}`;
 }
@@ -121,7 +141,7 @@ export default function LifeGuardInternalPrototype({
   const [quoted, setQuoted] = useState(false);
   const [sumInsured, setSumInsured] = useState("100000000");
   const [startDate, setStartDate] = useState("2026-06-24");
-  const [endDate, setEndDate] = useState("2027-06-24");
+  const [endDate, setEndDate] = useState("2026-07-24");
   const [buyer, setBuyer] = useState({
     nik: "",
     email: "",
@@ -138,7 +158,7 @@ export default function LifeGuardInternalPrototype({
   const [participantFileKey, setParticipantFileKey] = useState(0);
 
   useEffect(() => {
-    setEndDate(addOneYear(startDate));
+    setEndDate(addCoverageEndDate(startDate));
   }, [startDate]);
 
   useEffect(() => {
@@ -164,7 +184,7 @@ export default function LifeGuardInternalPrototype({
   function fillAutoStepOne() {
     setSumInsured("150000000");
     setStartDate("2026-06-24");
-    setEndDate(addOneYear("2026-06-24"));
+    setEndDate(addCoverageEndDate("2026-06-24"));
     setQuoted(true);
     setStatusMessage("Data simulasi premi terisi otomatis.");
   }
@@ -346,6 +366,18 @@ export default function LifeGuardInternalPrototype({
         onOpenJourney={onOpenJourney || (() => {})}
         onSimulate={fillAutoCurrentPage}
       />
+      <div className="bg-[#0A4D82] pt-6">
+        <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+          <button
+            type="button"
+            onClick={onExit || (() => {})}
+            className="inline-flex items-center gap-2 rounded-[12px] border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke Produk
+          </button>
+        </div>
+      </div>
       <OfferShareDialog />
 
       <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0B5A92_55%,#1B78B6_100%)] pb-10 pt-8">
@@ -397,7 +429,7 @@ export default function LifeGuardInternalPrototype({
                         <TextInput value={endDate} onChange={(value) => setEndDate(value)} type="date" />
                       </div>
                     </div>
-                    <div className="mt-4 text-[12px] italic text-[#304B68]">* Minimal 30 hari, dan maksimal 1 tahun</div>
+                    <div className="mt-4 text-[12px] italic text-[#304B68]">* Maksimal 30 hari</div>
                     <div className="mt-5 flex flex-wrap gap-3">
                       <Button
                         onClick={checkPremium}
@@ -411,6 +443,34 @@ export default function LifeGuardInternalPrototype({
 
                   {quoted ? (
                     <>
+                      <SectionCard title="Hasil Simulasi Premi" subtitle="Ringkasan nilai pertanggungan dan premi yang dihitung">
+                        <div className="mt-4 rounded-[12px] border border-[#D5E3F3] bg-[#0A4D82] p-4 text-white">
+                          <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#E8F2FA]">Premi Keseluruhan</div>
+                          <div className="mt-2 text-[26px] font-black leading-none">IDR {formatRupiah(premium)}</div>
+                        </div>
+                      </SectionCard>
+
+                      <SectionCard title="Manfaat Perlindungan" subtitle="Dapatkan perlindungan menyeluruh untuk Anda dan keluarga.">
+                        <div className="space-y-3">
+                          {LIFE_GUARD_BENEFITS.map((benefit, index) => (
+                            <details key={benefit.title} className="group rounded-[12px] border border-[#E4EAF0] bg-[#F6F7F8]" open={index === 0}>
+                              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4">
+                                <div className="flex min-w-0 items-start gap-3">
+                                  <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#D6DFEA] bg-white text-[#8A97A8]">
+                                    <Shield className="h-4 w-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-[15px] font-semibold leading-5 text-[#041E42]">{benefit.title}</div>
+                                    <div className="mt-1 text-[14px] font-bold text-[#F5A623]">{benefit.amount}</div>
+                                  </div>
+                                </div>
+                                <div className="shrink-0 text-[#7B8A9A] transition group-open:rotate-180">⌄</div>
+                              </summary>
+                              <div className="px-4 pb-4 text-[13px] leading-6 text-[#5F6F80]">{benefit.description}</div>
+                            </details>
+                          ))}
+                        </div>
+                      </SectionCard>
 
                       {statusMessage ? (
                         <div className="rounded-[12px] bg-[#EEF5FA] px-4 py-3 text-[13px] text-[#0A4D82]">{statusMessage}</div>

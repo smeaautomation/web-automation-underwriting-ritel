@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { CheckCircle2, ClipboardList, GraduationCap, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardList, GraduationCap, Wallet } from "lucide-react";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import ProductionHeader from "./app/ProductionHeader.jsx";
 
@@ -17,11 +17,13 @@ const toIsoDate = (date) => {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 };
 
+const MAX_COVERAGE_DAYS = 30;
+
 const parseCoverageDays = (duration) => {
   const dayMatch = String(duration || "").match(/(\d+)\s*hari/i);
-  if (dayMatch) return Number(dayMatch[1]);
+  if (dayMatch) return Math.min(Number(dayMatch[1]), MAX_COVERAGE_DAYS);
   const yearMatch = String(duration || "").match(/(\d+)\s*tahun/i);
-  return yearMatch ? Number(yearMatch[1]) * 365 : 0;
+  return yearMatch ? Math.min(Number(yearMatch[1]) * 365, MAX_COVERAGE_DAYS) : 0;
 };
 
 const calculateCoverageEnd = (startDate, selectedPackage) => {
@@ -420,6 +422,18 @@ export default function EduProtectInternalPrototype({
         onOpenJourney={onOpenJourney || (() => {})}
         onSimulate={fillAutoCurrentPage}
       />
+      <div className="bg-[#0A4D82] pt-6">
+        <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+          <button
+            type="button"
+            onClick={onExit || (() => {})}
+            className="inline-flex items-center gap-2 rounded-[12px] border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke Produk
+          </button>
+        </div>
+      </div>
       <OfferShareDialog />
 
       <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0B5A92_55%,#1B78B6_100%)] pb-10 pt-8">
