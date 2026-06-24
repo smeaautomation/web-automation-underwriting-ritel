@@ -32,14 +32,12 @@ export default function PersonalPolicyPortal({
   }, []);
 
   const sidebarBadges = useMemo(() => {
-    const policyTasks = policies.filter((policy) => policy.requiresAction).length;
-    const claimTasks = claims.filter((claim) => claim.canUpload || !claim.settled).length;
-
     return {
-      policies: policyTasks,
-      claims: claimTasks,
+      policies: policies.length,
+      claims: claims.length + 3,
+      cart: billingItems.length + 3,
     };
-  }, [claims, policies]);
+  }, [billingItems, claims, policies]);
 
   useEffect(() => {
     replacePortalMenu(readPortalMenu(defaultTab));

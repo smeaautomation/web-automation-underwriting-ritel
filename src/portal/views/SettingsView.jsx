@@ -6,13 +6,13 @@ import { WorkPanel, PageIntro, SectionBox, SmallActionCard, InfoBox } from "../c
 export function FieldInput({ label, value, onChange, type = "text", placeholder }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</span>
+      <span className="text-[11px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-semibold text-[#041E42] outline-none transition placeholder:text-[#9AAAC0] focus:border-[#004B78] focus:ring-2 focus:ring-[#004B78]/10"
+        className="mt-1 h-10 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 text-[13px] font-normal text-[#0C2454] outline-none transition placeholder:text-[#9AAAC0] focus:border-[#004B78] focus:ring-2 focus:ring-[#004B78]/10"
       />
     </label>
   );
@@ -21,13 +21,13 @@ export function FieldInput({ label, value, onChange, type = "text", placeholder 
 export function TextAreaInput({ label, value, onChange, placeholder }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</span>
+      <span className="text-[11px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={4}
-        className="mt-1 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[13px] font-semibold leading-6 text-[#041E42] outline-none transition placeholder:text-[#9AAAC0] focus:border-[#004B78] focus:ring-2 focus:ring-[#004B78]/10"
+        className="mt-1 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[13px] font-normal leading-6 text-[#0C2454] outline-none transition placeholder:text-[#9AAAC0] focus:border-[#004B78] focus:ring-2 focus:ring-[#004B78]/10"
       />
     </label>
   );

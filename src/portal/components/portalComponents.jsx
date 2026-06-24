@@ -16,7 +16,7 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
-    <header className="production-header fixed left-0 right-0 top-0 z-30 h-[58px] shadow-sm">
+    <header className="production-header fixed left-0 right-0 top-0 z-30 h-[76px] shadow-sm">
       <div className="production-header__inner h-full">
         <AppLogo />
 
@@ -80,7 +80,7 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   ];
 
   return (
-    <aside className="fixed bottom-0 left-0 top-[58px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
+    <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
       <nav className="flex-1 space-y-2 px-3 py-5">
         {menus.map((item) => {
           const Icon = item.icon;
@@ -154,7 +154,7 @@ export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
 
 export function PageShell({ children }) {
   return (
-    <main className="min-h-screen bg-white pt-[58px] md:pl-[270px]">
+    <main className="min-h-screen bg-white pt-[76px] md:pl-[270px]">
       <div className="px-3 py-3 md:px-[22px] md:py-5">{children}</div>
     </main>
   );
