@@ -16,6 +16,7 @@ import {
   ReviewWorkbench,
   SelfCarePortalBridge,
   StaffWorkspacePortal,
+  TravelSafeInternalPrototype,
   TripGuardInternalPrototype,
 } from "./lazyJourneys.js";
 
@@ -229,6 +230,21 @@ export default function JourneyRouter({
     return (
       <Suspense fallback={<JourneyFallback />}>
         <EduProtectInternalPrototype
+          sessionRole={sessionRole}
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          onSelectRole={onSelectRole}
+          onGuestLogin={() => {}}
+          onOpenJourney={openJourney}
+        />
+      </Suspense>
+    );
+  }
+
+  if (resolvedActiveJourney === "travel-safe-internal") {
+    return (
+      <Suspense fallback={<JourneyFallback />}>
+        <TravelSafeInternalPrototype
           sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}

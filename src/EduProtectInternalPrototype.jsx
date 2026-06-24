@@ -303,7 +303,7 @@ export default function EduProtectInternalPrototype({
   }
 
   function handleDownloadOffer() {
-    const fileName = step === 1 ? "Penawaran_Trip_Guard_Awal.txt" : "Penawaran_Trip_Guard_Final.txt";
+    const fileName = step === 1 ? "Penawaran_Edu_Protect_Awal.txt" : "Penawaran_Edu_Protect_Final.txt";
     const content = [
       "Penawaran Edu Protect",
       `Tahap: ${step === 1 ? "Awal" : "Final"}`,

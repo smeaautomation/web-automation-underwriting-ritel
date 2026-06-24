@@ -687,7 +687,7 @@ export default function TravelSafeInternalPrototype({
                         <SelectInput value={travelType} onChange={setTravelType} options={TRAVEL_TYPES} />
                       </div>
                       <div className="md:col-span-2">
-                        <FieldLabel label="Harga Pertanggungan" required icon={<span className="text-[#F5A623]">â—Ž</span>} />
+                        <FieldLabel label="Harga Pertanggungan" required icon={<span className="text-[#F5A623]">•</span>} />
                         <TextInput
                           value={formatCurrencyAmount(sumInsured, travelCurrency)}
                           onChange={(value) => setSumInsured(digits(value))}
@@ -971,19 +971,19 @@ export default function TravelSafeInternalPrototype({
                   <SectionCard title="Data Pembeli" subtitle="Lengkapi data pembeli untuk melanjutkan penawaran final.">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <FieldLabel label="Nomor Induk Kependudukan (NIK)" required icon={<span className="text-[#F5A623]">â—Ž</span>} />
+                        <FieldLabel label="Nomor Induk Kependudukan (NIK)" required icon={<span className="text-[#F5A623]">•</span>} />
                         <TextInput value={buyer.nik} onChange={(value) => setBuyer((current) => ({ ...current, nik: value }))} placeholder="Masukkan NIK" />
                       </div>
                       <div>
-                        <FieldLabel label="Alamat Email" required icon={<span className="text-[#F5A623]">âœ‰</span>} />
+                        <FieldLabel label="Alamat Email" required icon={<span className="text-[#F5A623]">@</span>} />
                         <TextInput value={buyer.email} onChange={(value) => setBuyer((current) => ({ ...current, email: value }))} placeholder="Masukkan email" type="email" />
                       </div>
                       <div>
-                        <FieldLabel label="Nama Lengkap Sesuai NIK" required icon={<span className="text-[#F5A623]">â—Ž</span>} />
+                        <FieldLabel label="Nama Lengkap Sesuai NIK" required icon={<span className="text-[#F5A623]">•</span>} />
                         <TextInput value={buyer.name} onChange={(value) => setBuyer((current) => ({ ...current, name: value }))} placeholder="Masukkan nama lengkap sesuai dengan NIK" />
                       </div>
                       <div>
-                        <FieldLabel label="Alamat Lengkap" required icon={<span className="text-[#F5A623]">âŒ‚</span>} />
+                        <FieldLabel label="Alamat Lengkap" required icon={<span className="text-[#F5A623]">#</span>} />
                         <TextInput value={buyer.address} onChange={(value) => setBuyer((current) => ({ ...current, address: value }))} placeholder="Masukkan alamat lengkap" />
                       </div>
                     </div>
