@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
-import { PageIntro, WorkPanel } from "../menuShared.jsx";
+import { InternalListPageIntro, ListFilterPanel, ListPaginationFooter, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, partnerStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 import {
@@ -116,6 +117,7 @@ const PRODUCT_TEMPLATE_META = {
   "Edu Protect": { icon: GraduationCap, code: "705", template: "Paket Pendidikan" },
   "Travel Safe": { icon: Plane, code: "794", template: "Paket Travel" },
 };
+const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 
 function productByTitle(title) {
   return PRODUCTS.find((product) => product.title === title) || { title, category: "Personal", desc: "Konfigurasi produk rekanan.", image: "" };
@@ -157,13 +159,6 @@ function rowCategoryLabel(row) {
   return row.product?.includes("Motor") ? "Motor" : "Mobil";
 }
 
-function rekananStatusClass(status) {
-  if (status === "Aktif") return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  if (status === "Checker") return "border-amber-100 bg-amber-50 text-amber-700";
-  if (status === "Approver") return "border-blue-100 bg-blue-50 text-blue-700";
-  return "border-slate-200 bg-slate-50 text-slate-600";
-}
-
 export default function AddPartnerMenu() {
   const [modalOpen, setModalOpen] = useState(false);
   const [openActionId, setOpenActionId] = useState(null);
@@ -171,8 +166,10 @@ export default function AddPartnerMenu() {
   const [workflowStatusOverrides, setWorkflowStatusOverrides] = useState({});
   const [renewalWorkflowStatusOverrides, setRenewalWorkflowStatusOverrides] = useState({});
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState(ALL_FILTER_LABEL);
+  const [status, setStatus] = useState("all");
   const [category, setCategory] = useState(ALL_FILTER_LABEL);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [page, setPage] = useState(1);
   const [productSearch, setProductSearch] = useState("");
   const [productCategory, setProductCategory] = useState(ALL_FILTER_LABEL);
   const [configParams, setConfigParams] = useState(() => {
@@ -197,28 +194,24 @@ export default function AddPartnerMenu() {
       }),
     [partnerRows, renewalWorkflowStatusOverrides, workflowStatusOverrides],
   );
-  const statusFilters = [
-    { label: ALL_FILTER_LABEL, count: rows.length },
-    { label: "Draf", count: rows.filter((row) => row.status === "Draf").length },
-    { label: "Checker", count: rows.filter((row) => row.status === "Checker").length },
-    { label: "Approver", count: rows.filter((row) => row.status === "Approver").length },
-    { label: "Aktif", count: rows.filter((row) => row.status === "Aktif").length },
-  ];
+  const statusFilters = buildStatusFilters(rows, partnerStatusGroup);
   const categoryFilters = [
-    { label: ALL_FILTER_LABEL, icon: categoryIcon(ALL_FILTER_LABEL) },
-    { label: "Properti", icon: categoryIcon("Properti") },
-    { label: "Mobil", icon: categoryIcon("Mobil") },
-    { label: "Motor", icon: categoryIcon("Motor") },
-    { label: "Personal", icon: categoryIcon("Personal") },
-    { label: "Lainnya", icon: categoryIcon("Lainnya") },
+    { key: ALL_FILTER_LABEL, label: ALL_FILTER_LABEL, icon: categoryIcon(ALL_FILTER_LABEL) },
+    { key: "Properti", label: "Properti", icon: categoryIcon("Properti") },
+    { key: "Mobil", label: "Mobil", icon: categoryIcon("Mobil") },
+    { key: "Motor", label: "Motor", icon: categoryIcon("Motor") },
+    { key: "Personal", label: "Personal", icon: categoryIcon("Personal") },
+    { key: "Lainnya", label: "Lainnya", icon: categoryIcon("Lainnya") },
   ];
   const filteredRows = rows.filter((row) => {
     const keyword = search.trim().toLowerCase();
-    const matchesStatus = status === ALL_FILTER_LABEL || row.status === status;
+    const matchesStatus = status === "all" || partnerStatusGroup(row) === status;
     const matchesCategory = category === ALL_FILTER_LABEL || rowCategoryLabel(row) === category || (isVehicleCategory(category) && row.category === "Kendaraan" && rowCategoryLabel(row) === category);
     const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
     return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
   });
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
   const pickerProducts = PRODUCT_PICKER_TITLES.map((title) => {
     const product = productByTitle(title);
     return { ...product, pickerTitle: title, meta: PRODUCT_TEMPLATE_META[title] || { icon: Shield, code: "", template: "Template Rekanan" } };
@@ -305,65 +298,52 @@ export default function AddPartnerMenu() {
 
   return (
     <div className="space-y-4">
-      <PageIntro
+      <InternalListPageIntro
         title="Rekanan"
-        description="Kelola pengaturan realisasi polis induk Rekanan."
+        description="Daftar rekanan yang dikonfigurasi oleh akun ini, termasuk status persetujuan, polis induk, dan periode kerja samanya."
         action={
-          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F2A62A] px-4 text-[12px] font-black text-white transition hover:bg-[#DF9620]">
+          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
             + Tambah Rekanan
           </button>
         }
       />
 
-      <WorkPanel>
-        <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {statusFilters.map((item) => (
-                  <button key={item.label} type="button" onClick={() => setStatus(item.label)} className={cls("inline-flex h-10 items-center rounded-full border px-4 text-[12px] font-black transition", status === item.label ? "border-[#004B78] bg-[#004B78] text-white shadow-[0_6px_14px_rgba(0,75,120,0.18)]" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>{item.label} ({item.count})</button>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {categoryFilters.map((item) => (
-                  <button key={item.label} type="button" onClick={() => setCategory(item.label)} className={cls("inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[12px] font-black transition", category === item.label ? "border-[#004B78] bg-[#004B78] text-white shadow-[0_6px_14px_rgba(0,75,120,0.18)]" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
-                    <item.icon className="h-4 w-4" />
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 transition focus-within:border-[#005BAC] focus-within:ring-2 focus-within:ring-blue-100 lg:w-[360px]">
-              <Search className="h-4 w-4 shrink-0 text-[#5F7A99]" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari rekanan, produk, polis induk, PKS" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] font-semibold text-[#0C2454] outline-none placeholder:text-[#7E93AA]" />
-            </label>
-          </div>
-        </div>
-      </WorkPanel>
+      <ListFilterPanel
+        statusFilters={statusFilters}
+        activeStatus={status}
+        onStatusChange={(value) => { setStatus(value); setPage(1); }}
+        categories={categoryFilters}
+        activeCategory={category}
+        onCategoryChange={(value) => { setCategory(value); setPage(1); }}
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        searchLabel="Cari rekanan"
+        searchPlaceholder="Cari rekanan, produk, polis induk, PKS"
+      />
 
-      <WorkPanel>
-        <section className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+      <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
           <div className="overflow-auto">
-            <table className="w-full min-w-[940px] text-left text-[12px]">
-              <thead className="border-b border-[#D9E1EA] bg-[#EEF5FA] text-[11px] font-bold text-[#004B78]">
-                <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className="px-4 py-3">{item}</th>)}</tr>
+            <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[940px]")}>
+              <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
+                <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>)}</tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
-              {filteredRows.map((row) => (
-                <tr key={row.id} className="hover:bg-[#F8FAFC]">
-                  <td className="whitespace-nowrap px-4 py-4 font-bold">{row.partnerName}</td>
-                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.product}</td>
-                  <td className="whitespace-nowrap px-4 py-4 font-semibold">{row.policyNo}</td>
-                  <td className="whitespace-nowrap px-4 py-4"><span className={cls("inline-flex h-6 items-center rounded-md border px-3 text-[11px] font-bold", rekananStatusClass(row.status))}>{row.status}</span></td>
-                  <td className="whitespace-nowrap px-4 py-4">
-                    <div className="font-medium">{row.period}</div>
+              <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
+              {visibleRows.map((row) => (
+                <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.partnerName}</div><div className="mt-1 text-[11px] text-[#5F7A99]">{row.partnerCode}</div></td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyNo}</td>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                    <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.period}</div>
                     <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAt}</div>
                   </td>
-                  <td className="relative whitespace-nowrap px-4 py-4">
-                    <button type="button" onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))} aria-expanded={openActionId === row.id} aria-haspopup="menu" aria-label={`Kelola rekanan ${row.partnerName} - ${row.product}`} className="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] hover:bg-[#EEF5FA]">
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}>
+                    <TableActionButton onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))}>
                       Kelola
                       <ChevronDown className="h-3.5 w-3.5" />
-                    </button>
+                    </TableActionButton>
                     {openActionId === row.id ? (
                       <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
                         <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
@@ -385,19 +365,9 @@ export default function AddPartnerMenu() {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col gap-2 border-t border-[#E7EDF4] px-4 py-3 text-[12px] text-[#5F7A99] md:flex-row md:items-center md:justify-between">
-          <p>Showing Page 1 of 1</p>
-          <div className="flex gap-2">
-            <button type="button" className="h-8 rounded-lg border border-[#D9E1EA] bg-white px-3 font-bold text-[#9AAAC0]">
-              Prev
-            </button>
-            <button type="button" className="h-8 rounded-lg bg-[#004B78] px-3 font-bold text-white">
-              Next
-            </button>
-          </div>
         </div>
-        </section>
-      </WorkPanel>
+        <ListPaginationFooter page={page} rowsPerPage={rowsPerPage} rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} totalItems={filteredRows.length} totalPages={totalPages} onPageChange={setPage} onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }} />
+      </section>
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-end bg-[#061B49]/40 p-3 md:place-items-center">

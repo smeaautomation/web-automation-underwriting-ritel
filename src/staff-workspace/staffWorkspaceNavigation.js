@@ -2,7 +2,7 @@ import { ClipboardList, CreditCard, FileText, Gauge, Settings, Shield, ShoppingC
 
 export const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dashboard", icon: Gauge },
-  { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList, badge: 5 },
+  { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList },
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: ShoppingCart },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
+import { buildStaffActionBadges, claimActionCount, policyActionCount, tasklistActionCount, withActionBadges } from "./staff-workspace/staffWorkspaceBadges.js";
 import {
   PageShell,
   Sidebar,
@@ -36,9 +37,17 @@ export default function StaffWorkspacePortal({
   const staffBranch = sessionProfile?.branch || "RO Jakarta";
   const canManageUsers = ["checker", "approver"].includes(String(staffRole).toLowerCase());
   const [activeMenu, setActiveMenu] = useState(() => readPortalMenu(defaultTab));
+  const actionBadges = useMemo(() => buildStaffActionBadges({
+    tasklist: tasklistActionCount(staffRole),
+    policies: policyActionCount(staffRole),
+    claims: claimActionCount(staffRole, staffBranch),
+  }), [staffBranch, staffRole]);
   const availableNavItems = useMemo(
-    () => STAFF_NAV_ITEMS.filter((item) => item.key !== "add-user" || canManageUsers),
-    [canManageUsers],
+    () => withActionBadges(
+      STAFF_NAV_ITEMS.filter((item) => item.key !== "add-user" || canManageUsers),
+      actionBadges,
+    ),
+    [actionBadges, canManageUsers],
   );
   const effectiveActiveMenu = availableNavItems.some((item) => item.key === activeMenu) ? activeMenu : "dashboard";
   const handleMenuChange = useCallback((nextMenu) => {
