@@ -6,16 +6,11 @@ import {
   X,
 } from "lucide-react";
 
-import { ToolbarIconButton, ToolbarRoleMenu } from "../../../components/ToolbarControls.jsx";
-import { InternalListPageIntro, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, taskReadOnlyForRole, taskStatusGroup, taskVisibleForRole } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
-
-const ROLE_OPTIONS = [
-  { key: "maker", label: "Maker" },
-  { key: "checker", label: "Checker" },
-  { key: "approver", label: "Approver" },
-];
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 
@@ -240,17 +235,6 @@ const TASK_ROWS = RAW_TASK_ROWS.map((row, index) => ({
   history: buildTaskHistory(row, index),
 }));
 
-function normalizeStaffRole(staffRole) {
-  const normalized = String(staffRole || "").trim().toLowerCase();
-  if (normalized === "checker") return "checker";
-  if (normalized === "approver") return "approver";
-  return "maker";
-}
-
-function roleLabel(roleKey) {
-  return ROLE_OPTIONS.find((item) => item.key === roleKey)?.label || "Maker";
-}
-
 function tasklistDescription(roleKey) {
   if (roleKey === "maker") {
     return "Daftar task dari pengajuan yang terkait dengan akun bisnis ini. Task yang sudah masuk ke Checker atau Approver tetap terlihat untuk pemantauan, tetapi hanya dapat dibaca.";
@@ -266,16 +250,8 @@ function defaultTaskViewMode() {
   return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
 }
 
-function simulateCustomerChange() {
-  if (typeof window === "undefined") return;
-  const nextUrl = new URL(window.location.href);
-  nextUrl.searchParams.set("simulasi", "perubahan-data");
-  nextUrl.searchParams.set("role_view", "maker");
-  window.history.pushState({}, "", nextUrl);
-}
-
 export default function TasklistMenu({ staffRole = "Maker" }) {
-  const [roleView, setRoleView] = useState(() => normalizeStaffRole(staffRole));
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [viewMode, setViewMode] = useState(defaultTaskViewMode);
   const [statusFilter, setStatusFilter] = useState("all");
   const [product, setProduct] = useState("Semua");
@@ -284,7 +260,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   const [page, setPage] = useState(1);
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [openActionId, setOpenActionId] = useState(null);
 
   const roleRows = useMemo(() => {
     return TASK_ROWS
@@ -314,21 +290,14 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
         title="Tasklist"
         description={tasklistDescription(roleView)}
         action={
-          <div className="flex shrink-0 items-center gap-2 pt-1 lg:pt-0">
-            <ToolbarIconButton title="Simulasi isi semua field" onClick={simulateCustomerChange} />
-            <ToolbarRoleMenu
-              title={`View as ${roleLabel(roleView)}`}
-              open={roleMenuOpen}
-              onToggle={() => setRoleMenuOpen((value) => !value)}
-              options={ROLE_OPTIONS}
-              selectedKey={roleView}
-              onSelect={(role) => {
-                setRoleView(role);
-                setPage(1);
-                setRoleMenuOpen(false);
-              }}
-            />
-          </div>
+          <InternalPageActions
+            roleView={roleView}
+            simulationKey="perubahan-data"
+            onRoleChange={(role) => {
+              setRoleView(role);
+              setPage(1);
+            }}
+          />
         }
       />
 
@@ -345,8 +314,8 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
         utility={<ListViewToggle viewMode={viewMode} onChange={setViewMode} />}
       />
 
-      <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-        {viewMode === "table" ? <TaskTable rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} /> : <TaskCards rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} />}
+      <InternalTableShell>
+        {viewMode === "table" ? <TaskTable rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} openActionId={openActionId} setOpenActionId={setOpenActionId} /> : <TaskCards rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} openActionId={openActionId} setOpenActionId={setOpenActionId} />}
         <ListPaginationFooter
           page={page}
           rowsPerPage={rowsPerPage}
@@ -356,77 +325,66 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
           onPageChange={setPage}
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
         />
-      </section>
+      </InternalTableShell>
       {auditTrailTarget ? <TaskHistoryModal task={auditTrailTarget} onClose={() => setAuditTrailTarget(null)} /> : null}
       {reviewTarget ? <TaskReviewModal task={reviewTarget} onClose={() => setReviewTarget(null)} /> : null}
     </div>
   );
 }
 
-function TaskTable({ rows, onOpenHistory, onOpenReview }) {
+function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
   if (!rows.length) return <EmptyState />;
   return (
-    <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
-      <div className="overflow-auto">
-        <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[940px]")}>
-          <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
-            <tr>
-              {["Nasabah", "Produk", "Perubahan", "Status", "Tanggal", "Aksi"].map((item) => (
-                <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
-            {rows.map((row) => (
-              <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.customer}</div>
-                  <div className="mt-1 text-[11px] text-[#5F7A99]">{row.category}</div>
-                </td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <div className="font-medium text-[#304B68]">{row.product}</div>
-                  <div className="mt-1 max-w-[200px] truncate text-[11px] text-[#5F7A99]">{row.object}</div>
-                </td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <div className="mt-1 font-medium text-[#041E42]">{row.changedField}</div>
-                  <div className="mt-1 max-w-[240px] truncate text-[11px] text-[#5F7A99]">{row.change}</div>
-                </td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <StatusPill>{row.status}</StatusPill>
-                  <div className="mt-1 text-[11px] text-[#5F7A99]">{row.owner}{row.readOnly ? " - Read only" : ""}</div>
-                </td>
-                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDate}</td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <div className="flex flex-col gap-2">
-                    <button type="button" onClick={() => onOpenReview(row)} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] transition-colors duration-200 hover:bg-[#EEF5FA]">
-                      <Eye className="h-3.5 w-3.5" />
-                      {row.readOnly ? "Lihat Detail" : row.nextAction}
-                    </button>
-                    <button type="button" onClick={() => onOpenHistory(row)} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[#CFE3F5] bg-[#F7FBFF] px-3 text-[12px] font-medium text-[#1B4F86] transition-colors duration-200 hover:bg-[#EEF6FC]">
-                      <History className="h-3.5 w-3.5" />
-                      Lihat Riwayat
-                    </button>
-                  </div>
-                </td>
-              </tr>
+    <div className="overflow-auto">
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[940px]")}>
+        <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
+          <tr>
+            {["Tertanggung", "Produk", "Perubahan", "Status", "Tanggal", "Aksi"].map((item) => (
+              <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
+          {rows.map((row) => (
+            <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.customer}</div>
+              </td>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <div className="font-medium text-[#304B68]">{row.product}</div>
+                <div className="mt-1 max-w-[200px] truncate text-[11px] text-[#5F7A99]">{row.object}</div>
+              </td>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <div className="mt-1 font-medium text-[#041E42]">{row.changedField}</div>
+              </td>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <StatusPill>{row.status}</StatusPill>
+              </td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDate}</td>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <RowActionMenu
+                  open={openActionId === row.id}
+                  onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                  actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function TaskCards({ rows, onOpenHistory, onOpenReview }) {
+function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
   if (!rows.length) return <EmptyState />;
   return (
-    <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid min-w-0 gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
       {rows.map((row) => (
         <article key={row.id} className="min-w-0 rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="mt-1 truncate text-[15px] font-medium text-[#041E42]">{row.customer}</h2>
-              <div className="mt-1 text-[12px] text-[#5F7A99]">{row.category}{row.readOnly ? " - Read only" : ""}</div>
             </div>
             <StatusPill>{row.status}</StatusPill>
           </div>
@@ -439,23 +397,17 @@ function TaskCards({ rows, onOpenHistory, onOpenReview }) {
           <div className="mt-3 rounded-lg border border-[#E7EDF4] bg-white px-3 py-2">
             <div className="text-[11px] text-[#5F7A99]">Perubahan</div>
             <div className="mt-1 text-[12px] font-medium text-[#041E42]">{row.changedField}</div>
-            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.change}</div>
           </div>
 
           <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[#E7EDF4] pt-3">
             <div className="min-w-0">
               <span className="truncate text-[12px] text-[#5F7A99]">{row.dueDate}</span>
             </div>
-            <button type="button" onClick={() => onOpenReview(row)} className={cls(
-              "inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 text-[12px] font-medium transition-colors duration-200",
-              row.readOnly ? "border border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]" : "bg-[#004B78] text-white hover:bg-[#003F65]",
-            )}>
-              <FileSearch className="h-3.5 w-3.5" />
-              {row.readOnly ? "Detail" : "Tinjau"}
-            </button>
-            <button type="button" onClick={() => onOpenHistory(row)} aria-label={`Lihat riwayat ${row.customer}`} title="Lihat riwayat" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86] transition-colors duration-200 hover:bg-[#EEF6FC]">
-              <History className="h-3.5 w-3.5" />
-            </button>
+            <RowActionMenu
+              open={openActionId === row.id}
+              onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+              actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
+            />
           </div>
         </article>
       ))}
@@ -508,6 +460,19 @@ function getReviewActions(task) {
     { label: "Kirim ke Underwriting", tone: "outline" },
     { label: "Minta Koreksi Data", tone: "danger" },
   ];
+}
+
+function getTaskRowActions(row, onOpenReview, onOpenHistory) {
+  const actions = [
+    { label: "Lihat Detail", icon: Eye, onClick: () => onOpenReview(row) },
+    { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
+  ];
+
+  if (!row.readOnly) {
+    actions.push({ label: row.nextAction, icon: FileSearch, onClick: () => onOpenReview(row) });
+  }
+
+  return actions;
 }
 
 function TaskReviewModal({ task, onClose }) {
@@ -613,64 +578,41 @@ function TaskReviewModal({ task, onClose }) {
 
 function TaskHistoryModal({ task, onClose }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
-        <div className="border-b border-[#E3EAF2] px-4 py-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[13px] font-normal leading-5 text-[#0C2454]">
-                <History className="h-4 w-4 text-[#1B4F86]" />
-                Riwayat Aktivitas Task
-              </div>
-              <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{task.customer} - {task.product}</div>
-            </div>
-            <button type="button" onClick={onClose} aria-label="Tutup riwayat aktivitas task" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="border-b border-[#EEF2F6] bg-[#FBFCFE] px-4 py-3">
-          <div className="flex flex-wrap gap-2">
-            <TaskActivityPill tone={task.impact}>{task.impact}</TaskActivityPill>
-            <TaskActivityPill>{task.owner}</TaskActivityPill>
-            <TaskActivityPill>{task.category}</TaskActivityPill>
-          </div>
-          <div className="mt-2 text-[12px] leading-5 text-[#304B68]">
-            {task.product} - {task.object}
-          </div>
-        </div>
-
-        <div className="max-h-[60vh] overflow-auto px-4 py-4">
-          <div className="space-y-3">
-            {task.history.map((event, index) => (
-              <div key={`${task.id}-${event.title}`} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <div className="h-2.5 w-2.5 rounded-full bg-[#1B4F86]" />
-                  {index < task.history.length - 1 ? <div className="mt-1 h-full w-px bg-[#D9E1EA]" /> : null}
-                </div>
-                <div className="min-w-0 pb-3">
-                  <div className="text-[12px] font-normal leading-5 text-[#0C2454]">{event.title}</div>
-                  <div className="mt-0.5 text-[11px] font-normal leading-5 text-[#7E91A8]">{event.time}</div>
-                  <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-normal leading-4 text-[#5F7A99]">
-                    <span className="rounded-full bg-[#F1F5F9] px-2 py-1">{event.actor}</span>
-                    <span className="rounded-full bg-[#F1F5F9] px-2 py-1">{event.channel}</span>
-                    <span className="rounded-full bg-[#EEF6FC] px-2 py-1 text-[#1B4F86]">{event.status}</span>
-                  </div>
-                  <div className="mt-2 text-[12px] font-normal leading-5 text-[#304B68]">{event.detail}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+    <ListHistoryModal
+      open={Boolean(task)}
+      title="Riwayat Aktivitas Task"
+      subtitle={`${task.customer} - ${task.product}`}
+      summary={`${task.product} - ${task.object}`}
+      badges={[
+        { label: task.impact, tone: taskActivityTone(task.impact) },
+        { label: task.owner, tone: taskActivityTone() },
+        { label: task.category, tone: taskActivityTone() },
+      ]}
+      items={task.history.map((event) => ({
+        ...event,
+        badges: [
+          { label: event.actor, tone: "bg-[#F1F5F9]" },
+          { label: event.channel, tone: "bg-[#F1F5F9]" },
+          { label: event.status, tone: event.status === "Perubahan data" ? "bg-[#EEF6FC] text-[#1B4F86]" : "bg-[#EEF6FC] text-[#1B4F86]" },
+        ],
+      }))}
+      ariaLabel="Tutup riwayat aktivitas task"
+      onClose={onClose}
+    />
   );
+}
+
+function taskActivityTone(tone = "default") {
+  if (tone === "Underwriter Approval") return "border-rose-100 bg-rose-50 text-rose-700";
+  if (tone === "Blok Pembayaran") return "border-amber-100 bg-amber-50 text-amber-800";
+  if (tone === "Bisa Dilanjutkan") return "border-emerald-100 bg-emerald-50 text-emerald-700";
+  if (tone === "Perubahan data") return "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]";
+  return "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]";
 }
 
 function EmptyState() {
   return (
-    <div className="rounded-xl border border-dashed border-[#C9D8E8] bg-white px-5 py-10 text-center">
+    <div className="px-5 py-10 text-center">
       <FileSearch className="mx-auto h-8 w-8 text-[#004B78]" />
       <div className="mt-3 text-[15px] font-medium text-[#041E42]">Tidak ada pekerjaan pada filter ini</div>
       <p className="mx-auto mt-2 max-w-[420px] text-[12px] leading-5 text-[#5F7A99]">

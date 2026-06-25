@@ -284,7 +284,7 @@ export function PromoProductPicker({ selected, onToggle }) {
 export function StaffListView({ page, items, filters, activeFilter, onFilterChange }) {
   return (
     <div className="space-y-3">
-      <PageIntro title={page.label} description={page.subtitle} />
+      <PageIntro title={page.label} description={page.subtitle} action={page.action} />
       {filters?.length ? <FilterPills items={filters} active={activeFilter} onChange={onFilterChange} /> : null}
       <WorkPanel><div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white"><div className="divide-y divide-[#E7EDF4]">{items.map((item) => <div key={item.title} className="grid gap-3 px-4 py-3 hover:bg-[#F8FAFC] md:grid-cols-[minmax(0,1fr)_160px_120px] md:items-center"><div><div className="text-[14px] font-bold text-[#041E42]">{item.title}</div><div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{item.sub}</div></div><div className="text-[12px] font-bold text-[#304B68]">{item.value}</div><div className="md:text-right"><StaffBadge>{item.status}</StaffBadge></div></div>)}</div></div></WorkPanel>
     </div>
@@ -294,7 +294,7 @@ export function StaffListView({ page, items, filters, activeFilter, onFilterChan
 export function StaffCardGrid({ page, items, filters, activeFilter, onFilterChange }) {
   return (
     <div className="space-y-3">
-      <PageIntro title={page.label} description={page.subtitle} />
+      <PageIntro title={page.label} description={page.subtitle} action={page.action} />
       {filters?.length ? <FilterPills items={filters} active={activeFilter} onChange={onFilterChange} /> : null}
       <WorkPanel><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{items.map((item) => <div key={item.title} className="rounded-xl border border-[#D9E1EA] bg-white p-4"><div className="grid h-10 w-10 place-items-center rounded-lg bg-[#EEF5FA] text-[12px] font-black text-[#004B78]">{String(item.value).slice(0, 2)}</div><div className="mt-3 font-bold text-[#041E42]">{item.title}</div><div className="mt-1 text-[12px] text-[#5F7A99]">{item.sub}</div><div className="mt-4"><StaffBadge>{item.status}</StaffBadge></div></div>)}</div></WorkPanel>
     </div>

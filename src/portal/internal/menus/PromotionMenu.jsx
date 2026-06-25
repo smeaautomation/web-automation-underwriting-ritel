@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { Building2, Car, ChevronDown, CreditCard, Eye, FileText, History, Pencil, Power, Search, Settings, User, X } from "lucide-react";
 
 import { PRODUCTS, PROMOS } from "../menuData.js";
-import { InternalListPageIntro, ListFilterPanel, ListPaginationFooter, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, promotionStatusGroup } from "../internalListSemantics.js";
 import { StaffField } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
@@ -73,35 +75,25 @@ function PromoHistoryModal({ promo, onClose }) {
   if (!promo) return null;
   const historyItems = buildPromoHistory(promo);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-[#041E42]">Riwayat Promosi</div>
-            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{promo.code} - {promo.products}</div>
-          </div>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup riwayat promosi">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="space-y-2 bg-[#FBFCFE] p-4">
-          {historyItems.map((entry) => (
-            <div key={entry.title} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-[12px] font-medium text-[#041E42]">{entry.title}</div>
-                <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
-              </div>
-              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ListHistoryModal
+      open={Boolean(promo)}
+      title="Riwayat Promosi"
+      subtitle={`${promo.code} - ${promo.products}`}
+      items={historyItems}
+      summary={`${promo.discount} - ${promo.period}`}
+      badges={[
+        { label: promo.status, tone: promo.status === "Aktif" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-[#D9E1EA] bg-white text-[#5F7A99]" },
+        { label: promo.category, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
+      ]}
+      ariaLabel="Tutup riwayat promosi"
+      onClose={onClose}
+    />
   );
 }
 
-export default function PromotionMenu() {
+export default function PromotionMenu({ staffRole = "Maker" }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [editingPromo, setEditingPromo] = useState(null);
   const [modalMode, setModalMode] = useState("create");
   const [openActionCode, setOpenActionCode] = useState(null);
@@ -185,7 +177,11 @@ export default function PromotionMenu() {
 
   return (
     <div className="space-y-4">
-      <InternalListPageIntro title="Promosi" description="Daftar promo yang dibuat oleh akun ini, termasuk produk yang berlaku, periode aktif, kuota, dan status tindak lanjutnya." />
+      <InternalListPageIntro
+        title="Promosi"
+        description="Daftar promo yang dibuat oleh akun ini, termasuk produk yang berlaku, periode aktif, kuota, dan status tindak lanjutnya."
+        action={<InternalPageActions roleView={roleView} simulationKey="promosi" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
+      />
       <ListFilterPanel
         statusFilters={statusFilters}
         activeStatus={status}
@@ -203,8 +199,8 @@ export default function PromotionMenu() {
         <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
           <div className="overflow-auto">
           <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[980px]")}>
-            <thead className={INTERNAL_LIST_TABLE_STYLES.head}><tr>{["Kode Promo", "Produk Diskon", "Diskon", "Kuota", "Periode", "Status", "Aksi"].map((item) => <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>)}</tr></thead>
-            <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>{visibleRows.map((promo) => <tr key={`${promo.code}-${promo.period}`} className={INTERNAL_LIST_TABLE_STYLES.row}><td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{promo.code}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.products}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.discount}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.quota}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.period}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{promo.status}</StatusPill></td><td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}><TableActionButton onClick={() => setOpenActionCode((current) => (current === promo.code ? null : promo.code))}>Kelola<ChevronDown className="h-3.5 w-3.5" /></TableActionButton>{openActionCode === promo.code ? <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl"><button type="button" role="menuitem" onClick={() => openPromoModal(promo, "detail")} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button><button type="button" role="menuitem" onClick={() => { setHistoryPromo(promo); setOpenActionCode(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><History className="h-3.5 w-3.5" />Lihat Riwayat</button><button type="button" role="menuitem" onClick={() => openPromoModal(promo, "edit")} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Promosi</button><button type="button" role="menuitem" onClick={() => togglePromoStatus(promo)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{promo.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button></div> : null}</td></tr>)}</tbody>
+            <thead className={INTERNAL_LIST_TABLE_STYLES.head}><tr>{["Kode Promo", "Produk", "Diskon", "Kuota", "Periode", "Status", "Aksi"].map((item) => <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>)}</tr></thead>
+            <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>{visibleRows.map((promo) => <tr key={`${promo.code}-${promo.period}`} className={INTERNAL_LIST_TABLE_STYLES.row}><td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{promo.code}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.products}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.discount}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.quota}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.period}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{promo.status}</StatusPill></td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><RowActionMenu open={openActionCode === promo.code} onOpenChange={(nextOpen) => setOpenActionCode(nextOpen ? promo.code : null)} actions={[{ label: "Lihat Detail", icon: Eye, onClick: () => openPromoModal(promo, "detail") }, { label: "Lihat Riwayat", icon: History, onClick: () => { setHistoryPromo(promo); } }, { label: "Edit Promosi", icon: Pencil, onClick: () => openPromoModal(promo, "edit") }, { label: promo.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => togglePromoStatus(promo) }]} /></td></tr>)}</tbody>
           </table>
           </div>
         </div>

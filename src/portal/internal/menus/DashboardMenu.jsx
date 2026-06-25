@@ -2,9 +2,12 @@ import React, { useState } from "react";
 import { CheckCircle2, ClipboardList, FileText, ShoppingCart } from "lucide-react";
 
 import { TASKS } from "../menuData.js";
+import { InternalPageActions } from "../InternalPageActions.jsx";
 import { FilterPills, PageIntro, StaffPipeline, StaffStat, StaffTaskTable, WorkPanel } from "../menuShared.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 
-export default function DashboardMenu() {
+export default function DashboardMenu({ staffRole = "Maker" }) {
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [activeFilter, setActiveFilter] = useState("Ringkasan");
   const filters = ["Ringkasan", "Pipeline", "Tasklist", "Klaim"];
   const showOverview = activeFilter === "Ringkasan";
@@ -13,7 +16,7 @@ export default function DashboardMenu() {
 
   return (
     <div className="space-y-3">
-      <PageIntro title="Dashboard" description="Monitoring aktivitas staff, pipeline penawaran, task prioritas, dan status transaksi." action={<span className="rounded-lg bg-[#EEF5FA] px-3 py-2 text-[11px] font-bold text-[#004B78]">Data diperbarui: 18 Mei 2026 09:30 WIB</span>} />
+      <PageIntro title="Dashboard" description="Monitoring aktivitas staff, pipeline penawaran, task prioritas, dan status transaksi." action={<InternalPageActions roleView={roleView} simulationKey="dashboard" onRoleChange={setRoleView} />} />
       <FilterPills items={filters} active={activeFilter} onChange={setActiveFilter} />
       {showOverview ? (
         <WorkPanel>

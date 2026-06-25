@@ -4,7 +4,6 @@ import {
   Building2,
   Bike,
   Car,
-  ChevronDown,
   CreditCard,
   Eye,
   GraduationCap,
@@ -21,7 +20,9 @@ import {
 } from "lucide-react";
 
 import { PRODUCTS } from "../menuData.js";
-import { InternalListPageIntro, ListFilterPanel, ListPaginationFooter, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, partnerStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
@@ -184,35 +185,25 @@ function RekananHistoryModal({ row, onClose }) {
   if (!row) return null;
   const historyItems = buildRekananHistory(row);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-[#041E42]">Riwayat Rekanan</div>
-            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.partnerName} - {row.product}</div>
-          </div>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup riwayat rekanan">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="space-y-2 bg-[#FBFCFE] p-4">
-          {historyItems.map((entry) => (
-            <div key={entry.title} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-[12px] font-medium text-[#041E42]">{entry.title}</div>
-                <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
-              </div>
-              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ListHistoryModal
+      open={Boolean(row)}
+      title="Riwayat Rekanan"
+      subtitle={`${row.partnerName} - ${row.product}`}
+      items={historyItems}
+      summary={`${row.policyNo} - ${row.period}`}
+      badges={[
+        { label: row.status, tone: "border-amber-200 bg-amber-50 text-amber-800" },
+        { label: row.pic, tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
+      ]}
+      ariaLabel="Tutup riwayat rekanan"
+      onClose={onClose}
+    />
   );
 }
 
-export default function AddPartnerMenu() {
+export default function AddPartnerMenu({ staffRole = "Maker" }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [openActionId, setOpenActionId] = useState(null);
   const [partnerRows, setPartnerRows] = useState(REKANAN_ROWS);
   const [workflowStatusOverrides, setWorkflowStatusOverrides] = useState({});
@@ -354,11 +345,7 @@ export default function AddPartnerMenu() {
       <InternalListPageIntro
         title="Rekanan"
         description="Daftar rekanan yang dikonfigurasi oleh akun ini, termasuk status persetujuan, polis induk, dan periode kerja samanya."
-        action={
-          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
-            + Tambah Rekanan
-          </button>
-        }
+        action={<InternalPageActions roleView={roleView} simulationKey="rekanan" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
 
       <ListFilterPanel
@@ -372,6 +359,11 @@ export default function AddPartnerMenu() {
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchLabel="Cari rekanan"
         searchPlaceholder="Cari rekanan, produk, polis induk, PKS"
+        action={
+          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
+            + Tambah Rekanan
+          </button>
+        }
       />
 
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
@@ -393,19 +385,17 @@ export default function AddPartnerMenu() {
                     <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAt}</div>
                   </td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}>
-                    <TableActionButton onClick={() => setOpenActionId((current) => (current === row.id ? null : row.id))}>
-                      Kelola
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    </TableActionButton>
-                    {openActionId === row.id ? (
-                      <div role="menu" className="absolute right-4 top-12 z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { view: "detail" })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Eye className="h-3.5 w-3.5" />Lihat Detail</button>
-                        <button type="button" role="menuitem" onClick={() => { setHistoryTarget(row); setOpenActionId(null); }} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><History className="h-3.5 w-3.5" />Lihat Riwayat</button>
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><Pencil className="h-3.5 w-3.5" />Edit Rekanan</button>
-                        <button type="button" role="menuitem" onClick={() => openConfigPage(row.product, row, { renew: true })} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-medium text-[#304B68] hover:bg-[#F8FAFC]"><RefreshCw className="h-3.5 w-3.5" />Perpanjang</button>
-                        <button type="button" role="menuitem" onClick={() => toggleRowStatus(row)} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-[#B42318] hover:bg-[#FFF5F5]"><Power className="h-3.5 w-3.5" />{row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}</button>
-                      </div>
-                    ) : null}
+                    <RowActionMenu
+                      open={openActionId === row.id}
+                      onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                      actions={[
+                        { label: "Lihat Detail", icon: Eye, onClick: () => openConfigPage(row.product, row, { view: "detail" }) },
+                        { label: "Lihat Riwayat", icon: History, onClick: () => setHistoryTarget(row) },
+                        { label: "Edit Rekanan", icon: Pencil, onClick: () => openConfigPage(row.product, row) },
+                        { label: "Perpanjang", icon: RefreshCw, onClick: () => openConfigPage(row.product, row, { renew: true }) },
+                        { label: row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => toggleRowStatus(row) },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

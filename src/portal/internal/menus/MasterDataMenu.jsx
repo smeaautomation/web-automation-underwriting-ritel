@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Boxes, Edit3, FileText, Plus, ShieldCheck, SlidersHorizontal, UserCog } from "lucide-react";
+import { Boxes, Edit3, Eye, FileText, History, Plus, ShieldCheck, SlidersHorizontal, UserCog, X } from "lucide-react";
 
-import { InternalListPageIntro, ListFilterPanel, ListPaginationFooter, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, masterStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
@@ -82,7 +84,15 @@ const TAB_CONFIG = {
   },
 };
 
-function MasterTable({ columns, rows, mapRow }) {
+function buildMasterActions(row, onOpenDetail, onOpenHistory, onOpenEdit) {
+  return [
+    { label: "Lihat Detail", icon: Eye, onClick: () => onOpenDetail(row) },
+    { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
+    { label: "Edit", icon: Edit3, onClick: () => onOpenEdit(row) },
+  ];
+}
+
+function MasterTable({ columns, rows, mapRow, openActionKey, setOpenActionKey, onOpenDetail, onOpenHistory, onOpenEdit }) {
   return (
     <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
       <div className="overflow-x-auto">
@@ -104,10 +114,11 @@ function MasterTable({ columns, rows, mapRow }) {
                   </td>
                 ))}
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <TableActionButton>
-                    <Edit3 className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    Edit
-                  </TableActionButton>
+                  <RowActionMenu
+                    open={openActionKey === `${columns[0]}-${rowIndex}`}
+                    onOpenChange={(nextOpen) => setOpenActionKey(nextOpen ? `${columns[0]}-${rowIndex}` : null)}
+                    actions={buildMasterActions(row, onOpenDetail, onOpenHistory, onOpenEdit)}
+                  />
                 </td>
               </tr>
             ))}
@@ -118,12 +129,17 @@ function MasterTable({ columns, rows, mapRow }) {
   );
 }
 
-export default function MasterDataMenu() {
+export default function MasterDataMenu({ staffRole = "Maker" }) {
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [activeTab, setActiveTab] = useState("paket");
   const [status, setStatus] = useState("all");
   const [query, setQuery] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [detailRow, setDetailRow] = useState(null);
+  const [historyRow, setHistoryRow] = useState(null);
+  const [editRow, setEditRow] = useState(null);
+  const [openActionKey, setOpenActionKey] = useState(null);
   const config = TAB_CONFIG[activeTab];
   const categoryFilters = TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon }));
   const statusFilters = useMemo(() => buildStatusFilters(config.rows, masterStatusGroup), [config.rows]);
@@ -144,12 +160,7 @@ export default function MasterDataMenu() {
       <InternalListPageIntro
         title="Master Data"
         description="Kelola referensi produk, paket manfaat, tarif, dokumen, dan role akses yang dipakai oleh proses penawaran sampai penerbitan polis."
-        action={
-          <button type="button" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
-            <Plus className="h-4 w-4" strokeWidth={2.2} />
-            Tambah Data
-          </button>
-        }
+        action={<InternalPageActions roleView={roleView} simulationKey="master-data" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
 
       <ListFilterPanel
@@ -163,13 +174,71 @@ export default function MasterDataMenu() {
         onSearchChange={(value) => { setQuery(value); setPage(1); }}
         searchLabel="Cari master data"
         searchPlaceholder="Cari produk, paket, tarif, dokumen, role"
+        action={
+          <button type="button" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            Tambah Data
+          </button>
+        }
       />
 
       <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
         <div className="mb-3 text-[12px] leading-5 text-[#5F7A99]">{config.description}</div>
-        <MasterTable columns={config.columns} rows={visibleRows} mapRow={config.mapRow} />
+        <MasterTable columns={config.columns} rows={visibleRows} mapRow={config.mapRow} openActionKey={openActionKey} setOpenActionKey={setOpenActionKey} onOpenDetail={setDetailRow} onOpenHistory={setHistoryRow} onOpenEdit={setEditRow} />
         <ListPaginationFooter page={page} rowsPerPage={rowsPerPage} rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} totalItems={filteredRows.length} totalPages={totalPages} onPageChange={setPage} onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }} />
       </section>
+      <MasterInfoModal title="Detail Master Data" row={detailRow} onClose={() => setDetailRow(null)} />
+      <MasterHistoryModal row={historyRow} onClose={() => setHistoryRow(null)} />
+      <MasterInfoModal title="Edit Master Data" row={editRow} onClose={() => setEditRow(null)} />
     </div>
+  );
+}
+
+function MasterInfoModal({ title, row, onClose }) {
+  if (!row) return null;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[520px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
+          <div className="min-w-0">
+            <div className="text-[15px] font-bold text-[#041E42]">{title}</div>
+            <div className="mt-1 text-[12px] text-[#5F7A99]">Ringkasan data yang dipilih.</div>
+          </div>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup informasi master data">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="space-y-2 bg-[#FBFCFE] p-4">
+          {Object.entries(row).map(([key, value]) => (
+            <div key={key} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
+              <div className="text-[11px] font-bold uppercase text-[#5F7A99]">{key}</div>
+              <div className="mt-1 text-[12px] font-medium text-[#041E42]">{String(value)}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MasterHistoryModal({ row, onClose }) {
+  if (!row) return null;
+  return (
+    <ListHistoryModal
+      open={Boolean(row)}
+      title="Riwayat Perubahan"
+      subtitle={row.product || row.role || row.document || row.parameter || row.code || "Master Data"}
+      summary="Perubahan konfigurasi master data yang memengaruhi proses operasional."
+      badges={[
+        { label: row.status || "Aktif", tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
+      ]}
+      items={[
+        { title: "Data dibuat", time: row.updatedAt || row.period || "Tercatat", detail: "Konfigurasi awal direkam pada master data." },
+        { title: "Data diperbarui", time: row.updatedAt || row.period || "Pembaruan terakhir", detail: `Perubahan terakhir terkait ${row.product || row.role || row.document || row.parameter || row.code}.` },
+        { title: "Status aktif", time: row.status || "Aktif", detail: "Konfigurasi saat ini digunakan pada alur penawaran dan penerbitan polis." },
+      ]}
+      ariaLabel="Tutup riwayat perubahan"
+      onClose={onClose}
+    />
   );
 }

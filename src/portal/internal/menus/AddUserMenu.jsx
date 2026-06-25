@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Pencil, Power, Search } from "lucide-react";
 
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { RowActionMenu } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 
@@ -54,16 +57,19 @@ function createFormFromUser(user) {
   };
 }
 
-export default function AddUserMenu() {
+export default function AddUserMenu({ staffRole = "Maker" }) {
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [mode, setMode] = useState("list");
   const [query, setQuery] = useState("");
   const [form, setForm] = useState(EMPTY_FORM);
+  const [users, setUsers] = useState(USER_ROWS);
+  const [openActionEmail, setOpenActionEmail] = useState(null);
 
   const rows = useMemo(() => {
     const needle = normalizeQuery(query);
-    if (!needle) return USER_ROWS;
-    return USER_ROWS.filter((user) => [user.name, user.email, user.nik, user.crmId, user.role, user.unit, user.branch].some((value) => normalizeQuery(value).includes(needle)));
-  }, [query]);
+    if (!needle) return users;
+    return users.filter((user) => [user.name, user.email, user.nik, user.crmId, user.role, user.unit, user.branch].some((value) => normalizeQuery(value).includes(needle)));
+  }, [query, users]);
 
   function openCreate() {
     setForm(EMPTY_FORM);
@@ -73,6 +79,15 @@ export default function AddUserMenu() {
   function openEdit(user) {
     setForm(createFormFromUser(user));
     setMode("form");
+  }
+
+  function toggleUserStatus(user) {
+    setUsers((current) =>
+      current.map((item) =>
+        item.email === user.email ? { ...item, status: item.status === "Aktif" ? "Non Aktif" : "Aktif" } : item,
+      ),
+    );
+    setOpenActionEmail(null);
   }
 
   function updateForm(field) {
@@ -137,11 +152,7 @@ export default function AddUserMenu() {
       <PageIntro
         title="Add User"
         description="Daftar user internal yang sudah terdaftar pada portal dan mapping role aksesnya."
-        action={
-          <button type="button" onClick={openCreate} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F2A62A] px-4 text-[13px] font-black text-white shadow-sm hover:bg-[#DF9620]">
-            + Add User
-          </button>
-        }
+        action={<InternalPageActions roleView={roleView} simulationKey="add-user" onRoleChange={setRoleView} />}
       />
       <WorkPanel>
         <div className="rounded-xl border border-[#D9E1EA] bg-white p-4">
@@ -150,10 +161,15 @@ export default function AddUserMenu() {
               <h2 className="text-[18px] font-black text-[#004B78]">Daftar User Internal</h2>
               <p className="mt-1 text-[13px] leading-5 text-[#5F7A99]">Halaman ini mengatur profil, role, cabang, dan status akses portal.</p>
             </div>
-            <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 lg:w-[380px]">
-              <Search className="h-4 w-4 text-[#9AAAC0]" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, email, CRM ID, atau role" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]" />
-            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 lg:w-[380px]">
+                <Search className="h-4 w-4 text-[#9AAAC0]" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, email, CRM ID, atau role" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]" />
+              </label>
+              <button type="button" onClick={openCreate} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white shadow-sm hover:bg-[#003F65]">
+                + Add User
+              </button>
+            </div>
           </div>
 
           <div className="mt-4 overflow-auto rounded-xl border border-[#D9E1EA] bg-white">
@@ -182,7 +198,16 @@ export default function AddUserMenu() {
                     <td className="px-3 py-3 font-semibold text-[#304B68]">{user.phone}</td>
                     <td className="px-3 py-3"><span className={cls("inline-flex rounded-md border px-2.5 py-1 text-[11px] font-black", roleBadgeClass())}>{user.role}</span></td>
                     <td className="px-3 py-3"><span className={cls("inline-flex rounded-md border px-2.5 py-1 text-[11px] font-black", statusBadgeClass(user.status))}>{user.status}</span></td>
-                    <td className="px-3 py-3"><button type="button" onClick={() => openEdit(user)} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-black text-[#004B78] hover:bg-[#EEF5FA]">Edit</button></td>
+                    <td className="px-3 py-3">
+                      <RowActionMenu
+                        open={openActionEmail === user.email}
+                        onOpenChange={(nextOpen) => setOpenActionEmail(nextOpen ? user.email : null)}
+                        actions={[
+                          { label: "Edit", icon: Pencil, onClick: () => openEdit(user) },
+                          { label: user.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => toggleUserStatus(user) },
+                        ]}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>

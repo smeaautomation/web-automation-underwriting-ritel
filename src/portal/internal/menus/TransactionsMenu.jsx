@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, FileText, History, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet, X } from "lucide-react";
+import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, Eye, FileText, History, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet, X } from "lucide-react";
 
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
 import { PRODUCT_POLICY_CODES } from "../menuData.js";
 import { cls } from "../menuUtils.js";
@@ -476,8 +478,8 @@ function DetailView({ row, onBack }) {
       <DetailCard>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="grid gap-6 border-[#DCE5F2] lg:border-r lg:pr-8"><DetailInfo icon={ShieldCheck} label="Nomor Polis" value={row.policyNumber} /><DetailInfo icon={CalendarDays} label="Tanggal Dibayarkan" value={detail.paidAt} /></div>
-          <div className="grid gap-6 border-[#DCE5F2] lg:border-r lg:pr-8"><DetailInfo icon={FileText} label="Invoice" value={row.invoice} /><DetailInfo icon={Wallet} label="Total Premi Dibayarkan" value={detail.premium || row.premium} /></div>
-          <div className="grid gap-6"><DetailInfo icon={Tag} label="Tipe Polis" value={row.product} badge /><DetailInfo icon={CheckCircle2} label="Status Pembayaran" value={row.paymentStatus} badge /></div>
+          <div className="grid gap-6 border-[#DCE5F2] lg:border-r lg:pr-8"><DetailInfo icon={FileText} label="Invoice" value={row.invoice} /><DetailInfo icon={Wallet} label="Premi Dibayarkan" value={detail.premium || row.premium} /></div>
+          <div className="grid gap-6"><DetailInfo icon={Tag} label="Produk" value={row.product} badge /><DetailInfo icon={CheckCircle2} label="Status Pembayaran" value={row.paymentStatus} badge /></div>
         </div>
       </DetailCard>
       <BuyerDetailCard buyer={buyer} />
@@ -512,38 +514,34 @@ function buildPolicyHistory(row) {
   ];
 }
 
+function buildPolicyActions(row, onOpenDetail, onOpenHistory) {
+  return [
+    { label: "Lihat Detail", icon: Eye, onClick: () => onOpenDetail(row) },
+    { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
+  ];
+}
+
 function PolicyHistoryModal({ row, onClose }) {
   if (!row) return null;
   const historyItems = buildPolicyHistory(row);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
-      <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-[#D9E1EA] bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7EDF4] px-4 py-3">
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-[#041E42]">Riwayat Polis</div>
-            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.policyNumber}</div>
-          </div>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label="Tutup riwayat polis">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="space-y-2 bg-[#FBFCFE] p-4">
-          {historyItems.map((entry) => (
-            <div key={entry.title} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-[12px] font-medium text-[#041E42]">{entry.title}</div>
-                <div className="shrink-0 text-right text-[11px] text-[#7E91A8]">{entry.time}</div>
-              </div>
-              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{entry.detail}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ListHistoryModal
+      open={Boolean(row)}
+      title="Riwayat Polis"
+      subtitle={row.policyNumber}
+      items={historyItems}
+      summary={`${row.participant} - ${row.product}`}
+      badges={[
+        { label: row.product, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
+        { label: row.paymentStatus, tone: "border-amber-200 bg-amber-50 text-amber-800" },
+      ]}
+      ariaLabel="Tutup riwayat polis"
+      onClose={onClose}
+    />
   );
 }
 
-function PolicyCards({ rows, onOpen, onOpenHistory }) {
+function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenActionInvoice }) {
   if (!rows.length) {
     return <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>;
   }
@@ -567,24 +565,22 @@ function PolicyCards({ rows, onOpen, onOpenHistory }) {
 
           <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
             <div className="flex items-center justify-between gap-3">
-              <span>Total Premi</span>
+              <span>Premi</span>
               <span className="font-medium text-[#041E42]">{row.premium}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span>Tgl Terbit</span>
+              <span>Tanggal Terbit</span>
               <span className="font-medium text-[#041E42]">{row.issuedAt}</span>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7EDF4] pt-3">
             <StatusPill>{row.paymentStatus}</StatusPill>
-            <div className="flex gap-2">
-              <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
-              <TableActionButton onClick={() => onOpenHistory(row)}>
-                <History className="h-3.5 w-3.5" />
-                Riwayat
-              </TableActionButton>
-            </div>
+            <RowActionMenu
+              open={openActionInvoice === row.invoice}
+              onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
+              actions={buildPolicyActions(row, onOpen, onOpenHistory)}
+            />
           </div>
         </article>
       ))}
@@ -593,6 +589,7 @@ function PolicyCards({ rows, onOpen, onOpenHistory }) {
 }
 
 export default function TransactionsMenu({ staffRole = "Maker" }) {
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [search, setSearch] = useState("");
@@ -601,7 +598,8 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [viewMode, setViewMode] = useState(defaultPolicyViewMode);
   const [selectedPolicy, setSelectedPolicy] = useState(null);
   const [historyPolicy, setHistoryPolicy] = useState(null);
-  const canSeeBranch = ["checker", "approver"].includes(String(staffRole).trim().toLowerCase());
+  const [openActionInvoice, setOpenActionInvoice] = useState(null);
+  const canSeeBranch = roleView === "checker" || roleView === "approver";
 
   const statusFilters = useMemo(() => buildStatusFilters(POLICY_ROWS, transactionStatusGroup), []);
 
@@ -623,7 +621,11 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
 
   return (
     <div className="space-y-3">
-      <InternalListPageIntro title="Polis" description="Daftar polis terbit yang terkait dengan akun ini, lengkap dengan status pembayaran dan riwayat transaksinya." />
+      <InternalListPageIntro
+        title="Polis"
+        description="Daftar polis terbit yang terkait dengan akun ini, lengkap dengan status pembayaran dan riwayat transaksinya."
+        action={<InternalPageActions roleView={roleView} simulationKey="transaksi-polis" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
+      />
 
       <ListFilterPanel
         statusFilters={statusFilters}
@@ -643,38 +645,32 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px]")}>
             <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
               <tr>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tertanggung</th>
                 <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No. Polis</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No. Invoice</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nama Tertanggung</th>
                 <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
                 {canSeeBranch ? <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th> : null}
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Total Premi</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Pembayaran</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Premi</th>
                 <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Polis</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tgl Terbit</th>
+                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tanggal Terbit</th>
                 <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Aksi</th>
               </tr>
             </thead>
             <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
               {visibleRows.map((row) => (
                 <tr key={row.invoice} className={INTERNAL_LIST_TABLE_STYLES.row}>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNumber}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.invoice}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.participant}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNumber}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
                   {canSeeBranch ? <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.branch}</td> : null}
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.premium}</td>
-                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.paymentStatus}</StatusPill></td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.policyStatus}</StatusPill></td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAt}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                    <div className="flex flex-wrap gap-2">
-                      <TableActionButton onClick={() => setSelectedPolicy(row)}>Detail</TableActionButton>
-                      <TableActionButton onClick={() => setHistoryPolicy(row)}>
-                        <History className="h-3.5 w-3.5" />
-                        Riwayat
-                      </TableActionButton>
-                    </div>
+                    <RowActionMenu
+                      open={openActionInvoice === row.invoice}
+                      onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
+                      actions={buildPolicyActions(row, setSelectedPolicy, setHistoryPolicy)}
+                    />
                   </td>
                 </tr>
               ))}
@@ -683,7 +679,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           {visibleRows.length ? null : <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>}
         </div>
         ) : (
-          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} onOpenHistory={setHistoryPolicy} />
+          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} onOpenHistory={setHistoryPolicy} openActionInvoice={openActionInvoice} setOpenActionInvoice={setOpenActionInvoice} />
         )}
 
         <ListPaginationFooter

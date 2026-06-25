@@ -2,7 +2,9 @@ import React, { useMemo, useState } from "react";
 import { ArrowLeft, Building2, CheckCircle2, Clock3, FileText, History, ShieldCheck, WalletCards } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListPaginationFooter, ListViewToggle, StatusPill, TableActionButton } from "../internalListComponents.jsx";
+import { InternalPageActions } from "../InternalPageActions.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, claimStatusGroup, defaultListViewMode, productCategory } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
@@ -26,12 +28,6 @@ const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 function defaultClaimViewMode() {
   if (typeof window === "undefined") return "table";
   return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
-}
-
-function normalizeRole(role) {
-  const normalized = String(role || "").trim().toLowerCase();
-  if (normalized === "checker" || normalized === "approver") return normalized;
-  return "maker";
 }
 
 function formatCurrency(value) {
@@ -150,7 +146,7 @@ function ClaimDetailView({ claim, onBack }) {
   );
 }
 
-function ClaimCards({ rows, onOpen }) {
+function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenActionClaimNo }) {
   if (!rows.length) {
     return <div className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">Tidak ada klaim yang sesuai filter.</div>;
   }
@@ -177,7 +173,7 @@ function ClaimCards({ rows, onOpen }) {
 
           <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
             <div className="flex items-center justify-between gap-3">
-              <span>Tgl Kejadian</span>
+              <span>Tanggal Kerugian</span>
               <span className="font-medium text-[#041E42]">{row.lossDate}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -188,13 +184,15 @@ function ClaimCards({ rows, onOpen }) {
 
           <div className="mt-4 border-t border-[#E7EDF4] pt-3">
             <div className="font-medium text-[#041E42]">{row.stage}</div>
-            <div className="mt-0.5 text-[11px] font-semibold text-[#5F7A99]">{row.handler} | SLA {row.sla}</div>
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <TableActionButton onClick={() => onOpen(row)}>Detail</TableActionButton>
-              <TableActionButton onClick={() => onOpen(row)}>
-                <History className="h-3.5 w-3.5" />
-                Riwayat
-              </TableActionButton>
+            <div className="mt-3 flex justify-end">
+              <RowActionMenu
+                open={openActionClaimNo === row.claimNo}
+                onOpenChange={(nextOpen) => setOpenActionClaimNo(nextOpen ? row.claimNo : null)}
+                actions={[
+                  { label: "Lihat Detail", icon: FileText, onClick: () => onOpen(row) },
+                  { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
+                ]}
+              />
             </div>
           </div>
         </article>
@@ -204,8 +202,8 @@ function ClaimCards({ rows, onOpen }) {
 }
 
 export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" }) {
-  const role = normalizeRole(staffRole);
-  const canSeeAllBranches = role === "checker" || role === "approver";
+  const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
+  const canSeeAllBranches = roleView === "checker" || roleView === "approver";
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [branchFilter, setBranchFilter] = useState("Semua Cabang");
@@ -214,6 +212,8 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedClaim, setSelectedClaim] = useState(null);
+  const [historyClaim, setHistoryClaim] = useState(null);
+  const [openActionClaimNo, setOpenActionClaimNo] = useState(null);
 
   const scopedRows = useMemo(() => {
     if (canSeeAllBranches) return CLAIM_ROWS;
@@ -245,7 +245,11 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
 
   return (
     <div className="space-y-3">
-      <InternalListPageIntro title="Klaim" description={description} />
+      <InternalListPageIntro
+        title="Klaim"
+        description={description}
+        action={<InternalPageActions roleView={roleView} simulationKey="riwayat-klaim" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
+      />
 
       <ListFilterPanel
         statusFilters={statusFilters}
@@ -270,11 +274,11 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
         <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px]")}>
           <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
             <tr>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tertanggung</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No Polis</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nama Tertanggung</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tgl Kejadian</th>
+              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tanggal Kerugian</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nilai Klaim</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Klaim</th>
               <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tahapan</th>
@@ -284,8 +288,8 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
           <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
             {visibleRows.map((row) => (
               <tr key={row.claimNo} className={INTERNAL_LIST_TABLE_STYLES.row}>
-                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNo}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.claimant}</td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNo}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F7FB] px-2.5 py-1 font-medium text-[#304B68]">
@@ -298,16 +302,16 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                   <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.stage}</div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#5F7A99]">{row.handler} | SLA {row.sla}</div>
                 </td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <div className="flex flex-wrap gap-2">
-                    <TableActionButton onClick={() => setSelectedClaim(row)}>Detail</TableActionButton>
-                    <TableActionButton onClick={() => setSelectedClaim(row)}>
-                      <History className="h-3.5 w-3.5" />
-                      Riwayat
-                    </TableActionButton>
-                  </div>
+                  <RowActionMenu
+                    open={openActionClaimNo === row.claimNo}
+                    onOpenChange={(nextOpen) => setOpenActionClaimNo(nextOpen ? row.claimNo : null)}
+                    actions={[
+                      { label: "Lihat Detail", icon: FileText, onClick: () => setSelectedClaim(row) },
+                      { label: "Lihat Riwayat", icon: History, onClick: () => setHistoryClaim(row) },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}
@@ -321,7 +325,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
           </tbody>
         </table>
         ) : (
-          <ClaimCards rows={visibleRows} onOpen={setSelectedClaim} />
+          <ClaimCards rows={visibleRows} onOpen={setSelectedClaim} onOpenHistory={setHistoryClaim} openActionClaimNo={openActionClaimNo} setOpenActionClaimNo={setOpenActionClaimNo} />
         )}
         <ListPaginationFooter
           page={page}
@@ -333,6 +337,36 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
         />
       </InternalTableShell>
+      <ClaimHistoryModal row={historyClaim} onClose={() => setHistoryClaim(null)} />
     </div>
+  );
+}
+
+function buildClaimHistory(row) {
+  const settled = row.status === "Settle";
+  return [
+    { title: "Klaim dilaporkan", time: row.reportDate, detail: `Laporan klaim untuk polis ${row.policyNo} diterima dari ${row.claimant}.` },
+    { title: "Verifikasi dokumen", time: row.reportDate, detail: `Dokumen pendukung diperiksa oleh ${row.handler}.` },
+    { title: settled ? "Pembayaran selesai" : "Masih diproses", time: settled ? "Selesai dibayar" : `SLA ${row.sla}`, detail: settled ? `${formatCurrency(row.paidAmount)} telah dibayarkan ke nasabah.` : `Klaim saat ini berada pada tahap ${row.stage.toLowerCase()}.` },
+  ];
+}
+
+function ClaimHistoryModal({ row, onClose }) {
+  if (!row) return null;
+  const historyItems = buildClaimHistory(row);
+  return (
+    <ListHistoryModal
+      open={Boolean(row)}
+      title="Riwayat Klaim"
+      subtitle={`${row.claimNo} - ${row.claimant}`}
+      items={historyItems}
+      summary={`${row.product} - ${row.stage}`}
+      badges={[
+        { label: row.status, tone: row.status === "Settle" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800" },
+        { label: row.product, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
+      ]}
+      ariaLabel="Tutup riwayat klaim"
+      onClose={onClose}
+    />
   );
 }
