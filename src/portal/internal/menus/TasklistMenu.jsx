@@ -18,6 +18,7 @@ import { cls } from "../menuUtils.js";
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const PINNED_TASK_ID = "TASK-605-001";
+const BRANCH_OPTIONS = ["Semua Cabang", "Head Office", "Digital Channel", "RO Bandung", "RO Bekasi", "RO Jakarta", "RO Palembang", "RO Semarang", "RO Surabaya"];
 const TASK_STATUS_FILTERS = [
   { key: "all", label: "Semua" },
   { key: "active", label: "Aktif" },
@@ -50,6 +51,7 @@ const RAW_TASK_ROWS = [
     email: "rina.maharani@email.com",
     product: "Asuransi Mobil - Total Loss",
     category: "Mobil",
+    branch: "RO Jakarta",
     object: "Honda Brio RS 2023 - B 1789 RDP",
     section: "Ringkasan Informasi Kendaraan",
     changedField: "Penggunaan Kendaraan",
@@ -72,6 +74,7 @@ const RAW_TASK_ROWS = [
     email: "fajar.nugroho@email.com",
     product: "Asuransi Sepeda Motor - Total Loss",
     category: "Motor",
+    branch: "RO Palembang",
     object: "Yamaha NMAX 2024 - B 2210 FJR",
     section: "Informasi Pertanggungan",
     changedField: "Riwayat Klaim 3 Tahun",
@@ -90,6 +93,7 @@ const RAW_TASK_ROWS = [
     email: "admin@sinarjaya.co.id",
     product: "Asuransi Kebakaran",
     category: "Properti",
+    branch: "RO Semarang",
     object: "Ruko Jl. Pemuda No. 18, Semarang",
     section: "Ringkasan Informasi Properti",
     changedField: "Kelas Konstruksi",
@@ -108,6 +112,7 @@ const RAW_TASK_ROWS = [
     email: "ops@mitrajaya.co.id",
     product: "Property All Risk",
     category: "Properti",
+    branch: "RO Bekasi",
     object: "Gudang Logistik Cikarang Blok C-7",
     section: "Ringkasan Informasi Properti",
     changedField: "Penggunaan Properti",
@@ -126,6 +131,7 @@ const RAW_TASK_ROWS = [
     email: "budi.hartono@email.com",
     product: "Asuransi Kebakaran",
     category: "Properti",
+    branch: "RO Jakarta",
     object: "Rumah Tinggal Jl. Kenanga No. 5",
     section: "Informasi Pertanggungan",
     changedField: "Riwayat Klaim 3 Tahun",
@@ -144,6 +150,7 @@ const RAW_TASK_ROWS = [
     email: "dewi.lestari@email.com",
     product: "Asuransi Kebakaran",
     category: "Properti",
+    branch: "RO Jakarta",
     object: "Apartemen Unit 19A, Jakarta Selatan",
     section: "Ringkasan Informasi Properti",
     changedField: "Nilai Pertanggungan Bangunan",
@@ -162,6 +169,7 @@ const RAW_TASK_ROWS = [
     email: "alya.permata@email.com",
     product: "Asuransi Kebakaran",
     category: "Properti",
+    branch: "RO Jakarta",
     object: "Rumah Tinggal Jl. Melati No. 12, Depok",
     section: "Ringkasan Informasi Properti",
     changedField: "Alamat Objek Pertanggungan",
@@ -180,6 +188,7 @@ const RAW_TASK_ROWS = [
     email: "rizky.pratama@email.com",
     product: "Asuransi Mobil - Komprehensif",
     category: "Mobil",
+    branch: "RO Jakarta",
     object: "Mitsubishi Xpander 2022 - B 4478 RZK",
     section: "Informasi Pertanggungan",
     changedField: "Perluasan Jaminan",
@@ -198,6 +207,7 @@ const RAW_TASK_ROWS = [
     email: "risk@majuarmada.co.id",
     product: "Asuransi Mobil - Total Loss",
     category: "Mobil",
+    branch: "Head Office",
     object: "Isuzu Giga 2023 - B 7721 MJA",
     section: "Informasi Pertanggungan",
     changedField: "Riwayat Klaim 3 Tahun",
@@ -216,6 +226,7 @@ const RAW_TASK_ROWS = [
     email: "legal@karyasentosa.co.id",
     product: "Property All Risk",
     category: "Properti",
+    branch: "RO Bandung",
     object: "Pabrik Tekstil Bandung Area Timur",
     section: "Ringkasan Informasi Properti",
     changedField: "Penggunaan Properti dan Kelas Konstruksi",
@@ -381,6 +392,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   const [viewMode, setViewMode] = useState(defaultTaskViewMode);
   const [statusFilter, setStatusFilter] = useState("all");
   const [product, setProduct] = useState("Semua");
+  const [branchFilter, setBranchFilter] = useState("Semua Cabang");
   const [search, setSearch] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
@@ -388,6 +400,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   const [reviewTarget, setReviewTarget] = useState(null);
   const [openActionId, setOpenActionId] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "dueDate", direction: "asc" });
+  const canSeeBranchFilter = roleView === "checker" || roleView === "approver";
 
   const roleRows = useMemo(() => {
     return TASK_ROWS
@@ -403,11 +416,12 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       const matchesStatus = statusFilter === "all"
         || (statusFilter === "active" ? taskStatusGroup(row) !== "ended" : taskStatusGroup(row) === statusFilter);
       const matchesProduct = product === "Semua" || row.category === product;
+      const matchesBranch = !canSeeBranchFilter || branchFilter === "Semua Cabang" || row.branch === branchFilter;
       const matchesSearch = [row.id, row.taskNo, row.customer, row.email, row.product, row.category, row.object, row.changedField, row.change, row.changeSummary, row.section]
         .some((value) => String(value).toLowerCase().includes(keyword));
-      return matchesStatus && matchesProduct && matchesSearch;
+      return matchesStatus && matchesProduct && matchesBranch && matchesSearch;
     });
-  }, [product, roleRows, search, statusFilter]);
+  }, [branchFilter, canSeeBranchFilter, product, roleRows, search, statusFilter]);
 
   const sortedRows = useMemo(() => {
     const sorted = sortRowsByColumn(rows, sortConfig, TASK_SORT_ACCESSORS);
@@ -451,7 +465,12 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchLabel="Cari task perubahan data"
         searchPlaceholder="Cari nama, produk, objek, field berubah"
-        utility={<ListViewToggle viewMode={viewMode} onChange={setViewMode} />}
+        utility={
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {canSeeBranchFilter ? <BranchFilter value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }} /> : null}
+            <ListViewToggle viewMode={viewMode} onChange={setViewMode} />
+          </div>
+        }
       />
 
       <InternalTableShell>
@@ -482,6 +501,14 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       {auditTrailTarget ? <TaskHistoryModal task={auditTrailTarget} onClose={() => setAuditTrailTarget(null)} /> : null}
       {reviewTarget ? <TaskReviewModal task={reviewTarget} onClose={() => setReviewTarget(null)} /> : null}
     </div>
+  );
+}
+
+function BranchFilter({ value, onChange }) {
+  return (
+    <select value={value} onChange={(event) => onChange(event.target.value)} className="h-12 rounded-2xl border border-[#D9E1EA] bg-white px-3 text-[12px] font-normal text-[#0C2454] outline-none" aria-label="Filter cabang">
+      {BRANCH_OPTIONS.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
+    </select>
   );
 }
 

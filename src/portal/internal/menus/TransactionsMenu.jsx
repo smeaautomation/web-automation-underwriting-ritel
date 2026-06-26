@@ -4,25 +4,30 @@ import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, 
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, defaultListViewMode, formatInternalDate, formatInternalDateText, productCategory, sortRowsByColumn, transactionStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, defaultListViewMode, formatInternalDate, formatInternalDateText, productCategory, sortRowsByColumn } from "../internalListSemantics.js";
 import { PRODUCT_POLICY_CODES } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 
 const TODAY = new Date("2026-05-28T00:00:00");
+const POLICY_STATUS_FILTERS = [
+  { key: "all", label: "Semua" },
+  { key: "active", label: "Aktif" },
+  { key: "ended", label: "Berakhir" },
+];
 
 const POLICY_ROWS = [
-  { participant: "Budi Santoso", product: "Life Guard", branch: "Head Office", premium: "Rp 1.250.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000123", sequence: "00008" },
-  { participant: "Siti Nurhaliza", product: "Edu Protect", branch: "Bandung", premium: "Rp 950.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000122", sequence: "00007" },
-  { participant: "Ilham Pratama", product: "Trip Guard", branch: "Surabaya", premium: "Rp 675.000", paymentStatus: "Menunggu Pembayaran", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000121", sequence: "00006" },
-  { participant: "Rina Amelia", product: "Travel Safe", detailKey: "Travel Safe Internasional", branch: "Yogyakarta", premium: "Rp 1.145.000", paymentStatus: "Lunas", issuedAt: "30/04/2026", coverageEnd: "29/04/2027", invoice: "INV-2026-000120", sequence: "00005" },
-  { participant: "Dimas Saputra", product: "Travel Safe", detailKey: "Travel Safe Domestik", branch: "Jakarta 2", premium: "Rp 285.000", paymentStatus: "Lunas", issuedAt: "28/05/2026", coverageEnd: "04/06/2026", invoice: "INV-2026-000214", sequence: "00014" },
-  { participant: "PT Maju Bersama", product: "Asuransi Kebakaran", branch: "Medan", premium: "Rp 3.250.000", paymentStatus: "Lunas", issuedAt: "28/04/2026", coverageEnd: "27/04/2027", invoice: "INV-2026-000119", sequence: "00004" },
-  { participant: "CV Sejahtera Abadi", product: "Asuransi Property All Risk", branch: "Semarang", premium: "Rp 4.750.000", paymentStatus: "Lunas", issuedAt: "27/04/2025", coverageEnd: "26/04/2026", invoice: "INV-2026-000117", sequence: "00002" },
-  { participant: "PT Nusantara Sentosa", product: "Asuransi Gempa Bumi", branch: "Padang", premium: "Rp 575.000", paymentStatus: "Lunas", issuedAt: "25/05/2026", coverageEnd: "31/05/2027", invoice: "INV-2026-000203", sequence: "00013" },
-  { participant: "Andi Wijaya", product: "Asuransi Mobil TLO", branch: "Denpasar", premium: "Rp 2.450.000", paymentStatus: "Menunggu Pembayaran", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000116", sequence: "00001" },
-  { participant: "Fajar Nugroho", product: "Asuransi Sepeda Motor TLO", branch: "Palembang", premium: "Rp 385.000", paymentStatus: "Lunas", issuedAt: "02/05/2026", coverageEnd: "01/05/2027", invoice: "INV-2026-000125", sequence: "00010" },
-  { participant: "Mega Putri", product: "Life Guard", branch: "Digital Channel", premium: "Rp 1.550.000", paymentStatus: "Lunas", issuedAt: "02/05/2026", coverageEnd: "01/05/2027", invoice: "INV-2026-000126", sequence: "00011" },
-  { participant: "Dewi Lestari", product: "Travel Safe", detailKey: "Travel Safe Internasional", branch: "Makassar", premium: "Rp 820.000", paymentStatus: "Pembayaran Kedaluwarsa", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000118", sequence: "00003" },
+  { participant: "Budi Santoso", product: "Life Guard", objectName: "Perlindungan kecelakaan diri individu", branch: "Head Office", premium: "Rp 1.250.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000123", sequence: "00008" },
+  { participant: "Siti Nurhaliza", product: "Edu Protect", objectName: "Perlindungan siswa SDN 01 Menteng", branch: "Bandung", premium: "Rp 950.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000122", sequence: "00007" },
+  { participant: "Ilham Pratama", product: "Trip Guard", objectName: "Perjalanan domestik keluarga", branch: "Surabaya", premium: "Rp 675.000", paymentStatus: "Menunggu Pembayaran", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000121", sequence: "00006" },
+  { participant: "Rina Amelia", product: "Travel Safe", objectName: "Perjalanan internasional Jepang", detailKey: "Travel Safe Internasional", branch: "Yogyakarta", premium: "Rp 1.145.000", paymentStatus: "Lunas", issuedAt: "30/04/2026", coverageEnd: "29/04/2027", invoice: "INV-2026-000120", sequence: "00005" },
+  { participant: "Dimas Saputra", product: "Travel Safe", objectName: "Perjalanan domestik Jakarta - Bali", detailKey: "Travel Safe Domestik", branch: "Jakarta 2", premium: "Rp 285.000", paymentStatus: "Lunas", issuedAt: "28/05/2026", coverageEnd: "04/06/2026", invoice: "INV-2026-000214", sequence: "00014" },
+  { participant: "PT Maju Bersama", product: "Asuransi Kebakaran", objectName: "Jl. Industri No. 45, Bekasi", branch: "Medan", premium: "Rp 3.250.000", paymentStatus: "Lunas", issuedAt: "28/04/2026", coverageEnd: "27/04/2027", invoice: "INV-2026-000119", sequence: "00004" },
+  { participant: "CV Sejahtera Abadi", product: "Asuransi Property All Risk", objectName: "Gudang operasional Semarang", branch: "Semarang", premium: "Rp 4.750.000", paymentStatus: "Lunas", issuedAt: "27/04/2025", coverageEnd: "26/04/2026", invoice: "INV-2026-000117", sequence: "00002" },
+  { participant: "PT Nusantara Sentosa", product: "Asuransi Gempa Bumi", objectName: "Gedung kantor Padang", branch: "Padang", premium: "Rp 575.000", paymentStatus: "Lunas", issuedAt: "25/05/2026", coverageEnd: "31/05/2027", invoice: "INV-2026-000203", sequence: "00013" },
+  { participant: "Andi Wijaya", product: "Asuransi Mobil TLO", objectName: "Toyota Avanza 2024", branch: "Denpasar", premium: "Rp 2.450.000", paymentStatus: "Menunggu Pembayaran", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000116", sequence: "00001" },
+  { participant: "Fajar Nugroho", product: "Asuransi Sepeda Motor TLO", objectName: "Yamaha NMAX 2024", branch: "Palembang", premium: "Rp 385.000", paymentStatus: "Lunas", issuedAt: "02/05/2026", coverageEnd: "01/05/2027", invoice: "INV-2026-000125", sequence: "00010" },
+  { participant: "Mega Putri", product: "Life Guard", objectName: "Perlindungan kecelakaan diri individu", branch: "Digital Channel", premium: "Rp 1.550.000", paymentStatus: "Lunas", issuedAt: "02/05/2026", coverageEnd: "01/05/2027", invoice: "INV-2026-000126", sequence: "00011" },
+  { participant: "Dewi Lestari", product: "Travel Safe", objectName: "Perjalanan internasional keluarga", detailKey: "Travel Safe Internasional", branch: "Makassar", premium: "Rp 820.000", paymentStatus: "Pembayaran Kedaluwarsa", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000118", sequence: "00003" },
 ].map((row) => {
   const code = PRODUCT_POLICY_CODES[row.product] || "000";
   return {
@@ -30,10 +35,11 @@ const POLICY_ROWS = [
     productCode: code,
     policyNumber: `204.${code}.100.26.${row.sequence}/555/000`,
     policyStatus: getPolicyStatus(row),
+    periodLabel: getPolicyPeriodLabel(row),
     issuedAtLabel: formatInternalDate(row.issuedAt),
     coverageEndLabel: formatInternalDate(row.coverageEnd),
   };
-});
+}).filter((row) => row.policyStatus === "Aktif" || row.policyStatus === "Non Aktif");
 
 const JASINDO_BRANCHES = [
   "Head Office",
@@ -75,10 +81,9 @@ const POLICY_TABLE_COLUMNS = [
   { label: "Tertanggung", key: "participant" },
   { label: "No. Polis", key: "policyNumber" },
   { label: "Produk", key: "product" },
-  { label: "Cabang", key: "branch", branchOnly: true },
+  { label: "Periode Polis", key: "period" },
   { label: "Premi", key: "premium" },
-  { label: "Status Polis", key: "policyStatus" },
-  { label: "Tanggal Terbit", key: "issuedAt" },
+  { label: "Status", key: "policyStatus" },
   { label: "Aksi", key: "actions", sortable: false },
 ];
 
@@ -86,6 +91,7 @@ const POLICY_SORT_ACCESSORS = {
   participant: (row) => row.participant,
   policyNumber: (row) => row.policyNumber,
   product: (row) => row.product,
+  period: (row) => parsePolicyDate(row.issuedAt),
   branch: (row) => row.branch,
   premium: (row) => Number(String(row.premium).replace(/[^\d]/g, "")) || 0,
   policyStatus: (row) => row.policyStatus,
@@ -114,6 +120,12 @@ function getPolicyStatus(row) {
   if (row.paymentStatus === "Pembayaran Kedaluwarsa") return "Batal";
   const coverageEnd = parseDisplayDate(row.coverageEnd);
   return coverageEnd && coverageEnd >= TODAY ? "Aktif" : "Non Aktif";
+}
+
+function getPolicyPeriodLabel(row) {
+  if (row.paymentStatus === "Pembayaran Kedaluwarsa") return "Tidak berlaku";
+  if (!row.issuedAt || row.issuedAt === "-" || !row.coverageEnd || row.coverageEnd === "-") return "Belum terbit";
+  return `${formatInternalDate(row.issuedAt)} - ${formatInternalDate(row.coverageEnd)}`;
 }
 
 function displayDetailValue(value) {
@@ -375,7 +387,18 @@ const BUYER_DETAILS = {
 };
 
 function DetailCard({ title, children, className }) {
-  return <section className={cls("rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_8px_22px_rgba(12,36,84,0.05)]", className)}>{title ? <h2 className="mb-4 text-[18px] font-bold text-[#061B49]">{title}</h2> : null}{children}</section>;
+  return <section className={cls("rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_8px_22px_rgba(12,36,84,0.05)]", className)}>{title ? <h2 className="mb-4 text-[16px] font-normal text-[#061B49]">{title}</h2> : null}{children}</section>;
+}
+
+function policyStatusGroup(row) {
+  return row?.policyStatus === "Aktif" ? "active" : "ended";
+}
+
+function buildPolicyStatusFilters(rows) {
+  return POLICY_STATUS_FILTERS.map((item) => {
+    const count = item.key === "all" ? rows.length : rows.filter((row) => policyStatusGroup(row) === item.key).length;
+    return { ...item, label: `${item.label} (${count})`, count };
+  });
 }
 
 function DetailInfo({ icon, label, value, badge }) {
@@ -387,7 +410,7 @@ function DetailInfo({ icon, label, value, badge }) {
       </div>
       <div className="min-w-0">
         <div className="text-[13px] text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] text-[#061B49]">{badge ? <span className="font-semibold text-[#0C2454]">{value}</span> : displayDetailValue(value)}</div>
+        <div className="mt-1 truncate text-[14px] font-normal text-[#061B49]">{badge ? <span className="font-normal text-[#0C2454]">{value}</span> : displayDetailValue(value)}</div>
       </div>
     </div>
   );
@@ -417,7 +440,7 @@ function BuyerField({ icon, label, value }) {
       </div>
       <div className="min-w-0">
         <div className="text-[13px] text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] text-[#061B49]">{displayDetailValue(value)}</div>
+        <div className="mt-1 truncate text-[14px] font-normal text-[#061B49]">{displayDetailValue(value)}</div>
       </div>
     </div>
   );
@@ -499,17 +522,17 @@ function DetailView({ row, onBack }) {
   const buyer = BUYER_DETAILS[detailKey] || BUYER_DETAILS[row.product] || { nik: "3174000000000000", name: detail.ownerName, email: detail.email, address: row.branch };
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 border-b border-[#DCE5F2] pb-4 text-[13px] font-semibold text-[#0C2454]">
+      <div className="flex items-center gap-2 border-b border-[#DCE5F2] pb-4 text-[13px] font-normal text-[#0C2454]">
         <span>Transaksi</span><span className="text-[#A7B3C8]">›</span><span>Polis {row.product}</span><span className="text-[#A7B3C8]">›</span><span className="text-[#0057C8]">Detail</span>
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-[28px] font-bold leading-tight text-[#061B49]">Detail Polis {row.product}</h1>
+          <h1 className="text-[24px] font-normal leading-tight text-[#061B49]">Detail Polis {row.product}</h1>
           <p className="mt-1 text-[14px] leading-6 text-[#65759B]">Informasi lengkap transaksi dan data {row.product.includes("Asuransi") ? "objek pertanggungan" : "peserta"} polis {row.product}.</p>
         </div>
         <div className="flex gap-3">
-          <button type="button" onClick={onBack} className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[#D7E0ED] bg-white px-6 text-[14px] font-bold text-[#0C2454] hover:bg-[#F3F8FF]"><ArrowLeft className="h-4 w-4" />Kembali</button>
-          <button type="button" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#005FD7] px-6 text-[14px] font-bold text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA]"><Download className="h-4 w-4" />Download Polis</button>
+          <button type="button" onClick={onBack} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#D7E0ED] bg-white px-5 text-[13px] font-normal text-[#0C2454] hover:bg-[#F3F8FF]"><ArrowLeft className="h-4 w-4" />Kembali</button>
+          <button type="button" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#005FD7] px-5 text-[13px] font-normal text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA]"><Download className="h-4 w-4" />Download Polis</button>
         </div>
       </div>
       <DetailCard>
@@ -587,25 +610,27 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
   return (
     <div className="space-y-2 p-3">
       {rows.map((row) => (
-        <article key={row.invoice} className="rounded-2xl border border-[#D9E1EA] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
+        <article key={row.invoice} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)] transition-colors hover:border-[#BFD0E4]">
+          <div className="px-4 py-4">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
               <div className="mb-2 flex items-start justify-between gap-3">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
               </div>
-              <div className="text-[13px] font-semibold leading-5 text-[#0C2454]">{row.participant}</div>
+              <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.participant}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.objectName}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.policyNumber}</div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Polis</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.policyStatus}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Terbit</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.issuedAtLabel}</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Periode Polis</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.periodLabel}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
@@ -617,13 +642,17 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
               </div>
             </div>
 
-            <div className="lg:justify-self-end">
+            <div className="relative w-full lg:w-auto lg:justify-self-end">
               <RowActionMenu
                 open={openActionInvoice === row.invoice}
                 onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
+                className="w-full lg:w-auto"
+                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] !font-normal text-white hover:bg-[#003F65] lg:w-auto"
+                menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
                 actions={buildPolicyActions(row, onOpen, onOpenHistory)}
               />
             </div>
+          </div>
           </div>
         </article>
       ))}
@@ -635,6 +664,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("Semua");
+  const [branchFilter, setBranchFilter] = useState("Semua Cabang");
   const [search, setSearch] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
@@ -643,20 +673,21 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [historyPolicy, setHistoryPolicy] = useState(null);
   const [openActionInvoice, setOpenActionInvoice] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "issuedAt", direction: "desc" });
-  const canSeeBranch = roleView === "checker" || roleView === "approver";
+  const canSeeBranchFilter = roleView === "checker" || roleView === "approver";
 
-  const statusFilters = useMemo(() => buildStatusFilters(POLICY_ROWS, transactionStatusGroup), []);
+  const statusFilters = useMemo(() => buildPolicyStatusFilters(POLICY_ROWS), []);
 
   const filteredRows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return POLICY_ROWS.filter((row) => {
-      const statusMatch = statusFilter === "all" || transactionStatusGroup(row) === statusFilter;
+      const statusMatch = statusFilter === "all" || policyStatusGroup(row) === statusFilter;
       const categoryMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
-      const searchMatch = !keyword || [row.policyNumber, row.invoice, row.participant, row.product, row.branch, row.paymentStatus, row.policyStatus]
+      const branchMatch = !canSeeBranchFilter || branchFilter === "Semua Cabang" || row.branch === branchFilter;
+      const searchMatch = !keyword || [row.policyNumber, row.invoice, row.participant, row.product, row.objectName, row.branch, row.paymentStatus, row.policyStatus]
         .some((value) => String(value).toLowerCase().includes(keyword));
-      return statusMatch && categoryMatch && searchMatch;
+      return statusMatch && categoryMatch && branchMatch && searchMatch;
     });
-  }, [categoryFilter, search, statusFilter]);
+  }, [branchFilter, canSeeBranchFilter, categoryFilter, search, statusFilter]);
 
   const sortedRows = useMemo(() => sortRowsByColumn(filteredRows, sortConfig, POLICY_SORT_ACCESSORS), [filteredRows, sortConfig]);
   const totalPages = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
@@ -685,18 +716,33 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
         search={search}
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchLabel="Cari transaksi polis"
-        searchPlaceholder="Cari nomor polis, invoice, nama, produk"
-        utility={<ListViewToggle viewMode={viewMode} onChange={setViewMode} />}
+        searchPlaceholder="Cari nomor polis, invoice, nama, produk, objek"
+        utility={
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {canSeeBranchFilter ? (
+              <select
+                value={branchFilter}
+                onChange={(event) => { setBranchFilter(event.target.value); setPage(1); }}
+                className="h-12 rounded-2xl border border-[#D9E1EA] bg-white px-3 text-[12px] font-normal text-[#0C2454] outline-none"
+                aria-label="Filter cabang"
+              >
+                <option value="Semua Cabang">Semua Cabang</option>
+                {JASINDO_BRANCHES.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
+              </select>
+            ) : null}
+            <ListViewToggle viewMode={viewMode} onChange={setViewMode} />
+          </div>
+        }
       />
       <InternalTableShell>
         {viewMode === "table" ? (
         <div className="overflow-auto">
-          <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px]")}>
-            <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
+          <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed font-normal")}>
+            <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
               <tr>
-                {POLICY_TABLE_COLUMNS.filter((column) => !column.branchOnly || canSeeBranch).map((column) => (
-                  <th key={column.key} className={INTERNAL_LIST_TABLE_STYLES.headCell}>
-                    {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={handleSort} />}
+                {POLICY_TABLE_COLUMNS.map((column) => (
+                  <th key={column.key} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>
+                    {column.sortable === false ? <span className="inline-flex px-1.5 py-1 font-normal">{column.label}</span> : <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={handleSort} />}
                   </th>
                 ))}
               </tr>
@@ -706,11 +752,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
                 <tr key={row.invoice} className={INTERNAL_LIST_TABLE_STYLES.row}>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.participant}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.policyNumber}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
-                  {canSeeBranch ? <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.branch}</td> : null}
+                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                    <div className={INTERNAL_LIST_TABLE_STYLES.secondaryText}>{row.product}</div>
+                    <div className="mt-1 max-w-[240px] truncate text-[11px] text-[#5F7A99]">{row.objectName}</div>
+                  </td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.periodLabel}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.premium}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyStatus}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAtLabel}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     <RowActionMenu
                       open={openActionInvoice === row.invoice}
