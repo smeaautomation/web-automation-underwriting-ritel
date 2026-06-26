@@ -18,7 +18,6 @@ import {
   StaffWorkspacePortal,
   TravelSafeInternalPrototype,
   TripGuardInternalPrototype,
-  TravelSafeInternalPrototype,
 } from "./lazyJourneys.js";
 
 export default function JourneyRouter({

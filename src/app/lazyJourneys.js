@@ -7,7 +7,6 @@ export const EduProtectInternalPrototype = lazy(() => import("../EduProtectInter
 export const LifeGuardInternalPrototype = lazy(() => import("../LifeGuardInternalPrototype.jsx"));
 export const TravelSafeInternalPrototype = lazy(() => import("../TravelSafeInternalPrototype.jsx"));
 export const TripGuardInternalPrototype = lazy(() => import("../TripGuardInternalPrototype.jsx"));
-export const TravelSafeInternalPrototype = lazy(() => import("../TravelSafeInternalPrototype.jsx"));
 export const MotorInternalPrototype = lazy(() => import("../MotorInternalLatest.jsx"));
 export const MotorLatestExact = lazy(() => import("../MotorLatestExact.tsx"));
 export const PropertyExternalPrototype = lazy(() => import("../PropertyExternalPrototype.jsx"));
