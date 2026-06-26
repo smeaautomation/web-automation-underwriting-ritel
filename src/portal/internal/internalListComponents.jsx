@@ -266,6 +266,7 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
         <div role="menu" className={cls("absolute right-0 top-[calc(100%+8px)] z-20 flex w-48 flex-col gap-2 rounded-xl border border-[#D9E1EA] bg-white p-2 shadow-xl", menuClassName)}>
           {actions.map((action) => {
             const Icon = action.icon;
+            const tone = action.tone || inferActionTone(action.label);
             return (
               <button
                 key={action.label}
@@ -285,7 +286,7 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
                       ? "border-rose-200 bg-rose-50 font-medium text-[#B42318] hover:bg-[#FFF5F5]"
                       : action.static
                         ? "cursor-default border-[#E0E7F0] bg-[#F8FAFC] font-medium text-[#6B7D93]"
-                        : "border-[#D9E1EA] bg-white font-medium text-[#304B68] hover:border-[#BFD0E4] hover:bg-[#F8FAFC]",
+                        : actionToneClass(tone),
                 )}
               >
                 {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
@@ -298,6 +299,26 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
       ) : null}
     </div>
   );
+}
+
+function inferActionTone(label) {
+  const text = String(label || "").toLowerCase();
+  if (/(detail|tugas|review|kelola|lihat polis)/.test(text)) return "primary";
+  if (/(riwayat|history)/.test(text)) return "info";
+  if (/(edit|ubah|perpanjang|aktifkan)/.test(text)) return "edit";
+  if (/(unduh|download|cetak|dokumen|unggah)/.test(text)) return "document";
+  return "neutral";
+}
+
+function actionToneClass(tone) {
+  const tones = {
+    primary: "border-[#004B78] bg-[#004B78] font-normal text-white shadow-sm hover:bg-[#003F65]",
+    info: "border-[#CFE3F5] bg-[#F7FBFF] font-normal text-[#1B4F86] hover:bg-[#EAF4FF]",
+    edit: "border-[#F6D69A] bg-[#FFF8E8] font-normal text-[#8A5A00] hover:bg-[#FFF1CF]",
+    document: "border-[#BFE3DE] bg-[#ECFDF5] font-normal text-[#0F766E] hover:bg-[#DFF8EF]",
+    neutral: "border-[#D9E1EA] bg-white font-normal text-[#304B68] hover:border-[#BFD0E4] hover:bg-[#F8FAFC]",
+  };
+  return tones[tone] || tones.neutral;
 }
 
 export function ListHistoryModal({

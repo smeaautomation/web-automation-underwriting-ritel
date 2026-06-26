@@ -26,7 +26,6 @@ const CLAIM_TABLE_COLUMNS = [
   { label: "Tertanggung", key: "claimant" },
   { label: "No Polis", key: "policyNo" },
   { label: "Produk", key: "product" },
-  { label: "Cabang", key: "branch" },
   { label: "Tanggal Kerugian", key: "lossDate" },
   { label: "Nilai Klaim", key: "claimAmount" },
   { label: "Status Klaim", key: "status" },
@@ -244,9 +243,8 @@ function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenAct
   );
 }
 
-export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" }) {
+export default function ClaimsMenu({ staffRole = "Maker" }) {
   const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
-  const canSeeAllBranches = roleView === "checker" || roleView === "approver";
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [branchFilter, setBranchFilter] = useState("Semua Cabang");
@@ -258,22 +256,22 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   const [historyClaim, setHistoryClaim] = useState(null);
   const [openActionClaimNo, setOpenActionClaimNo] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "lossDate", direction: "desc" });
+  const canSeeBranchFilter = roleView === "checker" || roleView === "approver";
 
   const scopedRows = useMemo(() => {
-    const scoped = canSeeAllBranches ? CLAIM_ROWS : CLAIM_ROWS.filter((row) => row.branch === branch);
-    return scoped.map(withClaimDateLabels);
-  }, [branch, canSeeAllBranches]);
+    return CLAIM_ROWS.map(withClaimDateLabels);
+  }, []);
 
   const filteredRows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return scopedRows.filter((row) => {
       const statusMatch = statusFilter === "all" || claimStatusGroup(row) === statusFilter;
       const productMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
-      const branchMatch = !canSeeAllBranches || branchFilter === "Semua Cabang" || row.branch === branchFilter;
+      const branchMatch = !canSeeBranchFilter || branchFilter === "Semua Cabang" || row.branch === branchFilter;
       const searchMatch = !needle || [row.claimNo, row.policyNo, row.claimant, row.product, row.branch, row.stage, row.handler].some((value) => String(value).toLowerCase().includes(needle));
       return statusMatch && productMatch && branchMatch && searchMatch;
     });
-  }, [branchFilter, canSeeAllBranches, categoryFilter, scopedRows, search, statusFilter]);
+  }, [branchFilter, canSeeBranchFilter, categoryFilter, scopedRows, search, statusFilter]);
 
   const statusFilters = useMemo(() => buildStatusFilters(scopedRows, claimStatusGroup), [scopedRows]);
   const sortedRows = useMemo(() => sortRowsByColumn(filteredRows, sortConfig, CLAIM_SORT_ACCESSORS), [filteredRows, sortConfig]);
@@ -284,9 +282,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
     setPage(1);
   };
 
-  const description = canSeeAllBranches
-    ? "Daftar klaim dari polis yang menjadi kewenangan akun anda, termasuk klaim yang masih diproses dan yang sudah selesai."
-    : "Daftar klaim dari polis yang ditangani oleh akun anda, termasuk klaim yang masih diproses dan yang sudah selesai.";
+  const description = "Daftar klaim dari polis yang menjadi kewenangan akun anda, termasuk klaim yang masih diproses dan yang sudah selesai.";
 
   if (selectedClaim) {
     return <ClaimDetailView claim={selectedClaim} onBack={() => setSelectedClaim(null)} />;
@@ -311,10 +307,10 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
         searchLabel="Cari klaim"
         searchPlaceholder="Cari nomor klaim, polis, nama, produk"
         utility={(
-          <>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {canSeeBranchFilter ? <div className="sm:w-[220px]"><SelectFilter label="Cabang" value={branchFilter} options={BRANCH_OPTIONS} onChange={(value) => { setBranchFilter(value); setPage(1); }} /></div> : null}
             <ListViewToggle viewMode={viewMode} onChange={setViewMode} />
-            {canSeeAllBranches ? <div className="sm:w-[220px]"><SelectFilter label="Cabang" value={branchFilter} options={BRANCH_OPTIONS} onChange={(value) => { setBranchFilter(value); setPage(1); }} /></div> : null}
-          </>
+          </div>
         )}
       />
 
@@ -336,12 +332,6 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.claimant}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNo}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#304B68]">
-                    <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    {row.branch}
-                  </span>
-                </td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.lossDateLabel}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{formatCurrency(row.claimAmount)}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.status}</td>
@@ -362,7 +352,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
             ))}
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
+                <td colSpan={8} className="px-4 py-8 text-center text-[13px] font-bold text-[#5F7A99]">
                   Tidak ada klaim yang sesuai filter.
                 </td>
               </tr>

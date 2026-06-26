@@ -2180,7 +2180,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               const hasError = tone === "error" || tone === "activeError";
               const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
               return (
-                <button key={tab.label} type="button" onClick={() => goToStep(index)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[12px] font-black transition", isActive ? "border-[#005BAC] bg-[#005BAC] text-white" : hasError ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-blue-50")}>
+                <button key={tab.label} type="button" onClick={() => goToStep(index)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition", isActive ? "border-[#005BAC] bg-[#005BAC] text-white" : hasError ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-blue-50")}>
                   <StepIcon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                   {tab.label}
                   {hasError ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
@@ -2188,7 +2188,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               );
             })}
           </div>
-          <div className="mt-3 rounded-lg bg-[#F8FBFE] px-3 py-2 text-[12px] font-semibold text-[#304B68]">
+          <div className="mt-3 rounded-lg bg-[#F8FBFE] px-3 py-2 text-[12px] font-normal text-[#304B68]">
             {FORM_STEPS[stepIndex]}: {currentStepErrors.length ? `${currentStepErrors.length} hal masih perlu dilengkapi` : "Lengkap"}
           </div>
         </div>
@@ -2196,7 +2196,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       <section className="space-y-5">
         {draftSaved ? (
           <div className="mb-4 flex justify-end">
-            <div className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">Draf tersimpan</div>
+            <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[11px] font-normal text-emerald-700">Draf tersimpan</div>
           </div>
         ) : null}
         {validationAttempted && noticeItems.length > 0 ? <RequiredItemsNotice items={noticeItems} /> : null}

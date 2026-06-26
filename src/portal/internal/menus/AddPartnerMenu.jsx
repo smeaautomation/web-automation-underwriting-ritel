@@ -9,6 +9,7 @@ import {
   GraduationCap,
   History,
   Pencil,
+  Plus,
   Plane,
   Power,
   RefreshCw,
@@ -21,9 +22,9 @@ import {
 
 import { PRODUCTS } from "../menuData.js";
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, formatInternalDateText, partnerStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, defaultListViewMode, formatInternalDateText, partnerStatusGroup, sortRowsByColumn } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 import {
@@ -45,7 +46,8 @@ const REKANAN_ROWS = [
     partnerCode: "MOMO",
     product: "Life Guard",
     category: "Personal",
-    policyNo: "P-MOMO-2026-001",
+    branch: "Digital Channel",
+    policyNo: "204.705.100.26.00021/555/000",
     pksNo: "PKS-MOMO-2026-001",
     channel: "Partner Portal",
     status: "Aktif",
@@ -59,7 +61,8 @@ const REKANAN_ROWS = [
     partnerCode: "MOMO",
     product: "Trip Guard",
     category: "Personal",
-    policyNo: "PKS-TRIP-2026-014",
+    branch: "Head Office",
+    policyNo: "204.728.100.26.00014/555/000",
     pksNo: "PKS-TRIP-2026-014",
     channel: "Internal Assisted",
     status: "Checker",
@@ -73,7 +76,8 @@ const REKANAN_ROWS = [
     partnerCode: "MOMO",
     product: "Travel Safe",
     category: "Personal",
-    policyNo: "P-MOMO-2026-001",
+    branch: "Digital Channel",
+    policyNo: "204.794.100.26.00011/555/000",
     pksNo: "PKS-MOMO-2026-001",
     channel: "Partner Portal",
     status: "Draf",
@@ -87,7 +91,8 @@ const REKANAN_ROWS = [
     partnerCode: "GKP",
     product: "Travel Safe",
     category: "Personal",
-    policyNo: "P-GKP-2026-002",
+    branch: "RO Yogyakarta",
+    policyNo: "204.794.100.26.00012/555/000",
     pksNo: "PKS-GKP-2026-002",
     channel: "Partner Portal",
     status: "Approver",
@@ -101,7 +106,8 @@ const REKANAN_ROWS = [
     partnerCode: "EDU",
     product: "Edu Protect",
     category: "Personal",
-    policyNo: "PKS-EDU-2026-003",
+    branch: "RO Bandung",
+    policyNo: "204.705.100.26.00009/555/000",
     pksNo: "PKS-EDU-2026-003",
     channel: "CSV Upload",
     status: "Aktif",
@@ -113,6 +119,7 @@ const REKANAN_ROWS = [
 
 const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
 const ALL_FILTER_LABEL = "Semua";
+const BRANCH_OPTIONS = ["Semua Cabang", "Digital Channel", "Head Office", "RO Bandung", "RO Jakarta", "RO Yogyakarta"];
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { icon: Shield, code: "705", template: "Polis Induk Kecelakaan Diri" },
   "Trip Guard": { icon: Route, code: "728", template: "Paket Perjalanan" },
@@ -120,6 +127,21 @@ const PRODUCT_TEMPLATE_META = {
   "Travel Safe": { icon: Plane, code: "794", template: "Paket Travel" },
 };
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+const REKANAN_TABLE_COLUMNS = [
+  { label: "Nama Rekanan", key: "partnerName" },
+  { label: "Produk", key: "product" },
+  { label: "Polis Induk", key: "policyNo" },
+  { label: "Status", key: "status" },
+  { label: "Periode", key: "period" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+const REKANAN_SORT_ACCESSORS = {
+  partnerName: (row) => row.partnerName,
+  product: (row) => row.product,
+  policyNo: (row) => row.policyNo,
+  status: (row) => row.status,
+  period: (row) => row.periodLabel,
+};
 
 function productByTitle(title) {
   return PRODUCTS.find((product) => product.title === title) || { title, category: "Personal", desc: "Konfigurasi produk rekanan.", image: "" };
@@ -211,6 +233,9 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState(ALL_FILTER_LABEL);
+  const [branchFilter, setBranchFilter] = useState("Semua Cabang");
+  const [viewMode, setViewMode] = useState(() => defaultListViewMode(window.innerWidth, window.matchMedia?.("(max-width: 767px)")?.matches));
+  const [sortConfig, setSortConfig] = useState({ key: "partnerName", direction: "asc" });
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [productSearch, setProductSearch] = useState("");
@@ -220,6 +245,7 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
     replaceLegacyConfigUrl();
     return readConfigParams();
   });
+  const canSeeBranchFilter = roleView === "checker" || roleView === "approver";
 
   useEffect(() => {
     const handlePopState = () => {
@@ -258,11 +284,13 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
     const keyword = search.trim().toLowerCase();
     const matchesStatus = status === "all" || partnerStatusGroup(row) === status;
     const matchesCategory = category === ALL_FILTER_LABEL || rowCategoryLabel(row) === category || (isVehicleCategory(category) && row.category === "Kendaraan" && rowCategoryLabel(row) === category);
-    const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.channel, row.period, row.pic].join(" ").toLowerCase();
-    return matchesStatus && matchesCategory && (!keyword || searchable.includes(keyword));
+    const matchesBranch = !canSeeBranchFilter || branchFilter === "Semua Cabang" || row.branch === branchFilter;
+    const searchable = [row.partnerName, row.partnerCode, row.product, row.policyNo, row.pksNo, row.branch, row.channel, row.period, row.pic].join(" ").toLowerCase();
+    return matchesStatus && matchesCategory && matchesBranch && (!keyword || searchable.includes(keyword));
   });
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
-  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const sortedRows = sortRowsByColumn(filteredRows, sortConfig, REKANAN_SORT_ACCESSORS);
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
+  const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
   const pickerProducts = PRODUCT_PICKER_TITLES.map((title) => {
     const product = productByTitle(title);
     return { ...product, pickerTitle: title, meta: PRODUCT_TEMPLATE_META[title] || { icon: Shield, code: "", template: "Template Rekanan" } };
@@ -298,6 +326,21 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
   function toggleRowStatus(row) {
     setWorkflowStatusOverrides((current) => ({ ...current, [row.id]: row.status === "Aktif" ? "Draft" : "Active" }));
     setOpenActionId(null);
+  }
+
+  function handleSort(key) {
+    setSortConfig((current) => buildNextSortConfig(current, key));
+    setPage(1);
+  }
+
+  function rekananActions(row) {
+    return [
+      { label: "Lihat Detail", icon: Eye, onClick: () => openConfigPage(row.product, row, { view: "detail" }) },
+      { label: "Lihat Riwayat", icon: History, onClick: () => setHistoryTarget(row) },
+      { label: "Edit Rekanan", icon: Pencil, onClick: () => openConfigPage(row.product, row) },
+      { label: "Perpanjang", icon: RefreshCw, onClick: () => openConfigPage(row.product, row, { renew: true }) },
+      { label: row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => toggleRowStatus(row) },
+    ];
   }
 
   function updateRenewalWorkflowStatus(rowId, nextStatus) {
@@ -366,59 +409,38 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchLabel="Cari rekanan"
         searchPlaceholder="Cari rekanan, produk, polis induk, PKS"
-        action={
-          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white transition hover:bg-[#003F65]">
-            + Tambah Rekanan
+        utility={
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {canSeeBranchFilter ? <BranchFilter value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }} /> : null}
+            <ListViewToggle viewMode={viewMode} onChange={setViewMode} />
+          <button type="button" onClick={openCreatePicker} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-medium text-white transition hover:bg-[#003F65]">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Rekanan
           </button>
+          </div>
         }
       />
 
-      <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-        <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
-          <div className="overflow-auto">
-            <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[940px]")}>
-              <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
-                <tr>{["Nama Rekanan", "Produk", "Polis Induk", "Status", "Periode", "Aksi"].map((item) => <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>)}</tr>
-              </thead>
-              <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
-              {visibleRows.map((row) => (
-                <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
-                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.partnerName}</div><div className="mt-1 text-[11px] text-[#5F7A99]">{row.partnerCode}</div></td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyNo}</td>
-                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
-                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                    <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.periodLabel}</div>
-                    <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAtLabel}</div>
-                  </td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}>
-                    <RowActionMenu
-                      open={openActionId === row.id}
-                      onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
-                      actions={[
-                        { label: "Lihat Detail", icon: Eye, onClick: () => openConfigPage(row.product, row, { view: "detail" }) },
-                        { label: "Lihat Riwayat", icon: History, onClick: () => setHistoryTarget(row) },
-                        { label: "Edit Rekanan", icon: Pencil, onClick: () => openConfigPage(row.product, row) },
-                        { label: "Perpanjang", icon: RefreshCw, onClick: () => openConfigPage(row.product, row, { renew: true }) },
-                        { label: row.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => toggleRowStatus(row) },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {!filteredRows.length ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-[13px] font-semibold text-[#65759B]">
-                    Tidak ada rekanan yang cocok dengan filter saat ini.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-        </div>
-        <ListPaginationFooter page={page} rowsPerPage={rowsPerPage} rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} totalItems={filteredRows.length} totalPages={totalPages} onPageChange={setPage} onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }} />
-      </section>
+      <InternalTableShell>
+        {viewMode === "table" ? (
+          <RekananTable
+            rows={visibleRows}
+            sortConfig={sortConfig}
+            onSort={handleSort}
+            openActionId={openActionId}
+            setOpenActionId={setOpenActionId}
+            getActions={rekananActions}
+          />
+        ) : (
+          <RekananCards
+            rows={visibleRows}
+            openActionId={openActionId}
+            setOpenActionId={setOpenActionId}
+            getActions={rekananActions}
+          />
+        )}
+        <ListPaginationFooter page={page} rowsPerPage={rowsPerPage} rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} totalItems={sortedRows.length} totalPages={totalPages} onPageChange={setPage} onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }} />
+      </InternalTableShell>
 
       <RekananHistoryModal row={historyTarget} onClose={() => setHistoryTarget(null)} />
 
@@ -479,6 +501,129 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function BranchFilter({ value, onChange }) {
+  return (
+    <select value={value} onChange={(event) => onChange(event.target.value)} className="h-12 rounded-2xl border border-[#D9E1EA] bg-white px-3 text-[12px] font-normal text-[#0C2454] outline-none" aria-label="Filter cabang">
+      {BRANCH_OPTIONS.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
+    </select>
+  );
+}
+
+function RekananTable({ rows, sortConfig, onSort, openActionId, setOpenActionId, getActions }) {
+  if (!rows.length) return <RekananEmptyState />;
+
+  return (
+    <div className="overflow-auto">
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1040px] table-fixed font-normal")}>
+        <colgroup>
+          <col className="w-[240px]" />
+          <col className="w-[170px]" />
+          <col className="w-[200px]" />
+          <col className="w-[130px]" />
+          <col className="w-[220px]" />
+          <col className="w-[118px]" />
+        </colgroup>
+        <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
+          <tr>
+            {REKANAN_TABLE_COLUMNS.map((column) => (
+              <th key={column.key} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>
+                {column.sortable === false ? (
+                  <span className="inline-flex px-1.5 py-1 font-normal">{column.label}</span>
+                ) : (
+                  <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
+          {rows.map((row) => (
+            <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <div className="text-[#041E42]">{row.partnerName}</div>
+                <div className="mt-1 text-[11px] text-[#5F7A99]">{row.partnerCode}</div>
+              </td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyNo}</td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.status}</td>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+                <div className="text-[#041E42]">{row.periodLabel}</div>
+                <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAtLabel}</div>
+              </td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}>
+                <RowActionMenu
+                  open={openActionId === row.id}
+                  onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                  triggerClassName="!font-normal"
+                  menuClassName="w-[230px] rounded-xl p-2"
+                  actions={getActions(row)}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RekananCards({ rows, openActionId, setOpenActionId, getActions }) {
+  if (!rows.length) return <RekananEmptyState />;
+
+  return (
+    <div className="space-y-2 p-3">
+      {rows.map((row) => (
+        <article key={row.id} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)] transition-colors hover:border-[#BFD0E4]">
+          <div className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,1fr)_auto] lg:items-center">
+            <div className="min-w-0">
+              <div className="mb-2 text-[10px] font-normal uppercase tracking-[0.12em] text-[#8FA3BA]">Rekanan</div>
+              <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.partnerName}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#304B68]">{row.policyNo}</div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+              <RekananMetaTile label="Status" value={row.status} />
+              <RekananMetaTile label="Kode" value={row.partnerCode} />
+              <RekananMetaTile label="Periode" value={row.periodLabel} />
+              <RekananMetaTile label="Update" value={row.updatedAtLabel} />
+            </div>
+
+            <div className="relative w-full lg:w-auto lg:justify-self-end">
+              <RowActionMenu
+                open={openActionId === row.id}
+                onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                className="w-full lg:w-auto"
+                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] !font-normal text-white hover:bg-[#003F65] lg:w-auto"
+                menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
+                actions={getActions(row)}
+              />
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function RekananMetaTile({ label, value }) {
+  return (
+    <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+      <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</div>
+      <div className="mt-1 truncate text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{value}</div>
+    </div>
+  );
+}
+
+function RekananEmptyState() {
+  return (
+    <div className="m-3 rounded-xl border border-dashed border-[#D9E1EA] bg-[#FBFCFE] px-4 py-10 text-center">
+      <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada rekanan yang cocok dengan filter saat ini.</div>
+      <div className="mt-1 text-[12px] font-normal text-[#65759B]">Coba ubah filter, kategori, atau kata kunci pencarian.</div>
     </div>
   );
 }
