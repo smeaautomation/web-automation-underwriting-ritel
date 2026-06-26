@@ -179,6 +179,16 @@ function isValidDateValue(value) {
   );
 }
 
+const LIFE_GUARD_PREMIUM_MODE_SEPARATE = "Premi tambahan terpisah";
+const LIFE_GUARD_PREMIUM_MODE_INCLUDED = "Termasuk dalam premi utama";
+
+function normalizeLifeGuardPremiumMode(value) {
+  const selected = String(value || "").trim();
+  if (["Premi tersendiri", "Premi terpisah", "Premi manfaat terpisah", LIFE_GUARD_PREMIUM_MODE_SEPARATE].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_SEPARATE;
+  if (["Sudah include premi utama", "Mengikuti premi utama", "Premi sudah termasuk premi utama", "Premi sudah termasuk dalam premi utama", LIFE_GUARD_PREMIUM_MODE_INCLUDED].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_INCLUDED;
+  return "";
+}
+
 export function buildStepValidationMessages(form) {
   const npAMode = resolveNpAMode(form);
   const hasDeathBenefit = true;
@@ -280,14 +290,13 @@ export function buildStepValidationMessages(form) {
       form.hasNpCPercent && !form.npCPercent && "Persentase biaya pengobatan (C) terhadap A wajib diisi.",
       ...lifeGuardAdditionalBenefits.flatMap((benefit) => {
         const prefix = `Manfaat tambahan ${benefit.label}`;
-        const premiumMode = String(benefit.premiumMode || "").trim();
-        const premiumSeparate = premiumMode === "Premi terpisah";
+        const premiumMode = normalizeLifeGuardPremiumMode(benefit.premiumMode);
+        const premiumSeparate = premiumMode === LIFE_GUARD_PREMIUM_MODE_SEPARATE;
         const items = [];
-        if (!premiumMode) items.push(`${prefix}: Jenis premi wajib dipilih.`);
-        if (!benefit.sumInsured) items.push(`${prefix}: Nilai pertanggungan wajib diisi.`);
-        if (!premiumSeparate && !benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
-        if (!premiumSeparate && benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
-        if (premiumSeparate && String(benefit.rate || "").trim() !== "0" && rateValue(benefit.rate) !== 0) items.push(`${prefix}: Rate harus 0 untuk premi terpisah.`);
+        if (!premiumMode) items.push(`${prefix}: Skema premi wajib dipilih.`);
+        if (premiumSeparate && !benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
+        if (premiumSeparate && benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
+        if (premiumMode && !premiumSeparate && String(benefit.rate || "").trim() !== "0" && rateValue(benefit.rate) !== 0) items.push(`${prefix}: Rate harus 0 jika premi sudah termasuk dalam premi utama.`);
         if (premiumSeparate && !benefit.premium) items.push(`${prefix}: Premi wajib diisi.`);
         if (premiumSeparate && benefit.premium && numberValue(benefit.premium) <= 0) items.push(`${prefix}: Premi harus lebih dari 0.`);
         return items;

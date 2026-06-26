@@ -73,7 +73,9 @@ const LIFE_GUARD_ADDITIONAL_BENEFIT_OPTIONS = [
   "Pertandingan Olahraga Golongan II",
   "Pertandingan Olahraga Golongan III",
 ];
-const LIFE_GUARD_ADDITIONAL_BENEFIT_PRICING_OPTIONS = ["Premi terpisah", "Mengikuti premi utama"];
+const LIFE_GUARD_PREMIUM_MODE_SEPARATE = "Premi tambahan terpisah";
+const LIFE_GUARD_PREMIUM_MODE_INCLUDED = "Termasuk dalam premi utama";
+const LIFE_GUARD_ADDITIONAL_BENEFIT_PRICING_OPTIONS = [LIFE_GUARD_PREMIUM_MODE_SEPARATE, LIFE_GUARD_PREMIUM_MODE_INCLUDED];
 const TRAVEL_SAFE_COVERAGE_OPTIONS = [
   { code: "79401", label: "Domestik", currency: "Rupiah Indonesia (IDR)" },
   { code: "79402", label: "International Non Schengen", currency: "Dolar Amerika Serikat (USD)" },
@@ -251,8 +253,8 @@ function normalizeLifeGuardAdditionalBenefit(value) {
 
 function normalizeLifeGuardAdditionalBenefitPricing(value) {
   const selected = String(value || "").trim();
-  if (selected === "Premi tersendiri" || selected === "Premi terpisah") return "Premi terpisah";
-  if (selected === "Sudah include premi utama" || selected === "Mengikuti premi utama") return "Mengikuti premi utama";
+  if (["Premi tersendiri", "Premi terpisah", "Premi manfaat terpisah", LIFE_GUARD_PREMIUM_MODE_SEPARATE].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_SEPARATE;
+  if (["Sudah include premi utama", "Mengikuti premi utama", "Premi sudah termasuk premi utama", "Premi sudah termasuk dalam premi utama", LIFE_GUARD_PREMIUM_MODE_INCLUDED].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_INCLUDED;
   return "";
 }
 
@@ -268,7 +270,7 @@ function normalizeLifeGuardAdditionalBenefits(values) {
       sumInsured: String(item?.sumInsured || ""),
       rate: String(item?.rate || ""),
       premium: String(item?.premium || ""),
-      premiumMode: normalizeLifeGuardAdditionalBenefitPricing(item?.premiumMode) || "Premi terpisah",
+      premiumMode: normalizeLifeGuardAdditionalBenefitPricing(item?.premiumMode) || LIFE_GUARD_PREMIUM_MODE_SEPARATE,
     };
   });
   return items;
@@ -587,8 +589,9 @@ function makeInitialForm(product, row = null) {
     ? {
         [legacyAdditionalBenefit || LIFE_GUARD_ADDITIONAL_BENEFIT_OPTIONS[0]]: {
           enabled: true,
-          sumInsured: "",
+          sumInsured: String(mergedForm.npAMin || ""),
           rate: String(mergedForm.additionalBenefitRate || ""),
+          premiumMode: LIFE_GUARD_PREMIUM_MODE_SEPARATE,
           premium: "",
         },
       }
@@ -645,6 +648,7 @@ function makeInitialForm(product, row = null) {
 function makeSimulationForm(product) {
   const travelSafeCoverage = product.slug === TRAVEL_SAFE_SLUG ? "International Non Schengen" : "";
   const travelSafeRules = travelSafeCoverage ? getTravelCoverageRules(travelSafeCoverage) : null;
+  const lifeGuardNpAMin = "10000000";
   const travelSafeAccidentDefaults = {
     coverageType: travelSafeCoverage,
     ...applyTravelCoverageDefaults(travelSafeCoverage),
@@ -697,10 +701,10 @@ function makeSimulationForm(product) {
     additionalBenefits: product.slug === "life-guard" ? {
       [LIFE_GUARD_ADDITIONAL_BENEFIT_OPTIONS[0]]: {
         enabled: true,
-        sumInsured: "25.000.000",
+        sumInsured: formatNumberInput(lifeGuardNpAMin),
         rate: "0,12",
         premium: "3.000",
-        premiumMode: "Premi terpisah",
+        premiumMode: LIFE_GUARD_PREMIUM_MODE_SEPARATE,
       },
     } : {},
     additionalBenefitSelection: "",
@@ -711,7 +715,7 @@ function makeSimulationForm(product) {
     npAMode: "Memiliki rentang minimum dan maksimum",
     hasNpBPercent: false,
     hasNpCPercent: false,
-    npAMin: "10000000",
+    npAMin: lifeGuardNpAMin,
     npAMax: "50000000",
     npBPercent: "100",
     npCPercent: "10",
@@ -745,9 +749,24 @@ function makeSimulationForm(product) {
 }
 
 function buildSubmittedForm(form) {
+  const isLifeGuardProduct = String(form.product || "").trim().toLowerCase() === "life guard";
+  const syncedAdditionalBenefits = isLifeGuardProduct
+    ? Object.entries(normalizeLifeGuardAdditionalBenefits(form.additionalBenefits)).reduce((accumulator, [label, item]) => {
+      accumulator[label] = {
+        ...item,
+        sumInsured: String(item?.enabled ? form.npAMin || "" : item?.sumInsured || ""),
+      };
+      return accumulator;
+    }, {})
+    : form.additionalBenefits;
+  const syncedAdditionalBenefitItems = Object.entries(syncedAdditionalBenefits).filter(([, item]) => item?.enabled);
+  const syncedPrimaryAdditionalBenefit = isLifeGuardProduct ? (syncedAdditionalBenefitItems[0]?.[0] || "") : "";
   const period = [form.startDate, form.endDate].filter(Boolean).join(" - ");
   return {
     ...form,
+    additionalBenefits: syncedAdditionalBenefits,
+    additionalBenefit: isLifeGuardProduct ? syncedPrimaryAdditionalBenefit : form.additionalBenefit,
+    additionalBenefitRate: isLifeGuardProduct ? String(syncedAdditionalBenefits?.[syncedPrimaryAdditionalBenefit]?.rate || "") : form.additionalBenefitRate,
     workflowLogs: buildWorkflowActivityLogs({ form }),
     partnerName: form.insuredName,
     partnerCode: form.insuredCode,
@@ -1060,6 +1079,27 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
   function patchForm(key, value) {
     if (!canEdit) return;
     setDraftSaved(false);
+    if (key === "npAMin" && product.slug === "life-guard") {
+      setForm((current) => {
+        const nextAdditionalBenefits = normalizeLifeGuardAdditionalBenefits(current.additionalBenefits);
+        const nextSumInsured = String(value || "");
+        const syncedAdditionalBenefits = Object.entries(nextAdditionalBenefits).reduce((accumulator, [label, item]) => {
+          if (!item?.enabled) {
+            accumulator[label] = item;
+            return accumulator;
+          }
+          accumulator[label] = { ...item, sumInsured: nextSumInsured };
+          return accumulator;
+        }, {});
+
+        return {
+          ...current,
+          [key]: value,
+          additionalBenefits: syncedAdditionalBenefits,
+        };
+      });
+      return;
+    }
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -1226,8 +1266,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
     setDraftSaved(false);
     setForm((current) => {
       const currentAdditionalBenefits = normalizeLifeGuardAdditionalBenefits(current.additionalBenefits);
-      const nextItem = currentAdditionalBenefits[normalized] || { enabled: false, sumInsured: "", rate: "", premium: "", premiumMode: "Premi terpisah" };
-      const updatedItem = { ...nextItem, enabled: true };
+      const nextItem = currentAdditionalBenefits[normalized] || { enabled: false, rate: "", premium: "", premiumMode: LIFE_GUARD_PREMIUM_MODE_SEPARATE };
+      const updatedItem = { ...nextItem, enabled: true, sumInsured: String(current.npAMin || "") };
       const additionalBenefits = {
         ...currentAdditionalBenefits,
         [normalized]: updatedItem,
@@ -1459,6 +1499,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
           const nextAdditionalBenefit = {
             ...(currentAdditionalBenefits?.[item] || {}),
             ...patch,
+            sumInsured: String(current.npAMin || ""),
           };
           const additionalBenefits = {
             ...(currentAdditionalBenefits || {}),
@@ -1867,14 +1908,14 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                   <div className="grid gap-2">
                     {selectedLifeGuardBenefits.map((item) => {
                       const itemValue = normalizedAdditionalBenefits[item] || {};
-      const premiumSeparate = itemValue.premiumMode === "Premi terpisah";
+                      const premiumSeparate = itemValue.premiumMode === LIFE_GUARD_PREMIUM_MODE_SEPARATE;
       return (
         <div key={item} className="rounded-xl border border-[#E5ECF3] bg-[#F8FBFE] p-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[13px] font-semibold text-slate-900">{item}</div>
               <div className="mt-0.5 text-[12px] leading-5 text-slate-500">
-                {premiumSeparate ? "Premi manfaat ini terpisah dari premi utama." : "Premi manfaat ini mengikuti premi utama."}
+                {premiumSeparate ? "Premi manfaat tambahan dihitung terpisah dari premi utama." : "Premi manfaat tambahan sudah termasuk dalam premi utama."}
               </div>
             </div>
                             <button
@@ -1889,11 +1930,11 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                           <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                             <FormSelect
                               label="Skema premi"
-                              value={itemValue.premiumMode || "Premi terpisah"}
+                              value={itemValue.premiumMode || LIFE_GUARD_PREMIUM_MODE_SEPARATE}
                               onChange={(value) => patchLifeGuardAdditionalBenefit(item, {
                                 premiumMode: value,
-                                premium: value === "Mengikuti premi utama" ? "" : itemValue.premium || "",
-                                rate: value === "Premi terpisah" ? "0" : itemValue.rate || "",
+                                premium: value === LIFE_GUARD_PREMIUM_MODE_INCLUDED ? "" : itemValue.premium || "",
+                                rate: value === LIFE_GUARD_PREMIUM_MODE_INCLUDED ? "0" : itemValue.rate || "",
                               })}
                               disabled={!canEdit}
                               options={LIFE_GUARD_ADDITIONAL_BENEFIT_PRICING_OPTIONS}
@@ -1901,29 +1942,29 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                             />
                             <FormInput
                               label="Nilai Pertanggungan"
-                              value={itemValue.sumInsured || ""}
-                              onChange={(value) => patchLifeGuardAdditionalBenefit(item, { sumInsured: formatNumberInput(value) })}
-                              readOnly={!canEdit}
-                              placeholder="Masukkan nominal"
+                              value={form.npAMin || ""}
+                              onChange={() => {}}
+                              readOnly
+                              placeholder="Mengikuti Nilai Pertanggungan (A)"
                               icon={Wallet}
                               prefix={currencyPrefix}
-                              required
+                              required={false}
                             />
                             <FormInput
                               label="Tarif (%)"
-                              value={premiumSeparate ? "0" : itemValue.rate || ""}
+                              value={premiumSeparate ? itemValue.rate || "" : "0"}
                               onChange={(value) => patchLifeGuardAdditionalBenefit(item, { rate: value.replace(/[^0-9,]/g, "") })}
-                              readOnly={!canEdit || premiumSeparate}
-                              placeholder={premiumSeparate ? "0" : "0,05"}
+                              readOnly={!canEdit || !premiumSeparate}
+                              placeholder={premiumSeparate ? "0,05" : "0"}
                               icon={Percent}
-                              required
+                              required={premiumSeparate}
                             />
                             <FormInput
                               label="Premi"
-                              value={premiumSeparate ? itemValue.premium || "" : "Mengikuti premi utama"}
+                              value={premiumSeparate ? itemValue.premium || "" : LIFE_GUARD_PREMIUM_MODE_INCLUDED}
                               onChange={(value) => patchLifeGuardAdditionalBenefit(item, { premium: formatNumberInput(value) })}
                               readOnly={!canEdit || !premiumSeparate}
-                              placeholder={premiumSeparate ? "Masukkan nominal" : "Mengikuti premi utama"}
+                              placeholder={premiumSeparate ? "Masukkan nominal" : LIFE_GUARD_PREMIUM_MODE_INCLUDED}
                               icon={Wallet}
                               prefix={premiumSeparate ? currencyPrefix : ""}
                               required={premiumSeparate}
