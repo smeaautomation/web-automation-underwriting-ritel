@@ -280,12 +280,16 @@ export function buildStepValidationMessages(form) {
       form.hasNpCPercent && !form.npCPercent && "Persentase biaya pengobatan (C) terhadap A wajib diisi.",
       ...lifeGuardAdditionalBenefits.flatMap((benefit) => {
         const prefix = `Manfaat tambahan ${benefit.label}`;
+        const premiumMode = String(benefit.premiumMode || "").trim();
+        const premiumSeparate = premiumMode === "Premi terpisah";
         const items = [];
+        if (!premiumMode) items.push(`${prefix}: Jenis premi wajib dipilih.`);
         if (!benefit.sumInsured) items.push(`${prefix}: Nilai pertanggungan wajib diisi.`);
-        if (!benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
-        if (!benefit.premium) items.push(`${prefix}: Premi wajib diisi.`);
-        if (benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
-        if (benefit.premium && numberValue(benefit.premium) <= 0) items.push(`${prefix}: Premi harus lebih dari 0.`);
+        if (!premiumSeparate && !benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
+        if (!premiumSeparate && benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
+        if (premiumSeparate && String(benefit.rate || "").trim() !== "0" && rateValue(benefit.rate) !== 0) items.push(`${prefix}: Rate harus 0 untuk premi terpisah.`);
+        if (premiumSeparate && !benefit.premium) items.push(`${prefix}: Premi wajib diisi.`);
+        if (premiumSeparate && benefit.premium && numberValue(benefit.premium) <= 0) items.push(`${prefix}: Premi harus lebih dari 0.`);
         return items;
       }),
       isLifeGuardProduct && lifeGuardAdditionalBenefits.length === 0 && "Manfaat tambahan wajib dipilih.",
