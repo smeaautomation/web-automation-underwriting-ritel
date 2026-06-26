@@ -1,13 +1,13 @@
 export const PRODUCT_IMAGES = {
-  "Life Guard": "/production-assets/product-lintasan.df53665c.jpg",
-  "Trip Guard": "/production-assets/product-kecelakaan-diri.31916e3d.jpg",
-  "Edu Protect": "/production-assets/product-anak-sekolah.56785bac.jpg",
-  "Travel Safe": "/production-assets/product-travel.51b3edff.jpg",
-  "Asuransi Kebakaran": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-  "Property All Risk": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80",
-  "Asuransi Sepeda Motor - Total Loss": "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=80",
-  "Asuransi Mobil - Total Loss": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80",
-  "Asuransi Mobil - Komprehensif": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=900&q=80",
+  "Life Guard": "/production-assets/life-guard.dbed72c2.webp",
+  "Trip Guard": "/production-assets/trip-guard.21c88137.webp",
+  "Edu Protect": "/production-assets/edu-protect.36fb7eb9.webp",
+  "Travel Safe": "/production-assets/travel-safe.fcb1349a.webp",
+  "Asuransi Kebakaran": "/production-assets/kebakaran.be307c51.webp",
+  "Property All Risk": "/production-assets/property-all-risk.eae3ed74.webp",
+  "Asuransi Sepeda Motor - Total Loss": "/production-assets/motor-tlo.f2939ad0.webp",
+  "Asuransi Mobil - Total Loss": "/production-assets/mobil-tlo.d2369095.webp",
+  "Asuransi Mobil - Komprehensif": "/production-assets/mobil-komprehensif.83700204.webp",
 };
 
 export const PRODUCTS = [
