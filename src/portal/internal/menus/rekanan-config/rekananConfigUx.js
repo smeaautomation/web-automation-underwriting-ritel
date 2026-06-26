@@ -179,6 +179,16 @@ function isValidDateValue(value) {
   );
 }
 
+const LIFE_GUARD_PREMIUM_MODE_SEPARATE = "Premi tambahan terpisah";
+const LIFE_GUARD_PREMIUM_MODE_INCLUDED = "Termasuk dalam premi utama";
+
+function normalizeLifeGuardPremiumMode(value) {
+  const selected = String(value || "").trim();
+  if (["Premi tersendiri", "Premi terpisah", "Premi manfaat terpisah", LIFE_GUARD_PREMIUM_MODE_SEPARATE].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_SEPARATE;
+  if (["Sudah include premi utama", "Mengikuti premi utama", "Premi sudah termasuk premi utama", "Premi sudah termasuk dalam premi utama", LIFE_GUARD_PREMIUM_MODE_INCLUDED].includes(selected)) return LIFE_GUARD_PREMIUM_MODE_INCLUDED;
+  return "";
+}
+
 export function buildStepValidationMessages(form) {
   const npAMode = resolveNpAMode(form);
   const hasDeathBenefit = true;
@@ -198,6 +208,12 @@ export function buildStepValidationMessages(form) {
   const isTravelMinimum = travelNpCriteria === "Minimum";
   const isTravelMaximum = travelNpCriteria === "Maksimum";
   const isTravelRange = travelNpCriteria === "Minimum dan Maksimum";
+  const isLifeGuardProduct = String(form.product || "").trim().toLowerCase() === "life guard".toLowerCase();
+  const lifeGuardAdditionalBenefits = isLifeGuardProduct
+    ? Object.entries(form.additionalBenefits || {})
+        .filter(([, item]) => item?.enabled)
+        .map(([label, item]) => ({ label, ...item }))
+    : [];
   const travelRulesAccidentMin = travelRules ? numberValue(travelRules.accident?.min) : 0;
   const travelRulesAccidentMax = travelRules ? numberValue(travelRules.accident?.max) : 0;
 
@@ -259,6 +275,10 @@ export function buildStepValidationMessages(form) {
       form.hasAgeLimit && !form.ageMin && "Usia minimum kepesertaan wajib diisi.",
       form.hasAgeLimit && !form.ageMax && "Usia maksimum kepesertaan wajib diisi.",
       form.hasAgeLimit && Number(form.ageMin || 0) > Number(form.ageMax || 0) && "Minimal usia tidak boleh melebihi maksimal.",
+      form.hasAgeLimit && !form.ageLoadingMode && "Ketentuan usia di luar batas wajib dipilih.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && !form.ageLoadingPercent && "Loading usia (%) wajib diisi jika dikenakan loading.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && form.ageLoadingPercent && rateValue(form.ageLoadingPercent) <= 0 && "Loading usia (%) harus lebih dari 0.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && rateValue(form.ageLoadingPercent) > 100 && "Loading usia (%) tidak boleh lebih dari 100.",
       !form.currencyCode && "Mata uang wajib dipilih.",
       hasDeathBenefit && npAMode === NP_A_MODE_SETARA && !form.npAMin && "Nilai pertanggungan meninggal dunia (A) wajib diisi.",
       hasDeathBenefit && npAMode === NP_A_MODE_MINIMUM && !form.npAMin && "Nilai minimum pertanggungan meninggal dunia (A) wajib diisi.",
@@ -268,6 +288,19 @@ export function buildStepValidationMessages(form) {
       hasDeathBenefit && npAMode === NP_A_MODE_RENTANG && numberValue(form.npAMin) > numberValue(form.npAMax) && "Nilai minimum pertanggungan meninggal dunia (A) tidak boleh melebihi nilai maksimum.",
       form.hasNpBPercent && !form.npBPercent && "Persentase cacat tetap (B) terhadap A wajib diisi.",
       form.hasNpCPercent && !form.npCPercent && "Persentase biaya pengobatan (C) terhadap A wajib diisi.",
+      ...lifeGuardAdditionalBenefits.flatMap((benefit) => {
+        const prefix = `Manfaat tambahan ${benefit.label}`;
+        const premiumMode = normalizeLifeGuardPremiumMode(benefit.premiumMode);
+        const premiumSeparate = premiumMode === LIFE_GUARD_PREMIUM_MODE_SEPARATE;
+        const items = [];
+        if (!premiumMode) items.push(`${prefix}: Skema premi wajib dipilih.`);
+        if (premiumSeparate && !benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
+        if (premiumSeparate && benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
+        if (premiumMode && !premiumSeparate && String(benefit.rate || "").trim() !== "0" && rateValue(benefit.rate) !== 0) items.push(`${prefix}: Rate harus 0 jika premi sudah termasuk dalam premi utama.`);
+        if (premiumSeparate && !benefit.premium) items.push(`${prefix}: Premi wajib diisi.`);
+        if (premiumSeparate && benefit.premium && numberValue(benefit.premium) <= 0) items.push(`${prefix}: Premi harus lebih dari 0.`);
+        return items;
+      }),
       !form.riskClass && "Kelas risiko wajib dipilih.",
       !form.riskExposure && "Sebaran risiko wajib dipilih.",
       !form.riskAppetite && "Risk appetite wajib dipilih.",

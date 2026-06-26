@@ -29,6 +29,7 @@ const completeForm = {
   hasAgeLimit: true,
   ageMin: "5",
   ageMax: "65",
+  ageLoadingMode: "Tidak dapat diterbitkan",
   npCriteria: "antara",
   npAMode: "Memiliki rentang minimum dan maksimum",
   currencyCode: "101 - RP.",
