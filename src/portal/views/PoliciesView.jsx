@@ -27,7 +27,7 @@ const POLICY_TABLE_COLUMNS = [
   { label: "Status", key: "status" },
   { label: "Produk", key: "product" },
   { label: "Objek", key: "objectName" },
-  { label: "No. Polis", key: "policyNumber" },
+  { label: "Nomor Polis", key: "policyNumber" },
   { label: "Periode", key: "periodStart" },
   { label: "Premi", key: "annualPremium" },
   { label: "Pertanggungan", key: "insuredValue" },

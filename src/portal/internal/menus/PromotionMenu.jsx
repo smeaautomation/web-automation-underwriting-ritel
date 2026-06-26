@@ -241,7 +241,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
 
 function promoActions(promo, openPromoModal, setHistoryPromo, togglePromoStatus) {
   return [
-    { label: "Lihat Detail", icon: Eye, onClick: () => openPromoModal(promo, "detail") },
+    { label: "Lihat Promosi", icon: Eye, onClick: () => openPromoModal(promo, "detail") },
     { label: "Lihat Riwayat", icon: History, onClick: () => { setHistoryPromo(promo); } },
     { label: "Edit Promosi", icon: Pencil, onClick: () => openPromoModal(promo, "edit") },
     { label: promo.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => togglePromoStatus(promo) },
@@ -251,7 +251,16 @@ function promoActions(promo, openPromoModal, setHistoryPromo, togglePromoStatus)
 function PromoTable({ rows, openActionCode, setOpenActionCode, openPromoModal, setHistoryPromo, togglePromoStatus }) {
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1040px] table-fixed font-normal")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1000px] table-fixed font-normal")}>
+        <colgroup>
+          <col className="w-[130px]" />
+          <col className="w-[260px]" />
+          <col className="w-[90px]" />
+          <col className="w-[80px]" />
+          <col className="w-[220px]" />
+          <col className="w-[100px]" />
+          <col className="w-[120px]" />
+        </colgroup>
         <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
           <tr>{["Kode Promo", "Produk", "Diskon", "Kuota", "Periode", "Status", "Aksi"].map((item) => <th key={item} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>{item}</th>)}</tr>
         </thead>

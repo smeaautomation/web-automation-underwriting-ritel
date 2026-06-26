@@ -441,7 +441,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   return (
     <div className="space-y-4">
       <InternalListPageIntro
-        title="Tasklist"
+        title="Tugas"
         description={tasklistDescription(roleView)}
         action={
           <InternalPageActions
@@ -516,7 +516,7 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
   if (!rows.length) return <EmptyState />;
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed font-normal")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1220px] table-fixed font-normal")}>
         <colgroup>
           <col className="w-[190px]" />
           <col className="w-[155px]" />
