@@ -32,16 +32,28 @@ function BillingActionButton({ children, icon: Icon, variant = "outline", onClic
   );
 }
 
-function BillingStatusPill({ paid }) {
+function BillingStatusPill({ status }) {
+  const paid = status === "Lunas";
+  const actionNeeded = status === "Perlu Tindakan";
   return (
-    <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium", paid ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800")}>
-      {paid ? "Sudah Dibayar" : "Belum Dibayar"}
+    <span
+      className={cls(
+        "inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium",
+        paid
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+          : actionNeeded
+            ? "border-amber-200 bg-amber-50 text-amber-800"
+            : "border-[#CFE3F5] bg-[#EEF6FC] text-[#1B4F86]",
+      )}
+    >
+      {paid ? "Sudah Dibayar" : status}
     </span>
   );
 }
 
 function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   const paid = item.status === "Lunas";
+  const actionNeeded = item.status === "Perlu Tindakan";
 
   return (
     <article className="overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
@@ -49,7 +61,7 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_32px] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <BillingStatusPill paid={paid} />
+              <BillingStatusPill status={item.status} />
             </div>
             <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{item.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{policy.product}</div>
@@ -58,9 +70,9 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
             <BillingSummaryTile label="Jatuh Tempo" value={item.dueDate} />
-            <BillingSummaryTile label="Jumlah" value={`Rp ${formatRupiah(item.amount)}`} />
+            <BillingSummaryTile label={actionNeeded ? "Tagihan" : "Jumlah"} value={actionNeeded ? "Belum ada tagihan" : `Rp ${formatRupiah(item.amount)}`} />
             <div className="col-span-2 lg:col-span-1">
-              <BillingSummaryTile label="Metode" value={item.method || "-"} />
+              <BillingSummaryTile label={actionNeeded ? "Tahap" : "Metode"} value={item.method || "-"} />
             </div>
           </div>
 
@@ -75,8 +87,8 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
           <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
             <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Tagihan</div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <BillingActionButton icon={paid ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : "pay", item, policy)}>
-                {paid ? "Lihat Bukti Bayar" : "Bayar Tagihan"}
+              <BillingActionButton icon={paid || actionNeeded ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : actionNeeded ? "continue" : "pay", item, policy)}>
+                {paid ? "Lihat Bukti Bayar" : actionNeeded ? "Lanjutkan" : "Bayar Tagihan"}
               </BillingActionButton>
               <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>
                 Detail Tagihan
@@ -101,18 +113,21 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
 
 function buildBillingHistory(item, policy) {
   const paid = item.status === "Lunas";
+  const actionNeeded = item.status === "Perlu Tindakan";
   return [
     {
-      title: "Invoice Dibuat",
+      title: actionNeeded ? "Tindakan Dibuat" : "Invoice Dibuat",
       time: "20 Jun 2026, 09:15 WIB",
       detail: `${item.id} dibuat untuk ${policy.product} dengan nomor polis ${policy.policyNumber}.`,
     },
     {
-      title: paid ? "Pembayaran Diterima" : "Menunggu Pembayaran",
-      time: paid ? "10 Jun 2026, 14:32 WIB" : `Jatuh tempo ${item.dueDate}`,
+      title: paid ? "Pembayaran Diterima" : actionNeeded ? "Menunggu Tindakan" : "Menunggu Pembayaran",
+      time: paid ? "10 Jun 2026, 14:32 WIB" : actionNeeded ? item.dueDate : `Jatuh tempo ${item.dueDate}`,
       detail: paid
         ? `Pembayaran Rp ${formatRupiah(item.amount)} sudah tercatat melalui ${item.method || "metode pembayaran terdaftar"}.`
-        : `Tagihan Rp ${formatRupiah(item.amount)} masih dapat dibayar melalui ${item.method || "metode pembayaran terdaftar"}.`,
+        : actionNeeded
+          ? (item.helper || "Lengkapi tindakan ini agar proses polis bisa dilanjutkan.")
+          : `Tagihan Rp ${formatRupiah(item.amount)} masih dapat dibayar melalui ${item.method || "metode pembayaran terdaftar"}.`,
     },
     {
       title: "Terhubung ke Polis",
@@ -125,9 +140,12 @@ function buildBillingHistory(item, policy) {
 function BillingActionModal({ target, onClose }) {
   if (!target) return null;
   const { action, item, policy } = target;
-  const title = action === "pay" ? "Bayar Tagihan" : action === "invoice" ? "Invoice" : action === "history" ? "Riwayat Tagihan" : "Detail Tagihan";
+  const actionNeeded = item.status === "Perlu Tindakan";
+  const title = action === "pay" ? "Bayar Tagihan" : action === "continue" ? "Lanjutkan Tindakan" : action === "invoice" ? "Invoice" : action === "history" ? "Riwayat Tagihan" : "Detail Tagihan";
   const description = action === "pay"
     ? "Lanjutkan pembayaran untuk tagihan aktif ini. Setelah pembayaran berhasil, status akan tercatat pada transaksi polis."
+    : action === "continue"
+      ? (item.helper || "Lengkapi tindakan ini agar proses polis bisa dilanjutkan.")
     : action === "invoice"
       ? "Invoice tagihan dapat digunakan sebagai referensi pembayaran dan arsip transaksi."
       : action === "history"
@@ -151,8 +169,8 @@ function BillingActionModal({ target, onClose }) {
         </div>
         <div className="px-4 py-4">
           <div className="rounded-xl border border-[#CFE3F5] bg-[#F7FBFF] px-3 py-3">
-            <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#7E91A8]">Total Tagihan</div>
-            <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">Rp {formatRupiah(item.amount)}</div>
+            <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#7E91A8]">{actionNeeded ? "Status Tindakan" : "Total Tagihan"}</div>
+            <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">{actionNeeded ? item.status : `Rp ${formatRupiah(item.amount)}`}</div>
             <div className="mt-2 text-[12px] font-normal leading-5 text-[#5F7A99]">{description}</div>
           </div>
           {historyItems.length ? (
@@ -193,10 +211,62 @@ export function CartView({ billingItems, policies }) {
     const primaryPolicy = policies[0];
     const vehiclePolicy = policies[1] || primaryPolicy;
     const travelPolicy = policies[2] || primaryPolicy;
+    const renewalPolicy = policies.find((policy) => policy.id === "policy-renewal") || vehiclePolicy;
+    const printPolicy = policies.find((policy) => policy.id === "policy-print-confirm") || primaryPolicy;
+    const changePolicy = policies.find((policy) => policy.id === "policy-change-docs") || primaryPolicy;
+    const cancelPolicy = policies.find((policy) => policy.id === "policy-cancel-draft") || primaryPolicy;
 
     if (!primaryPolicy) return billingItems;
 
     return [
+      {
+        id: "ACT-DEMO-0001",
+        policyId: renewalPolicy.id,
+        title: "Review data perpanjangan polis",
+        status: "Perlu Tindakan",
+        amount: 0,
+        dueDate: "Sebelum tagihan dibuat",
+        method: "Review data",
+        actionType: "renewal-review",
+        helper:
+          "Tinjau data polis dan objek pertanggungan sebelum perpanjangan dibuat menjadi tagihan.",
+      },
+      {
+        id: "ACT-DEMO-0002",
+        policyId: printPolicy.id,
+        title: "Konfirmasi alamat cetak polis",
+        status: "Perlu Tindakan",
+        amount: 0,
+        dueDate: "Sebelum invoice dibuat",
+        method: "Konfirmasi alamat",
+        actionType: "print-address",
+        helper:
+          "Konfirmasi alamat pengiriman sebelum biaya cetak polis fisik dibuat menjadi invoice.",
+      },
+      {
+        id: "ACT-DEMO-0003",
+        policyId: changePolicy.id,
+        title: "Lengkapi data perubahan polis",
+        status: "Perlu Tindakan",
+        amount: 0,
+        dueDate: "Sebelum proses perubahan",
+        method: "Lengkapi data",
+        actionType: "endorsement-data",
+        helper:
+          "Tambahkan data perubahan yang masih kurang agar permintaan ubah polis bisa diproses.",
+      },
+      {
+        id: "ACT-DEMO-0004",
+        policyId: cancelPolicy.id,
+        title: "Konfirmasi pembatalan polis",
+        status: "Perlu Tindakan",
+        amount: 0,
+        dueDate: "Sebelum permintaan dikirim",
+        method: "Konfirmasi pembatalan",
+        actionType: "cancel-confirmation",
+        helper:
+          "Konfirmasi alasan pembatalan sebelum permintaan dikirim ke tim layanan.",
+      },
       {
         id: "INV-DEMO-0001",
         policyId: primaryPolicy.id,
@@ -234,10 +304,12 @@ export function CartView({ billingItems, policies }) {
     ];
   }, [billingItems, policies]);
 
-  const payableItems = demoBillingItems.filter((item) => item.status !== "Lunas");
+  const actionItems = demoBillingItems.filter((item) => item.status === "Perlu Tindakan");
+  const payableItems = demoBillingItems.filter((item) => item.status !== "Lunas" && item.status !== "Perlu Tindakan");
   const paidItems = demoBillingItems.filter((item) => item.status === "Lunas");
   const statusFilters = [
     { key: "all", label: `Semua (${demoBillingItems.length})` },
+    { key: "action", label: `Perlu Tindakan (${actionItems.length})` },
     { key: "open", label: `Belum Dibayar (${payableItems.length})` },
     { key: "settled", label: `Sudah Dibayar (${paidItems.length})` },
   ];
@@ -246,7 +318,10 @@ export function CartView({ billingItems, policies }) {
     const keyword = search.trim().toLowerCase();
     return demoBillingItems.filter((item) => {
       const policy = findPolicy(policies, item.policyId);
-      const filterMatch = activeFilter === "all" || (activeFilter === "open" ? item.status !== "Lunas" : item.status === "Lunas");
+      const filterMatch = activeFilter === "all"
+        || (activeFilter === "action" ? item.status === "Perlu Tindakan" : false)
+        || (activeFilter === "open" ? item.status !== "Lunas" && item.status !== "Perlu Tindakan" : false)
+        || (activeFilter === "settled" ? item.status === "Lunas" : false);
       const categoryMatch = activeCategoryFilter === "all" || policyCategory(policy) === activeCategoryFilter;
       const searchMatch = !keyword || [item.id, item.title, item.status, item.method, policy.product, policy.policyNumber].some((field) => String(field).toLowerCase().includes(keyword));
       return filterMatch && categoryMatch && searchMatch;

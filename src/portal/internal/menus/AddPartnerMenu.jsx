@@ -23,7 +23,7 @@ import { PRODUCTS } from "../menuData.js";
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, partnerStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, formatInternalDateText, partnerStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 import RekananConfigPage from "./rekanan-config/RekananConfigPage.jsx";
 import {
@@ -175,8 +175,8 @@ function buildRekananHistory(row) {
     },
     {
       title: "Pembaruan Terakhir",
-      time: row.updatedAt,
-      detail: `Periode kerja sama ${row.period}. Polis induk yang terhubung: ${row.policyNo}.`,
+      time: row.updatedAtLabel,
+      detail: `Periode kerja sama ${row.periodLabel}. Polis induk yang terhubung: ${row.policyNo}.`,
     },
   ];
 }
@@ -190,7 +190,7 @@ function RekananHistoryModal({ row, onClose }) {
       title="Riwayat Rekanan"
       subtitle={`${row.partnerName} - ${row.product}`}
       items={historyItems}
-      summary={`${row.policyNo} - ${row.period}`}
+      summary={`${row.policyNo} - ${row.periodLabel}`}
       badges={[
         { label: row.status, tone: "border-amber-200 bg-amber-50 text-amber-800" },
         { label: row.pic, tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
@@ -234,7 +234,14 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
     () =>
       partnerRows.map((row) => {
         const workflowStatus = workflowStatusOverrides[row.id] || row.workflowStatus || workflowStatusFromListStatus(row.status);
-        return { ...row, workflowStatus, renewalWorkflowStatus: renewalWorkflowStatusOverrides[row.id], status: listStatusFromWorkflowStatus(workflowStatus) };
+        return {
+          ...row,
+          workflowStatus,
+          renewalWorkflowStatus: renewalWorkflowStatusOverrides[row.id],
+          status: listStatusFromWorkflowStatus(workflowStatus),
+          periodLabel: formatInternalDateText(row.period),
+          updatedAtLabel: formatInternalDateText(row.updatedAt),
+        };
       }),
     [partnerRows, renewalWorkflowStatusOverrides, workflowStatusOverrides],
   );
@@ -381,8 +388,8 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyNo}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                    <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.period}</div>
-                    <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAt}</div>
+                    <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.periodLabel}</div>
+                    <div className="mt-1 text-[11px] text-[#65759B]">Update {row.updatedAtLabel}</div>
                   </td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "relative")}>
                     <RowActionMenu

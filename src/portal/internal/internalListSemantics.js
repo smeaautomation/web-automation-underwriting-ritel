@@ -17,10 +17,33 @@ export const INTERNAL_LIST_TABLE_STYLES = {
   body: "divide-y divide-[#E7EDF4] text-[#041E42]",
   row: "hover:bg-[#F8FAFC]",
   cell: "whitespace-nowrap px-4 py-4 align-top",
-  primaryText: "font-medium text-[#041E42]",
+  primaryText: "text-[#041E42]",
   secondaryText: "text-[#304B68]",
   mutedText: "text-[#5F7A99]",
 };
+
+const DISPLAY_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+export function formatInternalDate(value) {
+  if (!value || value === "-") return "-";
+  const text = String(value).trim();
+  const slashMatch = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slashMatch) {
+    const [, day, month, year] = slashMatch;
+    return `${Number(day)} ${DISPLAY_MONTHS[Number(month) - 1] || month} ${year}`;
+  }
+  const dashMatch = text.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (dashMatch) {
+    const [, day, month, year] = dashMatch;
+    return `${Number(day)} ${DISPLAY_MONTHS[Number(month) - 1] || month} ${year}`;
+  }
+  return text;
+}
+
+export function formatInternalDateText(value) {
+  if (!value || value === "-") return value || "-";
+  return String(value).replace(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g, (match) => formatInternalDate(match));
+}
 
 export function defaultListViewMode(viewportWidth = 1024, matchesMobile = false) {
   return viewportWidth < 768 || matchesMobile ? "card" : "table";

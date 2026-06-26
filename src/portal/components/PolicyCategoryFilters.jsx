@@ -22,12 +22,13 @@ export function PolicyCategoryFilters({ activeCategory, onChange }) {
             key={item.key}
             type="button"
             onClick={() => onChange(item.key)}
+            aria-pressed={activeCategory === item.key}
             className={cls(
-              "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[12px] font-bold",
+              "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[12px] font-bold",
               activeCategory === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]",
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4" aria-hidden="true" />
             {item.label}
           </button>
         );

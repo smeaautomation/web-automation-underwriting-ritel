@@ -4,7 +4,7 @@ import { Boxes, Edit3, Eye, FileText, History, Plus, ShieldCheck, SlidersHorizon
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, masterStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, formatInternalDateText, masterStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const TABS = [
@@ -56,7 +56,7 @@ const TAB_CONFIG = {
     description: "Daftar produk retail yang muncul di penawaran, transaksi polis, dan flow pembelian.",
     columns: ["Kode", "Produk", "Kategori", "Owner", "Status", "Update"],
     rows: PRODUCT_ROWS,
-    mapRow: (row) => [row.code, row.product, row.category, row.owner, row.status, row.updatedAt],
+    mapRow: (row) => [row.code, row.product, row.category, row.owner, row.status, formatInternalDateText(row.updatedAt)],
   },
   paket: {
     description: "Referensi paket, manfaat, masa perlindungan, dan premi per orang untuk produk berpaket.",
@@ -110,7 +110,7 @@ function MasterTable({ columns, rows, mapRow, openActionKey, setOpenActionKey, o
                   <td key={`${rowIndex}-${cellIndex}`} className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     {cellIndex === mapRow(row).length - 1 && ["Aktif", "Review"].includes(cell) ? (
                       <StatusPill>{cell}</StatusPill>
-                    ) : cell}
+                    ) : formatInternalDateText(cell)}
                   </td>
                 ))}
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
@@ -212,7 +212,7 @@ function MasterInfoModal({ title, row, onClose }) {
           {Object.entries(row).map(([key, value]) => (
             <div key={key} className="rounded-lg border border-[#D9E1EA] bg-white px-3 py-3">
               <div className="text-[11px] font-bold uppercase text-[#5F7A99]">{key}</div>
-              <div className="mt-1 text-[12px] font-medium text-[#041E42]">{String(value)}</div>
+              <div className="mt-1 text-[12px] text-[#041E42]">{formatInternalDateText(value)}</div>
             </div>
           ))}
         </div>
@@ -233,8 +233,8 @@ function MasterHistoryModal({ row, onClose }) {
         { label: row.status || "Aktif", tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
       ]}
       items={[
-        { title: "Data dibuat", time: row.updatedAt || row.period || "Tercatat", detail: "Konfigurasi awal direkam pada master data." },
-        { title: "Data diperbarui", time: row.updatedAt || row.period || "Pembaruan terakhir", detail: `Perubahan terakhir terkait ${row.product || row.role || row.document || row.parameter || row.code}.` },
+        { title: "Data dibuat", time: formatInternalDateText(row.updatedAt || row.period || "Tercatat"), detail: "Konfigurasi awal direkam pada master data." },
+        { title: "Data diperbarui", time: formatInternalDateText(row.updatedAt || row.period || "Pembaruan terakhir"), detail: `Perubahan terakhir terkait ${row.product || row.role || row.document || row.parameter || row.code}.` },
         { title: "Status aktif", time: row.status || "Aktif", detail: "Konfigurasi saat ini digunakan pada alur penawaran dan penerbitan polis." },
       ]}
       ariaLabel="Tutup riwayat perubahan"

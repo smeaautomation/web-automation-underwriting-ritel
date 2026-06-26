@@ -39,6 +39,7 @@ export function mapIssuedPolicyToPortalPolicy(policy) {
     policyNumber: policy.policyNumber || policy.number || "-",
     insuredValue: Number(policy.insuredValue || policy.sumInsured || 0),
     annualPremium: Number(policy.annualPremium || policy.totalPremium || 0),
+    paymentStatus: policy.paymentStatus,
     status: policy.status || "Aktif",
     tone: policy.tone || toPortalTone(policy.status || "Aktif"),
     periodStart: policy.periodStart || policy.coverageStart || "-",
@@ -81,6 +82,7 @@ export function mapInvoiceToPortalBilling(invoice) {
     status: invoice.status || "Perlu dibayar",
     tone: invoice.tone || toPortalTone(invoice.status),
     method: invoice.method || invoice.paymentMethod || "-",
+    actionType: invoice.actionType,
     helper: invoice.helper || "Tindak lanjuti sebelum jatuh tempo.",
   };
 }

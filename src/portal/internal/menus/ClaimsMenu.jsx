@@ -5,7 +5,7 @@ import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, claimStatusGroup, defaultListViewMode, productCategory } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, claimStatusGroup, defaultListViewMode, formatInternalDate, productCategory } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const CLAIM_ROWS = [
@@ -34,12 +34,20 @@ function formatCurrency(value) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value).replace(/\s/g, " ");
 }
 
+function withClaimDateLabels(row) {
+  return {
+    ...row,
+    lossDateLabel: formatInternalDate(row.lossDate),
+    reportDateLabel: formatInternalDate(row.reportDate),
+  };
+}
+
 function buildClaimTimeline(row) {
   const settled = row.status === "Settle";
   return [
-    { title: "Klaim Diajukan", date: row.reportDate, detail: `Pengajuan klaim diterima dari ${row.claimant}.`, done: true },
-    { title: "Verifikasi Dokumen", date: row.reportDate, detail: "Dokumen klaim dan data polis diperiksa oleh petugas klaim.", done: true },
-    { title: "Survey / Analisa Kerugian", date: row.lossDate, detail: row.stage === "Survey Risiko" || row.stage === "Analisa Kerugian" ? `Sedang dalam tahap ${row.stage.toLowerCase()}.` : "Nilai kerugian dan validitas manfaat dianalisis.", done: settled || !["Verifikasi Dokumen", "Survey Risiko"].includes(row.stage) },
+    { title: "Klaim Diajukan", date: row.reportDateLabel, detail: `Pengajuan klaim diterima dari ${row.claimant}.`, done: true },
+    { title: "Verifikasi Dokumen", date: row.reportDateLabel, detail: "Dokumen klaim dan data polis diperiksa oleh petugas klaim.", done: true },
+    { title: "Survey / Analisa Kerugian", date: row.lossDateLabel, detail: row.stage === "Survey Risiko" || row.stage === "Analisa Kerugian" ? `Sedang dalam tahap ${row.stage.toLowerCase()}.` : "Nilai kerugian dan validitas manfaat dianalisis.", done: settled || !["Verifikasi Dokumen", "Survey Risiko"].includes(row.stage) },
     { title: "Persetujuan Klaim", date: settled ? "Selesai" : row.sla, detail: settled ? "Klaim disetujui sesuai manfaat pertanggungan." : "Menunggu validasi final dan approval pembayaran.", done: settled || row.stage === "Menunggu Approval" },
     { title: "Pembayaran ke Nasabah", date: settled ? "Dibayarkan" : "Belum dibayarkan", detail: settled ? `${formatCurrency(row.paidAmount)} sudah dibayarkan ke nasabah.` : "Pembayaran akan diproses setelah klaim disetujui.", done: settled },
   ];
@@ -109,8 +117,8 @@ function ClaimDetailView({ claim, onBack }) {
       <WorkPanel>
         <div className="grid gap-3 md:grid-cols-3">
           <DetailField label="Nama Tertanggung" value={claim.claimant} />
-          <DetailField label="Tanggal Kejadian" value={claim.lossDate} />
-          <DetailField label="Tanggal Klaim Diajukan" value={claim.reportDate} />
+          <DetailField label="Tanggal Kejadian" value={claim.lossDateLabel} />
+          <DetailField label="Tanggal Klaim Diajukan" value={claim.reportDateLabel} />
         </div>
 
         <div className="mt-5">
@@ -174,7 +182,7 @@ function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenAct
           <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
             <div className="flex items-center justify-between gap-3">
               <span>Tanggal Kerugian</span>
-              <span className="font-medium text-[#041E42]">{row.lossDate}</span>
+              <span className="text-[#041E42]">{row.lossDateLabel}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span>Nilai Klaim</span>
@@ -216,8 +224,8 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   const [openActionClaimNo, setOpenActionClaimNo] = useState(null);
 
   const scopedRows = useMemo(() => {
-    if (canSeeAllBranches) return CLAIM_ROWS;
-    return CLAIM_ROWS.filter((row) => row.branch === branch);
+    const scoped = canSeeAllBranches ? CLAIM_ROWS : CLAIM_ROWS.filter((row) => row.branch === branch);
+    return scoped.map(withClaimDateLabels);
   }, [branch, canSeeAllBranches]);
 
   const filteredRows = useMemo(() => {
@@ -297,7 +305,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
                     {row.branch}
                   </span>
                 </td>
-                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.lossDate}</td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.lossDateLabel}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{formatCurrency(row.claimAmount)}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
@@ -345,8 +353,8 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
 function buildClaimHistory(row) {
   const settled = row.status === "Settle";
   return [
-    { title: "Klaim dilaporkan", time: row.reportDate, detail: `Laporan klaim untuk polis ${row.policyNo} diterima dari ${row.claimant}.` },
-    { title: "Verifikasi dokumen", time: row.reportDate, detail: `Dokumen pendukung diperiksa oleh ${row.handler}.` },
+    { title: "Klaim dilaporkan", time: row.reportDateLabel, detail: `Laporan klaim untuk polis ${row.policyNo} diterima dari ${row.claimant}.` },
+    { title: "Verifikasi dokumen", time: row.reportDateLabel, detail: `Dokumen pendukung diperiksa oleh ${row.handler}.` },
     { title: settled ? "Pembayaran selesai" : "Masih diproses", time: settled ? "Selesai dibayar" : `SLA ${row.sla}`, detail: settled ? `${formatCurrency(row.paidAmount)} telah dibayarkan ke nasabah.` : `Klaim saat ini berada pada tahap ${row.stage.toLowerCase()}.` },
   ];
 }

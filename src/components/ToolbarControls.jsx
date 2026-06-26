@@ -19,7 +19,7 @@ export function ToolbarIconButton({
       title={title}
       aria-label={title}
       className={joinClasses(
-        "grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400",
+        "grid h-10 w-10 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400",
         className,
       )}
     >
@@ -50,12 +50,12 @@ export function ToolbarRoleMenu({
         aria-label={title}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+        className="grid h-10 w-10 place-items-center rounded-[10px] border border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
       >
         {icon || <UserCog className="h-4 w-4" aria-hidden="true" />}
       </button>
       {open ? (
-        <div className={joinClasses("absolute right-0 top-11 z-30 w-36 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white py-1 shadow-xl", menuClassName)}>
+        <div className={joinClasses("absolute right-0 top-12 z-30 w-36 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white py-1 shadow-xl", menuClassName)}>
           {options.map((item) => (
             <button
               key={item.key}
@@ -64,7 +64,7 @@ export function ToolbarRoleMenu({
               aria-checked={selectedKey === item.key}
               onClick={() => onSelect(item.key)}
               className={joinClasses(
-                "flex h-9 w-full items-center px-3 text-left text-sm font-medium hover:bg-slate-50",
+                "flex h-10 w-full items-center px-3 text-left text-sm font-medium hover:bg-slate-50",
                 selectedKey === item.key ? "bg-[#F8FBFE] text-[#0A4D82]" : "text-slate-700",
               )}
             >

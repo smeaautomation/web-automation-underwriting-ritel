@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from "react";
 import {
   ChevronDown,
-  CircleAlert,
   Download,
   ExternalLink,
   FileCheck2,
   FileText,
+  History,
   Plus,
   Printer,
   RefreshCw,
@@ -21,7 +21,6 @@ const STATUS_FILTERS = [
   { key: "all", label: "Semua" },
   { key: "aktif", label: "Aktif" },
   { key: "berakhir", label: "Berakhir" },
-  { key: "tindakan", label: "Perlu Tindakan" },
 ];
 
 const PILL_TONE_CLASS = {
@@ -32,12 +31,7 @@ const PILL_TONE_CLASS = {
   default: "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]",
 };
 
-function isActionNeeded(policy) {
-  return Boolean(policy.requiresAction);
-}
-
 function getPolicyGroupKey(item) {
-  if (item.actionNeeded) return "tindakan";
   if (item.policy.status === "Berakhir") return "berakhir";
   return "aktif";
 }
@@ -65,7 +59,7 @@ function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-normal leading-4 tracking-normal transition-colors duration-200 ${variantClass}`}
+      className={`inline-flex min-h-11 w-full cursor-pointer items-center justify-start gap-2 rounded-lg border px-3 text-[12px] font-normal leading-4 tracking-normal transition-colors duration-200 ${variantClass}`}
     >
       {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
       <span className="truncate">{children}</span>
@@ -73,29 +67,10 @@ function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick
   );
 }
 
-function PolicyActivityPill({ tone = "info", children }) {
-  const toneClass =
-    tone === "danger"
-      ? "border-red-100 bg-red-50 text-red-700"
-      : tone === "claim"
-        ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-        : tone === "change"
-          ? "border-amber-100 bg-amber-50 text-amber-800"
-      : tone === "success"
-        ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-        : "border-[#CFE3F5] bg-[#F7FBFF] text-[#304B68]";
-
-  return (
-    <div className={`rounded-full border px-3 py-1.5 text-[12px] font-normal leading-4 ${toneClass}`}>
-      {children}
-    </div>
-  );
-}
-
 function PolicyWalletCard({
   item,
-  expanded,
-  onToggle,
+  actionsOpen,
+  onToggleActions,
   onOpenPolicy,
   onDownloadPolicy,
   onPrintPolicy,
@@ -104,40 +79,19 @@ function PolicyWalletCard({
   onCancelPolicy,
   onOpenAuditTrail,
 }) {
-  const { policy, policyClaim, policyPrintRequests, claimRequest, endorseRequest, cancelRequest, actionNeeded } = item;
-  const actionSummary = policy.actionSummary || policy.actionTitle || "";
-  const actionHelper = policy.actionHelper || policy.actionDescription || "";
-  const latestPrintRequest = policyPrintRequests[0];
-  const activities = [
-    latestPrintRequest ? { key: "print", tone: "info", text: `Cetak polis: ${latestPrintRequest.status}` } : null,
-    claimRequest ? { key: "claim", tone: "claim", text: `Klaim: ${claimRequest.status}` } : null,
-    endorseRequest ? { key: "endorse", tone: "change", text: `Ubah polis: ${endorseRequest.status}` } : null,
-    cancelRequest ? { key: "cancel", tone: "danger", text: `Pembatalan: ${cancelRequest.status}` } : null,
-  ].filter(Boolean);
-  const visibleActivities = activities.slice(0, 3);
-  const hiddenActivityCount = Math.max(0, activities.length - visibleActivities.length);
-  const actionGridClass = policyClaim
-    ? "sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7"
-    : "sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6";
+  const { policy, policyClaim } = item;
   return (
-    <article className={`overflow-hidden rounded-2xl border bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)] ${actionNeeded ? "border-amber-200" : "border-[#D9E1EA]"}`}>
-      <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_32px] lg:items-center">
+    <article className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
+      <div className="px-4 py-4">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <StatusPill tone={policy.tone}>{policy.status}</StatusPill>
-              {actionNeeded ? <StatusPill tone="warning" icon={CircleAlert}>Perlu tindakan</StatusPill> : null}
               {policyClaim ? <StatusPill tone="info" icon={FileCheck2}>Klaim</StatusPill> : null}
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.objectName}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#304B68]">{policy.policyNumber}</div>
-            {actionNeeded && actionSummary ? (
-              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-900">
-                <div className="font-black">{actionSummary}</div>
-                {actionHelper ? <div className="mt-0.5 font-semibold text-amber-800">{actionHelper}</div> : null}
-              </div>
-            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
@@ -155,89 +109,52 @@ function PolicyWalletCard({
             </div>
           </div>
 
-          <div className="hidden justify-self-end lg:block">
-            <ChevronDown className={`h-5 w-5 text-[#5F7A99] transition ${expanded ? "rotate-180" : ""}`} />
-          </div>
-        </div>
-        <div className="mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#004B78] px-3 text-[12px] font-bold text-white lg:hidden">
-          {expanded ? "Tutup Aksi" : "Lihat Aksi"}
-          <ChevronDown className={`h-4 w-4 transition ${expanded ? "rotate-180" : ""}`} />
-        </div>
-      </button>
-
-      {expanded ? (
-        <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
-          <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
-                <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Polis</div>
-              </div>
-            </div>
-
-            <div className={`mt-3 grid gap-2 ${actionGridClass}`}>
-              <div>
-                <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>
-                  Lihat Polis
-                </PolicyActionButton>
-              </div>
-              {policyClaim ? (
-                <div>
-                  <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
-                    Lihat Klaim Terkait
+          <div className="relative w-full lg:w-auto lg:justify-self-end">
+            <button
+              type="button"
+              onClick={onToggleActions}
+              aria-label={`${actionsOpen ? "Tutup" : "Lihat"} aksi polis ${policy.policyNumber}`}
+              aria-expanded={actionsOpen}
+              className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-[#004B78] px-3 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65] lg:mt-0 lg:w-auto"
+            >
+              Aksi
+              <ChevronDown className={`h-4 w-4 transition ${actionsOpen ? "rotate-180" : ""}`} />
+            </button>
+            {actionsOpen ? (
+              <div className="absolute left-0 right-0 z-20 mt-2 rounded-xl border border-[#D9E1EA] bg-white p-2 shadow-xl lg:left-auto lg:right-0 lg:w-[230px]">
+                <div className="grid gap-1.5">
+                  <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>
+                    Lihat Polis
                   </PolicyActionButton>
-                </div>
-              ) : null}
-              <div>
-                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
-                  Ajukan Klaim
-                </PolicyActionButton>
-              </div>
-              <div>
-                <PolicyActionButton icon={Download} onClick={() => onDownloadPolicy(policy)}>
-                  Unduh Polis
-                </PolicyActionButton>
-              </div>
-              <div>
-                <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>
-                  Cetak Polis
-                </PolicyActionButton>
-              </div>
-              <div>
-                <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>
-                  Ubah Polis
-                </PolicyActionButton>
-              </div>
-              <div>
-                <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>
-                  Batalkan Polis
-                </PolicyActionButton>
-              </div>
-            </div>
-            {activities.length ? (
-              <div className="mt-3 rounded-xl bg-[#FBFCFE] px-3 py-2 ring-1 ring-[#EEF2F6]">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <div className="text-[10px] font-normal uppercase tracking-[0.14em] text-[#9AAAC0]">Aktivitas Terakhir</div>
-                  <button type="button" onClick={() => onOpenAuditTrail(item)} className="rounded-full border border-[#CFE3F5] bg-white px-2.5 py-1 text-[11px] font-normal leading-4 text-[#1B4F86] transition-colors hover:bg-[#EEF6FC] hover:text-[#004B78]">
+                  <PolicyActionButton icon={History} onClick={() => onOpenAuditTrail(item)}>
                     Lihat Riwayat
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {visibleActivities.map((activity) => (
-                    <PolicyActivityPill key={activity.key} tone={activity.tone}>
-                      {activity.text}
-                    </PolicyActivityPill>
-                  ))}
-                  {hiddenActivityCount ? (
-                    <PolicyActivityPill>
-                      +{hiddenActivityCount} lainnya
-                    </PolicyActivityPill>
+                  </PolicyActionButton>
+                  {policyClaim ? (
+                    <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>
+                      Lihat Klaim Terkait
+                    </PolicyActionButton>
                   ) : null}
+                  <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>
+                    Ajukan Klaim
+                  </PolicyActionButton>
+                  <PolicyActionButton icon={Download} onClick={() => onDownloadPolicy(policy)}>
+                    Unduh Polis
+                  </PolicyActionButton>
+                  <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>
+                    Cetak Polis
+                  </PolicyActionButton>
+                  <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>
+                    Ubah Polis
+                  </PolicyActionButton>
+                  <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>
+                    Batalkan Polis
+                  </PolicyActionButton>
                 </div>
               </div>
             ) : null}
           </div>
         </div>
-      ) : null}
+      </div>
     </article>
   );
 }
@@ -314,7 +231,7 @@ export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
   );
 }
 
-export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPolicyId }) {
+export function PoliciesView({ policies, claims, setSelectedPolicyId }) {
   const [search, setSearch] = useState("");
   const [activeStatusFilter, setActiveStatusFilter] = useState("all");
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
@@ -370,12 +287,12 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
   const [claimPolicyTarget, setClaimPolicyTarget] = useState(null);
   const [endorsePolicyTarget, setEndorsePolicyTarget] = useState(null);
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
+  const [openActionPolicyId, setOpenActionPolicyId] = useState("");
 
   const policyItems = useMemo(() => {
     return policies.map((policy) => {
       const policyClaim = claims.find((item) => item.policyId === policy.id);
       const policyPrintRequests = printRequests.filter((item) => item.policyId === policy.id);
-      const actionNeeded = isActionNeeded(policy);
 
       return {
         policy,
@@ -383,7 +300,6 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
         policyPrintRequests,
         claimRequest: claimRequests[policy.id],
         cancelRequest: cancelRequests[policy.id],
-        actionNeeded,
         endorseRequest: endorseRequests[policy.id],
       };
     });
@@ -392,8 +308,7 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
   const policySummary = useMemo(() => {
     return {
       all: policyItems.length,
-      tindakan: policyItems.filter((item) => item.actionNeeded).length,
-      aktif: policyItems.filter((item) => item.policy.status === "Aktif" && !item.actionNeeded).length,
+      aktif: policyItems.filter((item) => item.policy.status === "Aktif").length,
       berakhir: policyItems.filter((item) => item.policy.status === "Berakhir").length,
     };
   }, [policyItems]);
@@ -409,8 +324,7 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
     return policyItems.filter((item) => {
       const { policy } = item;
 
-      if (activeStatusFilter === "tindakan" && !item.actionNeeded) return false;
-      if (activeStatusFilter === "aktif" && (policy.status !== "Aktif" || item.actionNeeded)) return false;
+      if (activeStatusFilter === "aktif" && policy.status !== "Aktif") return false;
       if (activeStatusFilter === "berakhir" && policy.status !== "Berakhir") return false;
       if (activeCategoryFilter !== "all" && policyCategory(policy) !== activeCategoryFilter) return false;
 
@@ -420,10 +334,6 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
         policy.product,
         policy.objectName,
         policy.policyNumber,
-        policy.actionSummary,
-        policy.actionTitle,
-        policy.actionHelper,
-        policy.actionDescription,
         policy.status,
         ...policy.documents,
         ...policy.benefits,
@@ -474,7 +384,7 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
           filters={statusFilters}
           placeholder="Cari nomor polis, produk, objek, atau dokumen"
           action={
-            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-bold text-white hover:bg-[#154574]">
+            <button type="button" aria-label="Beli produk asuransi baru" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-bold text-white hover:bg-[#154574]">
               <Plus className="h-4 w-4" />
               Beli Produk
             </button>
@@ -490,8 +400,8 @@ export function PoliciesView({ policies, claims, selectedPolicyId, setSelectedPo
               <PolicyWalletCard
                 key={item.policy.id}
                 item={item}
-                expanded={selectedPolicyId === item.policy.id}
-                onToggle={() => setSelectedPolicyId(selectedPolicyId === item.policy.id ? "" : item.policy.id)}
+                actionsOpen={openActionPolicyId === item.policy.id}
+                onToggleActions={() => setOpenActionPolicyId(openActionPolicyId === item.policy.id ? "" : item.policy.id)}
                 onOpenPolicy={openPolicy}
                 onDownloadPolicy={downloadPolicy}
                 onPrintPolicy={setPrintPolicy}

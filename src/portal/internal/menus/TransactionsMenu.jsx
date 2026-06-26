@@ -4,7 +4,7 @@ import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, 
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDate, formatInternalDateText, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
 import { PRODUCT_POLICY_CODES } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 
@@ -25,7 +25,14 @@ const POLICY_ROWS = [
   { participant: "Dewi Lestari", product: "Travel Safe", detailKey: "Travel Safe Internasional", branch: "Makassar", premium: "Rp 820.000", paymentStatus: "Pembayaran Kedaluwarsa", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000118", sequence: "00003" },
 ].map((row) => {
   const code = PRODUCT_POLICY_CODES[row.product] || "000";
-  return { ...row, productCode: code, policyNumber: `204.${code}.100.26.${row.sequence}/555/000`, policyStatus: getPolicyStatus(row) };
+  return {
+    ...row,
+    productCode: code,
+    policyNumber: `204.${code}.100.26.${row.sequence}/555/000`,
+    policyStatus: getPolicyStatus(row),
+    issuedAtLabel: formatInternalDate(row.issuedAt),
+    coverageEndLabel: formatInternalDate(row.coverageEnd),
+  };
 });
 
 const JASINDO_BRANCHES = [
@@ -81,6 +88,10 @@ function getPolicyStatus(row) {
   if (row.paymentStatus === "Pembayaran Kedaluwarsa") return "Batal";
   const coverageEnd = parseDisplayDate(row.coverageEnd);
   return coverageEnd && coverageEnd >= TODAY ? "Aktif" : "Non Aktif";
+}
+
+function displayDetailValue(value) {
+  return formatInternalDateText(value);
 }
 
 const DETAIL_DATA = {
@@ -349,8 +360,8 @@ function DetailInfo({ icon, label, value, badge }) {
         <Visual className="h-6 w-6" />
       </div>
       <div className="min-w-0">
-        <div className="text-[13px] font-medium text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] font-bold text-[#061B49]">{badge ? <StatusPill>{value}</StatusPill> : value}</div>
+        <div className="text-[13px] text-[#65759B]">{label}</div>
+        <div className="mt-1 truncate text-[15px] text-[#061B49]">{badge ? <StatusPill>{value}</StatusPill> : displayDetailValue(value)}</div>
       </div>
     </div>
   );
@@ -365,7 +376,7 @@ function ObjectInfo({ item }) {
       </div>
       <div className="min-w-0">
         <div className="text-[12px] text-[#65759B]">{item.label}</div>
-        <div className="mt-1 truncate text-[13px] font-bold text-[#061B49]">{item.value}</div>
+        <div className="mt-1 truncate text-[13px] text-[#061B49]">{displayDetailValue(item.value)}</div>
       </div>
     </div>
   );
@@ -379,8 +390,8 @@ function BuyerField({ icon, label, value }) {
         <Visual className="h-6 w-6" />
       </div>
       <div className="min-w-0">
-        <div className="text-[13px] font-medium text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] font-bold text-[#061B49]">{value}</div>
+        <div className="text-[13px] text-[#65759B]">{label}</div>
+        <div className="mt-1 truncate text-[15px] text-[#061B49]">{displayDetailValue(value)}</div>
       </div>
     </div>
   );
@@ -405,10 +416,10 @@ function SimpleTable({ title, columns, rows }) {
       <div className="overflow-auto">
         <table className="w-full min-w-[620px] text-left text-[13px]">
           <thead className="border-b border-[#DCE5F2] text-[#65759B]">
-            <tr>{columns.map((column) => <th key={column} className="px-3 py-2 font-semibold">{column}</th>)}</tr>
+            <tr>{columns.map((column) => <th key={column} className="px-3 py-2 font-medium">{column}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-[#E6EDF7]">
-            {rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={`${index}-${cellIndex}`} className="px-3 py-2 font-semibold text-[#0C2454]">{cell}</td>)}</tr>)}
+            {rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={`${index}-${cellIndex}`} className="px-3 py-2 text-[#0C2454]">{displayDetailValue(cell)}</td>)}</tr>)}
           </tbody>
         </table>
       </div>
@@ -433,19 +444,19 @@ function GroupedBenefitsTable({ title, rows }) {
         <table className="w-full min-w-[620px] text-left text-[13px]">
           <thead className="border-b border-[#DCE5F2] text-[#65759B]">
             <tr>
-              <th className="px-3 py-2 font-semibold">Jenis Manfaat</th>
-              <th className="w-[220px] px-3 py-2 font-semibold">Nilai Pertanggungan</th>
+              <th className="px-3 py-2 font-medium">Jenis Manfaat</th>
+              <th className="w-[220px] px-3 py-2 font-medium">Nilai Pertanggungan</th>
             </tr>
           </thead>
           {groups.map((group) => (
             <tbody key={group.category} className="divide-y divide-[#E6EDF7]">
               <tr className="bg-[#EEF5FF]">
-                <th colSpan={2} className="px-3 py-3 text-[13px] font-bold text-[#0057C8]">{group.category}</th>
+                <th colSpan={2} className="px-3 py-3 text-[13px] font-medium text-[#0057C8]">{group.category}</th>
               </tr>
               {group.rows.map(([benefit, coverage]) => (
                 <tr key={`${group.category}-${benefit}`}>
-                  <td className="px-3 py-2 font-semibold text-[#0C2454]">{benefit}</td>
-                  <td className="px-3 py-2 font-bold text-[#0C2454]">{coverage}</td>
+                  <td className="px-3 py-2 text-[#0C2454]">{displayDetailValue(benefit)}</td>
+                  <td className="px-3 py-2 text-[#0C2454]">{displayDetailValue(coverage)}</td>
                 </tr>
               ))}
             </tbody>
@@ -503,12 +514,12 @@ function buildPolicyHistory(row) {
     },
     {
       title: row.paymentStatus === "Lunas" ? "Pembayaran Tercatat" : "Menunggu Pembayaran",
-      time: row.paymentStatus === "Lunas" ? row.issuedAt : "Belum dibayar",
+      time: row.paymentStatus === "Lunas" ? row.issuedAtLabel : "Belum dibayar",
       detail: `Status pembayaran saat ini: ${row.paymentStatus}.`,
     },
     {
       title: published ? "Polis Terbit" : "Polis Belum Terbit",
-      time: row.issuedAt,
+      time: row.issuedAtLabel,
       detail: published ? `Polis ${row.policyNumber} sudah tercatat dengan status ${row.policyStatus}.` : `Polis akan terbit setelah persyaratan transaksi selesai.`,
     },
   ];
@@ -547,40 +558,41 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
   }
 
   return (
-    <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="space-y-2 p-3">
       {rows.map((row) => (
-        <article key={row.invoice} className="rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
+        <article key={row.invoice} className="rounded-2xl border border-[#D9E1EA] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.participant}</h2>
-              <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNumber}</div>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <StatusPill>{row.policyStatus}</StatusPill>
+              </div>
+              <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{row.participant}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.policyNumber}</div>
             </div>
-            <StatusPill>{row.policyStatus}</StatusPill>
-          </div>
 
-          <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
-            <div className="text-[12px] font-medium text-[#304B68]">{row.product}</div>
-            <div className="mt-1 text-[12px] text-[#5F7A99]">{row.invoice}</div>
-          </div>
-
-          <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
-            <div className="flex items-center justify-between gap-3">
-              <span>Premi</span>
-              <span className="font-medium text-[#041E42]">{row.premium}</span>
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Terbit</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.issuedAtLabel}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.premium}</div>
+              </div>
+              <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Bayar</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.paymentStatus}</div>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span>Tanggal Terbit</span>
-              <span className="font-medium text-[#041E42]">{row.issuedAt}</span>
-            </div>
-          </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7EDF4] pt-3">
-            <StatusPill>{row.paymentStatus}</StatusPill>
-            <RowActionMenu
-              open={openActionInvoice === row.invoice}
-              onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
-              actions={buildPolicyActions(row, onOpen, onOpenHistory)}
-            />
+            <div className="lg:justify-self-end">
+              <RowActionMenu
+                open={openActionInvoice === row.invoice}
+                onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
+                actions={buildPolicyActions(row, onOpen, onOpenHistory)}
+              />
+            </div>
           </div>
         </article>
       ))}
@@ -658,13 +670,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
             <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
               {visibleRows.map((row) => (
                 <tr key={row.invoice} className={INTERNAL_LIST_TABLE_STYLES.row}>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.participant}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNumber}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.participant}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.policyNumber}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
                   {canSeeBranch ? <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.branch}</td> : null}
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.premium}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.premium}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.policyStatus}</StatusPill></td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAt}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAtLabel}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     <RowActionMenu
                       open={openActionInvoice === row.invoice}

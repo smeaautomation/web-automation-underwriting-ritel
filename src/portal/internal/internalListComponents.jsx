@@ -43,7 +43,7 @@ export function CategoryPill({ item, active, onClick }) {
       type="button"
       onClick={onClick}
       className={cls(
-        "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-[12px] font-bold transition-colors duration-200",
+        "inline-flex h-10 min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-[12px] font-bold transition-colors duration-200 sm:h-11",
         active ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]",
       )}
     >
@@ -70,14 +70,14 @@ export function ListFilterPanel({
   return (
     <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2 overflow-x-auto pb-1 sm:gap-2.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
           {statusFilters.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => onStatusChange(item.key)}
               className={cls(
-                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold transition-colors duration-200",
+                "inline-flex h-10 min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold transition-colors duration-200 sm:h-11",
                 activeStatus === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
               )}
             >
@@ -86,7 +86,7 @@ export function ListFilterPanel({
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row xl:items-center">
-          <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[360px]">
+          <label className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[360px]">
             <Search className="h-4 w-4 text-[#9AAAC0]" />
             <input
               value={search}
@@ -100,12 +100,12 @@ export function ListFilterPanel({
         </div>
       </div>
       <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-wrap gap-2">
+        <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:gap-2.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
           {categories.map((item) => (
             <CategoryPill key={item.key} item={item} active={activeCategory === item.key} onClick={() => onCategoryChange(item.key)} />
           ))}
         </div>
-        {utility ? <div className="flex shrink-0 justify-end">{utility}</div> : null}
+        {utility ? <div className="flex shrink-0 justify-start lg:justify-end">{utility}</div> : null}
       </div>
     </section>
   );
@@ -118,7 +118,7 @@ export function ListViewToggle({ viewMode, onChange }) {
   };
 
   return (
-    <div className="inline-flex h-10 rounded-lg border border-[#D9E1EA] bg-white p-1">
+    <div className="inline-flex h-12 rounded-lg border border-[#D9E1EA] bg-white p-1">
       {LIST_VIEW_MODE_OPTIONS.map((item) => {
         const Icon = icons[item.key] || Table2;
         return (
@@ -127,7 +127,7 @@ export function ListViewToggle({ viewMode, onChange }) {
             type="button"
             onClick={() => onChange(item.key)}
             className={cls(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors",
+              "inline-flex h-10 min-w-20 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors",
               viewMode === item.key ? "bg-[#004B78] text-white" : "text-[#5F7A99] hover:bg-[#EEF5FA]",
             )}
           >
@@ -171,18 +171,18 @@ export function ListPaginationFooter({
         <select
           value={String(rowsPerPage)}
           onChange={(event) => onRowsPerPageChange(Number(event.target.value))}
-          className="h-8 rounded-md border border-[#DCE5F2] bg-white px-2 text-[12px] font-medium text-[#0C2454] outline-none"
+          className="h-10 rounded-md border border-[#DCE5F2] bg-white px-2 text-[12px] font-medium text-[#0C2454] outline-none"
           aria-label="Rows per page"
         >
           {rowsPerPageOptions.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
-        <button type="button" disabled={safePage === 1} onClick={() => onPageChange(Math.max(1, safePage - 1))} className="grid h-8 w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman sebelumnya">{"‹"}</button>
+        <button type="button" disabled={safePage === 1} onClick={() => onPageChange(Math.max(1, safePage - 1))} className="grid h-10 w-10 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman sebelumnya">{"‹"}</button>
         {pageItems.map((item) => item === "ellipsis" ? (
           <span key="ellipsis" className="px-1 text-[#65759B]">...</span>
         ) : (
-          <button key={item} type="button" onClick={() => onPageChange(item)} className={cls("grid h-8 w-8 place-items-center rounded-md text-[12px] font-bold", safePage === item ? "bg-[#005FD7] text-white" : "bg-white text-[#0C2454] hover:bg-[#F3F8FF]")}>{item}</button>
+          <button key={item} type="button" onClick={() => onPageChange(item)} className={cls("grid h-10 w-10 place-items-center rounded-md text-[12px] font-bold", safePage === item ? "bg-[#005FD7] text-white" : "bg-white text-[#0C2454] hover:bg-[#F3F8FF]")}>{item}</button>
         ))}
-        <button type="button" disabled={safePage === totalPages} onClick={() => onPageChange(Math.min(totalPages, safePage + 1))} className="grid h-8 w-8 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman berikutnya">{"›"}</button>
+        <button type="button" disabled={safePage === totalPages} onClick={() => onPageChange(Math.min(totalPages, safePage + 1))} className="grid h-10 w-10 place-items-center rounded-md border border-[#DCE5F2] bg-white text-[#65759B] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman berikutnya">{"›"}</button>
       </div>
     </div>
   );
@@ -200,7 +200,7 @@ export function TableActionButton({ children, onClick, className }) {
   );
 }
 
-export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelola" }) {
+export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelola", className = "", triggerClassName = "", menuClassName = "" }) {
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -229,19 +229,19 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
   }, [onOpenChange, open]);
 
   return (
-    <div ref={menuRef} className="relative inline-flex">
+    <div ref={menuRef} className={cls("relative inline-flex", className)}>
       <button
         type="button"
         onClick={() => onOpenChange?.(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]"
+        className={cls("inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]", triggerClassName)}
       >
         {label}
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-[calc(100%+8px)] z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl">
+        <div role="menu" className={cls("absolute right-0 top-[calc(100%+8px)] z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl", menuClassName)}>
           {actions.map((action) => {
             const Icon = action.icon;
             return (
@@ -254,7 +254,7 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
                   action.onClick?.();
                 }}
                 className={cls(
-                  "flex h-9 w-full items-center gap-2 px-3 text-left text-[12px] transition-colors",
+                  "flex h-10 w-full items-center gap-2 px-3 text-left text-[12px] transition-colors",
                   action.danger ? "font-bold text-[#B42318] hover:bg-[#FFF5F5]" : "font-medium text-[#304B68] hover:bg-[#F8FAFC]",
                 )}
               >
@@ -303,7 +303,7 @@ export function ListHistoryModal({
               </div>
               <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{subtitle}</div>
             </div>
-            <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label={ariaLabel}>
+            <button type="button" onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]" aria-label={ariaLabel}>
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -322,10 +322,10 @@ export function ListHistoryModal({
             </div>
             <div className="flex items-center gap-2 self-start text-[11px] font-semibold text-[#5F7A99]">
               <span>Halaman {page} / {totalPages}</span>
-              <button type="button" onClick={() => setPageState({ signature, page: Math.max(1, page - 1) })} disabled={page === 1} className="grid h-8 w-8 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman riwayat sebelumnya">
+              <button type="button" onClick={() => setPageState({ signature, page: Math.max(1, page - 1) })} disabled={page === 1} className="grid h-10 w-10 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman riwayat sebelumnya">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => setPageState({ signature, page: Math.min(totalPages, page + 1) })} disabled={page === totalPages} className="grid h-8 w-8 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman riwayat berikutnya">
+              <button type="button" onClick={() => setPageState({ signature, page: Math.min(totalPages, page + 1) })} disabled={page === totalPages} className="grid h-10 w-10 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45" aria-label="Halaman riwayat berikutnya">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

@@ -98,7 +98,7 @@ video {
 }
 
 .production-nav__item {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,7 +126,7 @@ video {
 }
 
 .production-language {
-  min-height: 38px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -144,7 +144,7 @@ video {
 }
 
 .production-view-as__button {
-  min-height: 34px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +191,7 @@ video {
 }
 
 .production-login {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -205,7 +205,7 @@ video {
 }
 
 .production-profile {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -898,10 +898,7 @@ video {
   }
 
   .production-nav {
-    order: 3;
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    padding-bottom: 10px;
+    display: none;
   }
 
   .production-actions {
