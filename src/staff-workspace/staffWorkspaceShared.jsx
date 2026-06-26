@@ -203,7 +203,7 @@ function TopBar({ sessionName, onGoHome, onExit }) {
       <div className="production-header__inner h-full">
         <AppLogo />
 
-        <nav className="production-nav" aria-label="Navigasi utama">
+        <nav className="production-nav hidden md:flex" aria-label="Navigasi utama">
           <button
             type="button"
             className="production-nav__item"
@@ -289,7 +289,7 @@ function Sidebar({ activeMenu, setActiveMenu, navItems, sessionName, staffRole, 
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-black text-[#041E42]">{sessionName}</div>
               <div className="mt-0.5 text-[12px] font-bold text-[#5F7A99]">({staffRole})</div>
-              <button type="button" onClick={onLogout} className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
+              <button type="button" onClick={onLogout} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
                 <LogOut className="h-4 w-4" />
                 Logout
               </button>
@@ -303,15 +303,15 @@ function Sidebar({ activeMenu, setActiveMenu, navItems, sessionName, staffRole, 
 
 function WorkspaceFilters({ activeMenu, setActiveMenu, navItems }) {
   return (
-    <div className="mb-3 flex gap-1.5 overflow-x-auto md:hidden">
+    <div className="mb-3 grid grid-cols-3 gap-1.5 md:hidden" aria-label="Navigasi menu workspace">
       {navItems.map((item) => (
         <button
           key={item.key}
           type="button"
           onClick={() => setActiveMenu(item.key)}
-          className={cls("inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
+          className={cls("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
         >
-          {item.label}
+          <span className="min-w-0 truncate">{item.label}</span>
           {item.badge ? <span className={cls("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black", activeMenu === item.key ? "bg-white text-[#004B78]" : "bg-[#F2A62A] text-white")}>{item.badge}</span> : null}
         </button>
       ))}

@@ -5,7 +5,7 @@ import { PRODUCTS, PROMOS } from "../menuData.js";
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, promotionStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, formatInternalDateText, promotionStatusGroup } from "../internalListSemantics.js";
 import { StaffField } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 
@@ -29,7 +29,7 @@ function addCalendarDays(value, days) {
 
 function formatPromoDate(value) {
   const [year, month, day] = String(value).split("-");
-  return year && month && day ? `${day}-${month}-${year}` : "";
+  return year && month && day ? formatInternalDateText(`${day}-${month}-${year}`) : "";
 }
 
 function parsePromoPeriod(value) {
@@ -60,7 +60,7 @@ function buildPromoHistory(promo) {
     },
     {
       title: "Periode Promosi",
-      time: promo.period,
+      time: promo.periodLabel,
       detail: `Kuota tersedia ${promo.quota}. Status saat ini ${promo.status}.`,
     },
     {
@@ -80,7 +80,7 @@ function PromoHistoryModal({ promo, onClose }) {
       title="Riwayat Promosi"
       subtitle={`${promo.code} - ${promo.products}`}
       items={historyItems}
-      summary={`${promo.discount} - ${promo.period}`}
+      summary={`${promo.discount} - ${promo.periodLabel}`}
       badges={[
         { label: promo.status, tone: promo.status === "Aktif" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-[#D9E1EA] bg-white text-[#5F7A99]" },
         { label: promo.category, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
@@ -110,7 +110,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
   const [customEnd, setCustomEnd] = useState(() => addCalendarDays(dateInputValue(), 7));
   const [form, setForm] = useState({ code: "JAS26DKHL", quota: "10", percent: "", period: "1 Minggu" });
   const [historyPromo, setHistoryPromo] = useState(null);
-  const baseRows = PROMOS.map((promo) => ({ ...promo, status: statusOverrides[promo.code] || promo.status }));
+  const baseRows = PROMOS.map((promo) => ({ ...promo, status: statusOverrides[promo.code] || promo.status, periodLabel: formatInternalDateText(promo.period) }));
   const statusFilters = buildStatusFilters(baseRows, promotionStatusGroup);
   const categoryFilters = [{ key: "Semua", label: "Semua", icon: CreditCard }, { key: "Properti", label: "Properti", icon: Building2 }, { key: "Mobil", label: "Mobil", icon: Car }, { key: "Motor", label: "Motor", icon: Settings }, { key: "Personal", label: "Personal", icon: User }, { key: "Lainnya", label: "Lainnya", icon: FileText }];
   const updateForm = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
@@ -169,7 +169,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
   const readOnly = modalMode === "detail";
   const rows = baseRows.filter((promo) => {
     const keyword = search.toLowerCase();
-    return (status === "all" || promotionStatusGroup(promo) === status) && (category === "Semua" || promo.category === category) && [promo.code, promo.products, promo.discount, String(promo.quota), promo.period].some((value) => value.toLowerCase().includes(keyword));
+    return (status === "all" || promotionStatusGroup(promo) === status) && (category === "Semua" || promo.category === category) && [promo.code, promo.products, promo.discount, String(promo.quota), promo.period, promo.periodLabel].some((value) => value.toLowerCase().includes(keyword));
   });
   const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage));
   const visibleRows = rows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
@@ -200,7 +200,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
           <div className="overflow-auto">
           <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[980px]")}>
             <thead className={INTERNAL_LIST_TABLE_STYLES.head}><tr>{["Kode Promo", "Produk", "Diskon", "Kuota", "Periode", "Status", "Aksi"].map((item) => <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>)}</tr></thead>
-            <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>{visibleRows.map((promo) => <tr key={`${promo.code}-${promo.period}`} className={INTERNAL_LIST_TABLE_STYLES.row}><td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{promo.code}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.products}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.discount}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.quota}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.period}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{promo.status}</StatusPill></td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><RowActionMenu open={openActionCode === promo.code} onOpenChange={(nextOpen) => setOpenActionCode(nextOpen ? promo.code : null)} actions={[{ label: "Lihat Detail", icon: Eye, onClick: () => openPromoModal(promo, "detail") }, { label: "Lihat Riwayat", icon: History, onClick: () => { setHistoryPromo(promo); } }, { label: "Edit Promosi", icon: Pencil, onClick: () => openPromoModal(promo, "edit") }, { label: promo.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => togglePromoStatus(promo) }]} /></td></tr>)}</tbody>
+            <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>{visibleRows.map((promo) => <tr key={`${promo.code}-${promo.period}`} className={INTERNAL_LIST_TABLE_STYLES.row}><td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{promo.code}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.products}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.discount}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.quota}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}>{promo.periodLabel}</td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{promo.status}</StatusPill></td><td className={INTERNAL_LIST_TABLE_STYLES.cell}><RowActionMenu open={openActionCode === promo.code} onOpenChange={(nextOpen) => setOpenActionCode(nextOpen ? promo.code : null)} actions={[{ label: "Lihat Detail", icon: Eye, onClick: () => openPromoModal(promo, "detail") }, { label: "Lihat Riwayat", icon: History, onClick: () => { setHistoryPromo(promo); } }, { label: "Edit Promosi", icon: Pencil, onClick: () => openPromoModal(promo, "edit") }, { label: promo.status === "Aktif" ? "Nonaktifkan" : "Aktifkan", icon: Power, danger: true, onClick: () => togglePromoStatus(promo) }]} /></td></tr>)}</tbody>
           </table>
           </div>
         </div>

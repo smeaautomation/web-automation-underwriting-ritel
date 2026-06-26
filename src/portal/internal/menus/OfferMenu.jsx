@@ -5,7 +5,7 @@ import { PRODUCTS, productBaseUrl } from "../menuData.js";
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, offerStatusGroup, productCategory } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDate, offerStatusGroup, productCategory } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
@@ -16,6 +16,14 @@ const OFFER_HISTORY = [
   { customer: "SDN 01 Menteng", product: "Edu Protect", channel: "QR", sentAt: "28/05/2026 16:05", status: "Data Dilengkapi", owner: "Resdy", followUp: "Selesai" },
   { customer: "PT Sinar Pertiwi", product: "Property All Risk", channel: "Email", sentAt: "28/05/2026 13:32", status: "Butuh Review", owner: "Raka", followUp: "Besok" },
 ];
+
+function withOfferDateLabel(row) {
+  const [date, time] = String(row.sentAt || "").split(" ");
+  return {
+    ...row,
+    sentAtLabel: `${formatInternalDate(date)}${time ? ` ${time}` : ""}`,
+  };
+}
 
 function defaultOfferViewMode() {
   if (typeof window === "undefined") return "table";
@@ -39,16 +47,17 @@ export default function OfferMenu({ staffRole = "Maker" }) {
   const [historyRow, setHistoryRow] = useState(null);
   const [openActionKey, setOpenActionKey] = useState(null);
   const selectedProduct = PRODUCTS.find((product) => product.title === selectedProductTitle) || PRODUCTS[0];
-  const statusFilters = useMemo(() => buildStatusFilters(OFFER_HISTORY, offerStatusGroup), []);
+  const offerRows = useMemo(() => OFFER_HISTORY.map(withOfferDateLabel), []);
+  const statusFilters = useMemo(() => buildStatusFilters(offerRows, offerStatusGroup), [offerRows]);
   const rows = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    return OFFER_HISTORY.filter((row) => {
+    return offerRows.filter((row) => {
       const categoryMatch = category === "Semua" || productCategory(row) === category;
       const statusMatch = status === "all" || offerStatusGroup(row) === status;
       const searchMatch = !keyword || [row.customer, row.product, row.channel, row.status, row.owner, row.followUp].some((value) => String(value).toLowerCase().includes(keyword));
       return categoryMatch && statusMatch && searchMatch;
     });
-  }, [category, query, status]);
+  }, [category, offerRows, query, status]);
   const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage));
   const visibleRows = rows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
@@ -113,7 +122,7 @@ function OfferListTable({ rows, onOpenDetail, onOpenHistory, openActionKey, setO
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.customer}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>{row.product}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>{row.channel}</td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>{row.sentAt}</td>
+                <td className={INTERNAL_LIST_TABLE_STYLES.cell}>{row.sentAtLabel}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>{row.owner}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
@@ -145,7 +154,7 @@ function OfferListCards({ rows, onOpenDetail, onOpenHistory, openActionKey, setO
             <StatusPill>{row.status}</StatusPill>
           </div>
           <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3 text-[12px] text-[#304B68]">
-            <div>{row.channel} - {row.sentAt}</div>
+            <div>{row.channel} - {row.sentAtLabel}</div>
           <div className="mt-1 text-[#5F7A99]">Owner {row.owner}</div>
           </div>
           <div className="mt-4 flex justify-end">
@@ -183,7 +192,7 @@ function OfferInfoModal({ title, row, onClose }) {
           <div className="rounded-lg border border-[#D9E1EA] bg-white p-3">
             <div className="text-[11px] font-bold uppercase text-[#5F7A99]">Channel dan waktu kirim</div>
             <div className="mt-1 font-medium text-[#041E42]">{row.channel}</div>
-            <div className="mt-1 text-[#5F7A99]">{row.sentAt}</div>
+            <div className="mt-1 text-[#5F7A99]">{row.sentAtLabel}</div>
           </div>
           <div className="rounded-lg border border-[#D9E1EA] bg-white p-3">
             <div className="text-[11px] font-bold uppercase text-[#5F7A99]">Owner dan tindak lanjut</div>
@@ -203,13 +212,13 @@ function OfferHistoryModal({ row, onClose }) {
       open={Boolean(row)}
       title="Riwayat Penawaran"
       subtitle={`${row.customer} - ${row.product}`}
-      summary={`${row.channel} - ${row.sentAt}`}
+      summary={`${row.channel} - ${row.sentAtLabel}`}
       badges={[
         { label: row.status, tone: "border-amber-200 bg-amber-50 text-amber-800" },
         { label: row.owner, tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
       ]}
       items={[
-        { title: "Penawaran dibuat", time: row.sentAt, badges: [row.channel, row.owner], detail: `Penawaran ${row.product} dibuat untuk ${row.customer}.` },
+        { title: "Penawaran dibuat", time: row.sentAtLabel, badges: [row.channel, row.owner], detail: `Penawaran ${row.product} dibuat untuk ${row.customer}.` },
         { title: "Status respons terakhir", time: row.status, badges: [row.followUp], detail: `Tindak lanjut saat ini: ${row.followUp.toLowerCase()}.` },
         { title: "Aksi berikutnya", time: row.followUp, badges: [row.status], detail: `Tim ${row.owner} memantau respons calon nasabah sebelum proses dilanjutkan.` },
       ]}

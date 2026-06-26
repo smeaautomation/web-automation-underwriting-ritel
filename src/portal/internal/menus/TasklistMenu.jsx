@@ -1,15 +1,18 @@
 import React, { useMemo, useState } from "react";
 import {
+  ChevronDown,
   Eye,
+  FileText,
   FileSearch,
   History,
+  UploadCloud,
   X,
 } from "lucide-react";
 
 import { InternalPageActions } from "../InternalPageActions.jsx";
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, taskReadOnlyForRole, taskStatusGroup, taskVisibleForRole } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDate, taskReadOnlyForRole, taskStatusGroup, taskVisibleForRole } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
@@ -25,9 +28,14 @@ const RAW_TASK_ROWS = [
     section: "Ringkasan Informasi Kendaraan",
     changedField: "Penggunaan Kendaraan",
     change: "Diubah dari Pribadi menjadi Komersial.",
+    changes: [
+      { field: "Penggunaan Kendaraan", before: "Pribadi", after: "Komersil" },
+      { field: "Perubahan Riwayat Klaim", before: "Tidak ada", after: "Ada 1 Klaim" },
+    ],
     impact: "Blok Pembayaran",
     status: "Butuh Review",
     owner: "Maker",
+    currentPosition: "Maker",
     dueDate: "24 Jun 2026",
     nextAction: "Review Perubahan",
     note: "Pembayaran tetap tertahan sampai staf menilai dampak perubahan dan melengkapi catatan internal.",
@@ -45,6 +53,7 @@ const RAW_TASK_ROWS = [
     impact: "Underwriter Approval",
     status: "Underwriter Approval",
     owner: "Checker",
+    currentPosition: "Checker",
     dueDate: "24 Jun 2026",
     nextAction: "Review Underwriting",
     note: "Perubahan fakta material perlu diproses oleh fungsi underwriting sebelum pembayaran dibuka kembali.",
@@ -62,6 +71,7 @@ const RAW_TASK_ROWS = [
     impact: "Blok Pembayaran",
     status: "Butuh Review",
     owner: "Maker",
+    currentPosition: "Maker",
     dueDate: "24 Jun 2026",
     nextAction: "Review & Analisa",
     note: "Staf perlu menambahkan analisa atau dokumen pendukung sebelum keputusan lanjut.",
@@ -79,6 +89,7 @@ const RAW_TASK_ROWS = [
     impact: "Blok Pembayaran",
     status: "Butuh Review",
     owner: "Maker",
+    currentPosition: "Maker",
     dueDate: "25 Jun 2026",
     nextAction: "Review Risiko",
     note: "Perubahan penggunaan objek perlu dicatat karena dapat memengaruhi penerimaan risiko.",
@@ -96,6 +107,7 @@ const RAW_TASK_ROWS = [
     impact: "Underwriter Approval",
     status: "Underwriter Approval",
     owner: "Checker",
+    currentPosition: "Checker",
     dueDate: "25 Jun 2026",
     nextAction: "Review Underwriting",
     note: "Butuh keputusan underwriting sebelum tertanggung bisa melanjutkan pembayaran.",
@@ -113,6 +125,7 @@ const RAW_TASK_ROWS = [
     impact: "Bisa Dilanjutkan",
     status: "Bisa Dilanjutkan",
     owner: "Maker",
+    currentPosition: "Tertanggung",
     dueDate: "26 Jun 2026",
     nextAction: "Cek Nilai",
     note: "Perubahan tidak memblokir pembayaran, tetapi staf tetap perlu memastikan nilai pertanggungan konsisten dengan ringkasan penawaran.",
@@ -130,6 +143,7 @@ const RAW_TASK_ROWS = [
     impact: "Selesai",
     status: "Berakhir",
     owner: "Maker",
+    currentPosition: "Maker",
     dueDate: "23 Jun 2026",
     nextAction: "Lihat Hasil",
     note: "Task selesai setelah staf memverifikasi koreksi alamat dan membuka kembali proses pembayaran.",
@@ -147,6 +161,7 @@ const RAW_TASK_ROWS = [
     impact: "Butuh Review",
     status: "Butuh Review",
     owner: "Maker",
+    currentPosition: "Tertanggung",
     dueDate: "25 Jun 2026",
     nextAction: "Cek Premi",
     note: "Staf perlu memastikan estimasi dan dokumen pendukung sudah konsisten sebelum lanjut.",
@@ -164,6 +179,7 @@ const RAW_TASK_ROWS = [
     impact: "Underwriter Approval",
     status: "Underwriter Approval",
     owner: "Approver",
+    currentPosition: "Approver",
     dueDate: "24 Jun 2026",
     nextAction: "Putuskan Approval",
     note: "Eskalasi karena perubahan melewati limit kewenangan Checker.",
@@ -178,9 +194,14 @@ const RAW_TASK_ROWS = [
     section: "Ringkasan Informasi Properti",
     changedField: "Penggunaan Properti dan Kelas Konstruksi",
     change: "Penggunaan berubah menjadi pabrik produksi dan kelas konstruksi menjadi Kelas 3.",
+    changes: [
+      { field: "Penggunaan Properti", before: "Gudang", after: "Pabrik Produksi" },
+      { field: "Kelas Konstruksi", before: "Kelas 2", after: "Kelas 3" },
+    ],
     impact: "Underwriter Approval",
     status: "Underwriter Approval",
     owner: "Approver",
+    currentPosition: "Approver",
     dueDate: "25 Jun 2026",
     nextAction: "Review Final",
     note: "Perubahan kombinasi penggunaan dan konstruksi perlu keputusan final sebelum pembayaran dibuka.",
@@ -200,8 +221,41 @@ const HISTORY_TIMES = [
   ["23 Jun 2026, 09:20 WIB", "23 Jun 2026, 13:18 WIB", "23 Jun 2026, 13:27 WIB"],
 ];
 
+function normalizeTaskChanges(row) {
+  if (Array.isArray(row.changes) && row.changes.length) return row.changes;
+  return [{ field: row.changedField, detail: row.change }];
+}
+
+function describeTaskChange(change) {
+  if (change.before || change.after) return `${change.before || "-"} menjadi ${change.after || "-"}`;
+  return change.detail;
+}
+
+function TaskChangesList({ changes, compact = false, limit = null }) {
+  const visibleChanges = limit ? changes.slice(0, limit) : changes;
+  const hiddenCount = limit ? Math.max(0, changes.length - limit) : 0;
+  if (compact) {
+    const summary = visibleChanges.map((item) => item.field).join(", ");
+    return <div className="max-w-[280px] truncate text-[#041E42]">{hiddenCount ? `${summary}, +${hiddenCount} lainnya` : summary}</div>;
+  }
+
+  return (
+    <div className="grid gap-1">
+      {visibleChanges.map((item) => (
+        <div key={`${item.field}-${item.detail}`} className="min-w-0">
+          <div className="truncate text-[#041E42]">{item.field}</div>
+          {compact ? null : <div className="mt-0.5 text-[11px] leading-4 text-[#5F7A99]">{describeTaskChange(item)}</div>}
+        </div>
+      ))}
+      {hiddenCount ? <div className="text-[11px] leading-4 text-[#5F7A99]">+{hiddenCount} lainnya</div> : null}
+    </div>
+  );
+}
+
 function buildTaskHistory(row, index) {
   const [sentAt, changedAt, queuedAt] = HISTORY_TIMES[index] || HISTORY_TIMES[0];
+  const changes = normalizeTaskChanges(row);
+  const changeSummary = changes.map((item) => item.field).join(", ");
   return [
     {
       title: "Penawaran dikirim",
@@ -217,14 +271,14 @@ function buildTaskHistory(row, index) {
       actor: "Calon tertanggung",
       channel: "SPAU elektronik",
       status: "Perubahan data",
-      detail: `${row.changedField}: ${row.change}`,
+      detail: `${changeSummary} sudah dikonfirmasi oleh calon tertanggung.`,
     },
     {
       title: row.owner === "Approver" ? "Eskalasi keputusan final" : "Task masuk antrean internal",
       time: queuedAt,
       actor: row.owner === "Maker" ? "System" : "Checker",
       channel: "Tasklist",
-      status: row.impact,
+      status: row.currentPosition || row.owner,
       detail: row.note,
     },
   ];
@@ -232,12 +286,17 @@ function buildTaskHistory(row, index) {
 
 const TASK_ROWS = RAW_TASK_ROWS.map((row, index) => ({
   ...row,
+  currentPosition: row.currentPosition || row.owner,
+  changes: normalizeTaskChanges(row),
+  changeSummary: normalizeTaskChanges(row).map((item) => item.field).join(", "),
+  taskNo: row.id.replace(/^TASK-/, "TSK.").replace(/-/g, ".26."),
+  dueDateLabel: formatInternalDate(row.dueDate),
   history: buildTaskHistory(row, index),
 }));
 
 function tasklistDescription(roleKey) {
   if (roleKey === "maker") {
-    return "Daftar task dari pengajuan yang terkait dengan akun bisnis ini. Task yang sudah masuk ke Checker atau Approver tetap terlihat untuk pemantauan, tetapi hanya dapat dibaca.";
+    return "Daftar tugas dari pengajuan yang terkait dengan akun anda.";
   }
   if (roleKey === "checker") {
     return "Daftar task yang sedang menjadi antrean Checker dari berbagai akun bisnis dan perlu ditinjau pada tahap pemeriksaan.";
@@ -275,7 +334,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
     return roleRows.filter((row) => {
       const matchesStatus = statusFilter === "all" || taskStatusGroup(row) === statusFilter;
       const matchesProduct = product === "Semua" || row.category === product;
-      const matchesSearch = [row.id, row.customer, row.email, row.product, row.category, row.object, row.changedField, row.change, row.section]
+      const matchesSearch = [row.id, row.taskNo, row.customer, row.email, row.product, row.category, row.object, row.changedField, row.change, row.changeSummary, row.section]
         .some((value) => String(value).toLowerCase().includes(keyword));
       return matchesStatus && matchesProduct && matchesSearch;
     });
@@ -336,10 +395,10 @@ function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
   if (!rows.length) return <EmptyState />;
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[940px]")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px]")}>
         <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
           <tr>
-            {["Tertanggung", "Produk", "Perubahan", "Status", "Tanggal", "Aksi"].map((item) => (
+            {["Tertanggung", "Nomor Tasklist", "Produk", "Perubahan", "Status", "Tanggal Masuk", "Aksi"].map((item) => (
               <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>
             ))}
           </tr>
@@ -348,19 +407,18 @@ function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
           {rows.map((row) => (
             <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.customer}</div>
+                <div className="text-[#041E42]">{row.customer}</div>
               </td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.taskNo}</td>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                <div className="font-medium text-[#304B68]">{row.product}</div>
+                <div className="text-[#304B68]">{row.product}</div>
                 <div className="mt-1 max-w-[200px] truncate text-[11px] text-[#5F7A99]">{row.object}</div>
               </td>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                <div className="mt-1 font-medium text-[#041E42]">{row.changedField}</div>
+                <TaskChangesList changes={row.changes} compact limit={2} />
               </td>
-              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                <StatusPill>{row.status}</StatusPill>
-              </td>
-              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDate}</td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.currentPosition}</td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDateLabel}</td>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                 <RowActionMenu
                   open={openActionId === row.id}
@@ -379,35 +437,42 @@ function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
 function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
   if (!rows.length) return <EmptyState />;
   return (
-    <div className="grid min-w-0 gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="space-y-2 p-3">
       {rows.map((row) => (
-        <article key={row.id} className="min-w-0 rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
+        <article key={row.id} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
+          <div className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <h2 className="mt-1 truncate text-[15px] font-medium text-[#041E42]">{row.customer}</h2>
+              <div className="mb-2 text-[12px] leading-5 text-[#304B68]">{row.currentPosition}</div>
+              <div className="text-[13px] leading-5 text-[#0C2454]">{row.customer}</div>
+              <div className="mt-1 text-[12px] leading-5 text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] leading-5 text-[#304B68]">{row.object}</div>
             </div>
-            <StatusPill>{row.status}</StatusPill>
-          </div>
 
-          <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
-            <div className="text-[12px] font-medium text-[#304B68]">{row.product}</div>
-            <div className="mt-1 truncate text-[12px] text-[#5F7A99]">{row.object}</div>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-[#E7EDF4] bg-white px-3 py-2">
-            <div className="text-[11px] text-[#5F7A99]">Perubahan</div>
-            <div className="mt-1 text-[12px] font-medium text-[#041E42]">{row.changedField}</div>
-          </div>
-
-          <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[#E7EDF4] pt-3">
-            <div className="min-w-0">
-              <span className="truncate text-[12px] text-[#5F7A99]">{row.dueDate}</span>
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.taskNo}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.dueDateLabel}</div>
+              </div>
+              <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]"><TaskChangesList changes={row.changes} compact limit={2} /></div>
+              </div>
             </div>
-            <RowActionMenu
-              open={openActionId === row.id}
-              onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
-              actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
-            />
+
+            <div className="relative w-full lg:w-auto lg:justify-self-end">
+              <RowActionMenu
+                open={openActionId === row.id}
+                onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                className="w-full lg:w-auto"
+                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] text-white hover:bg-[#003F65] lg:w-auto"
+                menuClassName="left-0 right-0 w-auto rounded-xl p-1 lg:left-auto lg:right-0 lg:w-48"
+                actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
+              />
+            </div>
           </div>
         </article>
       ))}
@@ -417,15 +482,9 @@ function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
 
 function TaskActivityPill({ tone = "default", children }) {
   const toneClass =
-    tone === "Underwriter Approval"
-      ? "border-rose-100 bg-rose-50 text-rose-700"
-      : tone === "Blok Pembayaran"
-        ? "border-amber-100 bg-amber-50 text-amber-800"
-        : tone === "Bisa Dilanjutkan"
-          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-          : tone === "Perubahan data"
-            ? "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]"
-            : "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]";
+    tone === "default"
+      ? "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]"
+      : "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]";
 
   return (
     <div className={cls("rounded-full border px-3 py-1.5 text-[12px] font-normal leading-4", toneClass)}>
@@ -446,7 +505,7 @@ function getReviewActions(task) {
     return [
       { label: "Setujui Review", tone: "primary" },
       { label: "Eskalasi ke Approver", tone: "outline" },
-      { label: "Minta Koreksi Data", tone: "danger" },
+      { label: "Tolak Pengajuan", tone: "danger" },
     ];
   }
   if (task.impact === "Bisa Dilanjutkan") {
@@ -456,35 +515,79 @@ function getReviewActions(task) {
     ];
   }
   return [
-    { label: "Lanjutkan Proses", tone: "primary" },
-    { label: "Kirim ke Underwriting", tone: "outline" },
-    { label: "Minta Koreksi Data", tone: "danger" },
+    { label: "Setujui Perubahan", tone: "primary" },
+    { label: "Kirim ke Underwriter", tone: "outline" },
+    { label: "Tolak Pengajuan", tone: "danger" },
   ];
 }
 
 function getTaskRowActions(row, onOpenReview, onOpenHistory) {
   const actions = [
-    { label: "Lihat Detail", icon: Eye, onClick: () => onOpenReview(row) },
+    { label: row.readOnly ? "Lihat Detail" : "Review Perubahan", icon: row.readOnly ? Eye : FileSearch, onClick: () => onOpenReview(row) },
     { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
   ];
 
-  if (!row.readOnly) {
-    actions.push({ label: row.nextAction, icon: FileSearch, onClick: () => onOpenReview(row) });
-  }
-
   return actions;
+}
+
+function formatFileSize(size) {
+  if (!size) return "0 KB";
+  if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getReviewActionGuidance({ selectedAction, allChangesApproved, hasRejectedChanges }) {
+  if (selectedAction === "Setujui Perubahan") {
+    return "Semua perubahan sudah disetujui. Simpan untuk melanjutkan proses.";
+  }
+  if (selectedAction === "Kirim ke Underwriter") {
+    return "Gunakan opsi ini bila perubahan masih perlu ditinjau oleh underwriter.";
+  }
+  if (selectedAction === "Tolak Pengajuan") {
+    return "Pengajuan akan dikembalikan agar data yang belum sesuai dapat diperbaiki.";
+  }
+  if (allChangesApproved) {
+    return "Semua perubahan sudah disetujui. Anda bisa melanjutkan proses atau kirim ke underwriter.";
+  }
+  if (hasRejectedChanges) {
+    return "Masih ada perubahan yang belum disetujui. Pilih kirim ke underwriter atau tolak pengajuan.";
+  }
+  return "Pilih tindakan setelah meninjau perubahan data.";
 }
 
 function TaskReviewModal({ task, onClose }) {
   const [note, setNote] = useState("");
   const [selectedAction, setSelectedAction] = useState("");
+  const [uploadedDocuments, setUploadedDocuments] = useState([]);
+  const [changeApprovals, setChangeApprovals] = useState(() => Object.fromEntries(task.changes.map((change, index) => [`${change.field}-${index}`, false])));
   const actions = getReviewActions(task);
+  const approvalValues = Object.values(changeApprovals);
+  const allChangesApproved = approvalValues.length > 0 && approvalValues.every(Boolean);
+  const hasRejectedChanges = approvalValues.some((approved) => approved === false);
   const canSubmit = Boolean(selectedAction);
   const readOnly = Boolean(task.readOnly);
+  const uploadInputId = `task-document-upload-${task.id}`;
+  const actionGuidance = getReviewActionGuidance({ selectedAction, allChangesApproved, hasRejectedChanges });
+  const showFollowUpFields = readOnly ? false : Boolean(selectedAction || uploadedDocuments.length || note.trim());
+
+  function handleDocumentUpload(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    setUploadedDocuments((current) => [
+      ...current,
+      ...files.map((file, index) => ({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Date.now()}-${index}`,
+        name: file.name,
+        size: file.size,
+      })),
+    ]);
+    event.target.value = "";
+  }
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
-      <div className="w-full max-w-[620px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
         <div className="border-b border-[#E3EAF2] px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -494,82 +597,161 @@ function TaskReviewModal({ task, onClose }) {
               </div>
               <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{task.customer} - {task.product}</div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Tutup tinjauan task" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
+            <button type="button" onClick={onClose} aria-label="Tutup tinjauan task" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="max-h-[68vh] overflow-auto px-4 py-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-3">
-              <div className="text-[11px] uppercase tracking-[0.12em] text-[#9AAAC0]">Objek</div>
-              <div className="mt-1 text-[12px] leading-5 text-[#0C2454]">{task.object}</div>
+        <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2.5 text-[12px] md:grid-cols-4 md:px-4 md:py-3">
+            <div className="col-span-2 md:col-span-2">
+              <div className="text-[10px] leading-4 text-[#9AAAC0]">Objek</div>
+              <div className="truncate leading-5 text-[#0C2454]">{task.object}</div>
             </div>
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-3">
-              <div className="text-[11px] uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal</div>
-              <div className="mt-1 text-[12px] leading-5 text-[#0C2454]">{task.dueDate}</div>
+            <div>
+              <div className="text-[10px] leading-4 text-[#9AAAC0]">Tanggal Masuk</div>
+              <div className="leading-5 text-[#0C2454]">{task.dueDateLabel}</div>
+            </div>
+            <div>
+              <div className="text-[10px] leading-4 text-[#9AAAC0]">Posisi</div>
+              <div className="leading-5 text-[#0C2454]">{task.currentPosition}</div>
             </div>
           </div>
 
-          <div className="mt-3 rounded-xl border border-[#E3EAF2] bg-white px-3 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <TaskActivityPill tone={task.impact}>{task.impact}</TaskActivityPill>
-              <TaskActivityPill>{task.owner}</TaskActivityPill>
+          <div className="mt-4 border-b border-[#E3EAF2] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[12px] font-medium text-[#041E42]">Data yang berubah</div>
+              <div className="text-[12px] leading-5 text-[#5F7A99]">{task.id}</div>
             </div>
-            <div className="mt-3 text-[11px] uppercase tracking-[0.12em] text-[#9AAAC0]">Data yang berubah</div>
-            <div className="mt-1 text-[13px] font-medium text-[#041E42]">{task.changedField}</div>
-            <div className="mt-1 text-[12px] leading-5 text-[#304B68]">{task.change}</div>
-            <div className="mt-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-900">{task.note}</div>
-            {readOnly ? <div className="mt-3 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#304B68]">Task ini sudah masuk ke antrean {task.owner}. Akun ini dapat memantau detailnya, tetapi tidak dapat mengambil tindakan pada tahap ini.</div> : null}
+            <div className="mt-2 grid gap-2">
+              {task.changes.map((change, index) => {
+                const changeKey = `${change.field}-${index}`;
+                const isApproved = Boolean(changeApprovals[changeKey]);
+                return (
+                  <label
+                    key={changeKey}
+                    className={cls(
+                      "block cursor-pointer rounded-lg border bg-white px-2.5 py-2 transition-colors md:px-3 md:py-2.5",
+                      isApproved ? "border-[#B9D7C0] bg-[#F7FCF8]" : "border-[#E3EAF2] hover:bg-[#FBFCFE]",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0 text-[12px] leading-5 text-[#041E42]">{change.field}</div>
+                      <span className="flex shrink-0 items-center gap-1.5 text-[12px] leading-5 text-[#304B68]">
+                        Setuju
+                        <input
+                          type="checkbox"
+                          checked={isApproved}
+                          disabled={readOnly}
+                          onChange={(event) => setChangeApprovals((current) => ({ ...current, [changeKey]: event.target.checked }))}
+                          className="h-4 w-4 accent-[#004B78]"
+                        />
+                      </span>
+                    </div>
+                    <div className="mt-1 grid w-full grid-cols-2 gap-2">
+                      <div className="rounded-md bg-[#F8FAFC] px-2 py-1 md:px-2.5 md:py-1.5">
+                        <div className="text-[10px] leading-4 text-[#8FA3BA]">Sebelum</div>
+                        <div className="text-[12px] leading-5 text-[#5F7A99]">{change.before || "-"}</div>
+                      </div>
+                      <div className="rounded-md bg-[#F8FAFC] px-2 py-1 md:px-2.5 md:py-1.5">
+                        <div className="text-[10px] leading-4 text-[#8FA3BA]">Sesudah</div>
+                        <div className="text-[12px] leading-5 text-[#0C2454]">{change.after || change.detail || "-"}</div>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            {readOnly ? <div className="mt-3 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#304B68]">Task ini dapat dipantau oleh akun ini, tetapi tidak dapat diubah pada tahap ini.</div> : null}
           </div>
 
-          {readOnly ? null : <div className="mt-3">
-            <div className="text-[12px] font-medium text-[#041E42]">Pilih tindakan</div>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {actions.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  onClick={() => setSelectedAction(action.label)}
+          <section className="border-b border-[#E3EAF2] py-2">
+            <div className="text-[12px] font-medium text-[#041E42]">Aksi</div>
+            {readOnly ? null : <label className="mt-1 block">
+              <div className="relative">
+                <select
+                  value={selectedAction}
+                  onChange={(event) => setSelectedAction(event.target.value)}
                   className={cls(
-                    "h-10 rounded-lg border px-3 text-[12px] font-medium transition-colors duration-200",
-                    selectedAction === action.label
-                      ? "border-[#004B78] bg-[#004B78] text-white"
-                      : action.tone === "danger"
-                        ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                        : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]",
+                    "h-10 w-full appearance-none rounded-lg border border-[#D9E1EA] bg-white px-3 pr-9 text-[12px] font-medium outline-none transition-colors focus:border-[#004B78]",
+                    selectedAction ? "text-[#041E42]" : "text-[#8FA3BA]",
                   )}
                 >
-                  {action.label}
-                </button>
-              ))}
+                  <option value="">Pilih tindakan</option>
+                  {actions.map((action) => {
+                    const disabled =
+                      action.label === "Setujui Perubahan"
+                        ? !allChangesApproved
+                        : action.label === "Tolak Pengajuan"
+                          ? !hasRejectedChanges
+                          : false;
+                    return (
+                      <option key={action.label} value={action.label} disabled={disabled}>
+                        {action.label}
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8FA3BA]" aria-hidden="true" />
+              </div>
+            </label>}
+            <div className="mt-1 rounded-lg bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#5F7A99]">
+              {actionGuidance}
             </div>
-          </div>}
+          </section>
 
-          {readOnly ? null : <label className="mt-3 block">
-            <span className="text-[12px] font-medium text-[#041E42]">Catatan staf</span>
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Tambahkan alasan atau catatan pemeriksaan bila diperlukan."
-              className="mt-2 min-h-24 w-full rounded-xl border border-[#D9E1EA] bg-white px-3 py-2 text-[12px] leading-5 text-[#041E42] outline-none focus:border-[#004B78]"
-            />
-          </label>}
+          {showFollowUpFields ? <section className="pt-2">
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 text-[12px] text-[#304B68]">
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#8FA3BA]" aria-hidden="true" />
+                  <span className="min-w-0 truncate">{uploadedDocuments.length ? `${uploadedDocuments.length} dokumen dipilih` : "Belum ada dokumen dipilih"}</span>
+                </div>
+                {readOnly ? null : <div className="flex shrink-0 gap-2">
+                  <input id={uploadInputId} type="file" multiple className="hidden" onChange={handleDocumentUpload} />
+                  <label htmlFor={uploadInputId} className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] transition-colors hover:bg-[#F8FAFC]" aria-label="Unggah dokumen">
+                    <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                    {uploadedDocuments.length ? "Tambah" : "Unggah"}
+                  </label>
+                  {uploadedDocuments.length ? <button type="button" onClick={() => setUploadedDocuments([])} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F8FAFC]" aria-label="Hapus dokumen">
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button> : null}
+                </div>}
+              </div>
+              {uploadedDocuments.length ? <div className="grid gap-1">
+                {uploadedDocuments.map((document) => (
+                  <div key={document.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-3 py-1.5 text-[12px] leading-5">
+                    <span className="min-w-0 truncate text-[#0C2454]">{document.name}</span>
+                    <span className="shrink-0 text-[#5F7A99]">{formatFileSize(document.size)}</span>
+                  </div>
+                ))}
+              </div> : null}
+              {readOnly ? null : <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] p-1.5">
+                <label className="block text-[11px] leading-4 text-[#8FA3BA]">
+                  <span className="mb-1 block px-1">Catatan</span>
+                  <textarea
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="Berikan catatan"
+                    rows={2}
+                    className="min-h-14 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[12px] leading-5 text-[#041E42] outline-none transition placeholder:text-[#8FA3BA] focus:border-[#004B78]"
+                  />
+                </label>
+              </div>}
+            </div>
+          </section> : null}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#304B68] transition-colors hover:bg-[#F8FAFC]">
+        <div className="grid grid-cols-2 gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="h-11 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#304B68] transition-colors hover:bg-[#F8FAFC]">
             {readOnly ? "Tutup" : "Batal"}
           </button>
-          {readOnly ? null : <button
-            type="button"
-            disabled={!canSubmit}
-            onClick={onClose}
-            className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[#003F65] disabled:cursor-not-allowed disabled:bg-[#B8C6D6]"
-          >
-            Simpan Tindakan
-          </button>}
+          {readOnly ? null : (
+            <button type="button" disabled={!canSubmit} onClick={onClose} className="h-11 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#004B78] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#EEF3F8] disabled:text-[#9AAAC0]">
+              Simpan
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -584,8 +766,7 @@ function TaskHistoryModal({ task, onClose }) {
       subtitle={`${task.customer} - ${task.product}`}
       summary={`${task.product} - ${task.object}`}
       badges={[
-        { label: task.impact, tone: taskActivityTone(task.impact) },
-        { label: task.owner, tone: taskActivityTone() },
+        { label: task.currentPosition, tone: taskActivityTone("info") },
         { label: task.category, tone: taskActivityTone() },
       ]}
       items={task.history.map((event) => ({
@@ -593,7 +774,7 @@ function TaskHistoryModal({ task, onClose }) {
         badges: [
           { label: event.actor, tone: "bg-[#F1F5F9]" },
           { label: event.channel, tone: "bg-[#F1F5F9]" },
-          { label: event.status, tone: event.status === "Perubahan data" ? "bg-[#EEF6FC] text-[#1B4F86]" : "bg-[#EEF6FC] text-[#1B4F86]" },
+          { label: event.status, tone: "bg-[#EEF6FC] text-[#1B4F86]" },
         ],
       }))}
       ariaLabel="Tutup riwayat aktivitas task"
@@ -603,11 +784,8 @@ function TaskHistoryModal({ task, onClose }) {
 }
 
 function taskActivityTone(tone = "default") {
-  if (tone === "Underwriter Approval") return "border-rose-100 bg-rose-50 text-rose-700";
-  if (tone === "Blok Pembayaran") return "border-amber-100 bg-amber-50 text-amber-800";
-  if (tone === "Bisa Dilanjutkan") return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  if (tone === "Perubahan data") return "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]";
-  return "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]";
+  if (tone === "default") return "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]";
+  return "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]";
 }
 
 function EmptyState() {

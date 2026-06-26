@@ -25,7 +25,7 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
             <Home size={16} strokeWidth={2.2} aria-hidden="true" />
             <span>Beranda</span>
           </button>
-          <button type="button" className="production-nav__item is-active">
+          <button type="button" className="production-nav__item is-active" aria-current="page">
             <Package size={16} strokeWidth={2.2} aria-hidden="true" />
             <span>Produk</span>
           </button>
@@ -36,15 +36,17 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
             <span className="production-language__flag" aria-hidden="true" />
             <span>ID</span>
           </button>
-          <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15">
-            <Bell className="h-4 w-4" />
+          <button type="button" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15" aria-label="Buka notifikasi">
+            <Bell className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="relative" onMouseLeave={() => setAccountOpen(false)}>
             <button
               type="button"
               onClick={() => setAccountOpen((open) => !open)}
               className="production-profile"
+              aria-label={`Buka menu akun ${sessionName}`}
               aria-expanded={accountOpen}
+              aria-haspopup="menu"
             >
               <span className="production-profile__badge">{getInitials(sessionName)}</span>
               <span>{sessionName}</span>
@@ -56,7 +58,7 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
                   <div className="truncate text-[12px] font-bold">{sessionName}</div>
                   <div className="truncate text-[11px] text-[#5F7A99]">portal@asuransijasindo.co.id</div>
                 </div>
-                <button type="button" onClick={onExit} className="flex h-10 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
+                <button type="button" onClick={onExit} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
                   <LogOut className="h-4 w-4" />
                   Logout
                 </button>
@@ -90,8 +92,9 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
               key={item.key}
               type="button"
               onClick={() => setActiveMenu(item.key)}
+              aria-current={active ? "page" : undefined}
               className={cls(
-                "flex h-10 w-full items-center gap-3 rounded px-3 text-left text-[14px] font-semibold transition",
+                "flex min-h-11 w-full items-center gap-3 rounded px-3 text-left text-[14px] font-semibold transition",
                 active ? "bg-[#004B78] text-white" : "text-[#004B78] hover:bg-[#EEF5FA]",
               )}
             >
@@ -112,7 +115,7 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
         })}
       </nav>
       <div className="border-t border-[#D9E1EA] p-3">
-        <button type="button" className="inline-flex h-9 w-full items-center gap-2 rounded-lg text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
+        <button type="button" className="inline-flex min-h-11 w-full items-center gap-2 rounded-lg text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
           <LogOut className="h-4 w-4" />
           Logout
         </button>
@@ -132,15 +135,16 @@ export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
   ];
 
   return (
-    <div className="mb-3 flex gap-1.5 overflow-x-auto md:hidden">
+    <div className="mb-3 grid grid-cols-3 gap-1.5 md:hidden" aria-label="Navigasi menu portal">
       {menus.map((item) => (
         <button
           key={item.key}
           type="button"
           onClick={() => setActiveMenu(item.key)}
-          className={cls("inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
+          aria-current={activeMenu === item.key ? "page" : undefined}
+          className={cls("inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 text-[11px] font-bold", activeMenu === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78]")}
         >
-          <span>{item.label}</span>
+          <span className="min-w-0 truncate">{item.label}</span>
           {badges[item.key] ? (
             <span className={cls("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black", activeMenu === item.key ? "bg-white text-[#004B78]" : "bg-[#F5A623] text-white")}>
               {badges[item.key]}
@@ -173,8 +177,9 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
             key={item.key}
             type="button"
             onClick={() => setActiveFilter(item.key)}
+            aria-pressed={activeFilter === item.key}
             className={cls(
-              "h-9 rounded-full border px-4 text-[12px] font-bold",
+              "min-h-11 rounded-full border px-4 text-[12px] font-bold",
               activeFilter === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
             )}
           >
@@ -183,12 +188,13 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
         ))}
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[390px]">
+        <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[390px]">
           <Search className="h-4 w-4 text-[#9AAAC0]" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={placeholder}
+            aria-label={placeholder}
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
           />
         </label>
