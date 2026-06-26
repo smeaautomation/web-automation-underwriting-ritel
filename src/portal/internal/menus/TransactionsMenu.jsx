@@ -79,11 +79,11 @@ const JASINDO_BRANCHES = [
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const POLICY_TABLE_COLUMNS = [
   { label: "Tertanggung", key: "participant" },
-  { label: "No. Polis", key: "policyNumber" },
+  { label: "Nomor Polis", key: "policyNumber" },
   { label: "Produk", key: "product" },
   { label: "Periode Polis", key: "period" },
+  { label: "Tanggal Terbit", key: "issuedAt" },
   { label: "Premi", key: "premium" },
-  { label: "Status", key: "policyStatus" },
   { label: "Aksi", key: "actions", sortable: false },
 ];
 
@@ -516,39 +516,72 @@ function GroupedBenefitsTable({ title, rows }) {
   );
 }
 
+function CompactDetail({ label, value, className }) {
+  return (
+    <div className={cls("min-w-0 rounded-lg border border-[#E3EAF2] bg-white px-3 py-2", className)}>
+      <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">{label}</div>
+      <div className="mt-1 truncate text-[12px] leading-5 text-[#0C2454]">{displayDetailValue(value)}</div>
+    </div>
+  );
+}
+
+function InlineDetail({ label, value, className }) {
+  return (
+    <div className={cls("min-w-0", className)}>
+      <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">{label}</div>
+      <div className="mt-1 text-[12px] leading-5 text-[#0C2454]">{displayDetailValue(value)}</div>
+    </div>
+  );
+}
+
 function DetailView({ row, onBack }) {
   const detailKey = row.detailKey || row.product;
   const detail = DETAIL_DATA[detailKey] || DETAIL_DATA["Life Guard"];
   const buyer = BUYER_DETAILS[detailKey] || BUYER_DETAILS[row.product] || { nik: "3174000000000000", name: detail.ownerName, email: detail.email, address: row.branch };
+  const generatedBy = row.generatedBy || "Ridho Priutomo";
+  const promoCode = row.promoCode || "-";
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 border-b border-[#DCE5F2] pb-4 text-[13px] font-normal text-[#0C2454]">
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+      <div className="hidden">
         <span>Transaksi</span><span className="text-[#A7B3C8]">›</span><span>Polis {row.product}</span><span className="text-[#A7B3C8]">›</span><span className="text-[#0057C8]">Detail</span>
       </div>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E3EAF2] pb-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-[24px] font-normal leading-tight text-[#061B49]">Detail Polis {row.product}</h1>
-          <p className="mt-1 text-[14px] leading-6 text-[#65759B]">Informasi lengkap transaksi dan data {row.product.includes("Asuransi") ? "objek pertanggungan" : "peserta"} polis {row.product}.</p>
+          <div className="flex items-center gap-2 text-[13px] font-normal leading-5 text-[#0C2454]">
+            <FileText className="h-4 w-4 text-[#1B4F86]" />
+            Lihat Detail
+          </div>
+          <p className="mt-1 text-[12px] leading-5 text-[#65759B]">{row.participant} - {row.product}</p>
         </div>
-        <div className="flex gap-3">
-          <button type="button" onClick={onBack} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#D7E0ED] bg-white px-5 text-[13px] font-normal text-[#0C2454] hover:bg-[#F3F8FF]"><ArrowLeft className="h-4 w-4" />Kembali</button>
-          <button type="button" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#005FD7] px-5 text-[13px] font-normal text-white shadow-[0_8px_18px_rgba(0,95,215,0.24)] hover:bg-[#0052BA]"><Download className="h-4 w-4" />Download Polis</button>
+        <button type="button" onClick={onBack} aria-label="Tutup detail polis" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3">
+        <InlineDetail label="User" value={generatedBy} className="min-w-[180px]" />
+        <InlineDetail label="RO" value={row.branch} className="min-w-[160px]" />
+      </div>
+      <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 md:px-4">
+        <div className="mb-2 text-[12px] font-semibold text-[#041E42]">Data Tertanggung</div>
+        <div className="divide-y divide-[#E3EAF2]">
+          <div className="grid gap-x-6 gap-y-3 py-2 sm:grid-cols-2">
+            <InlineDetail label="Nama" value={buyer.name || detail.ownerName} />
+            <InlineDetail label="Email" value={buyer.email || detail.email} />
+            <InlineDetail label="No HP" value={detail.phone} />
+            <InlineDetail label="Alamat" value={buyer.address} />
+          </div>
+          <div className="grid gap-2 py-3 sm:grid-cols-3">
+            <CompactDetail label="Invoice" value={row.invoice} />
+            <CompactDetail label="Tanggal Bayar" value={detail.paidAt} />
+            <CompactDetail label="Kode Promo" value={promoCode} />
+          </div>
+        </div>
+      </section>
+        </div>
+        <div className="flex justify-end border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3">
+          <button type="button" onClick={onBack} className="h-10 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#304B68] transition-colors hover:bg-[#F8FAFC]">Tutup</button>
         </div>
       </div>
-      <DetailCard>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="grid gap-6 border-[#DCE5F2] lg:border-r lg:pr-8"><DetailInfo icon={ShieldCheck} label="Nomor Polis" value={row.policyNumber} /><DetailInfo icon={CalendarDays} label="Tanggal Dibayarkan" value={detail.paidAt} /></div>
-          <div className="grid gap-6 border-[#DCE5F2] lg:border-r lg:pr-8"><DetailInfo icon={FileText} label="Invoice" value={row.invoice} /><DetailInfo icon={Wallet} label="Premi Dibayarkan" value={detail.premium || row.premium} /></div>
-          <div className="grid gap-6"><DetailInfo icon={Tag} label="Produk" value={row.product} badge /><DetailInfo icon={CheckCircle2} label="Status Pembayaran" value={row.paymentStatus} badge /></div>
-        </div>
-      </DetailCard>
-      <BuyerDetailCard buyer={buyer} />
-      {detail.object ? <DetailCard title={detail.objectTitle}><div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{detail.object.map((item) => <ObjectInfo key={`${item.label}-${item.value}`} item={item} />)}</div></DetailCard> : null}
-      {detail.benefits ? detail.groupedBenefits
-        ? <GroupedBenefitsTable title={detail.benefitsTitle} rows={detail.benefits} />
-        : <SimpleTable title={detail.benefitsTitle} columns={detail.benefitColumns || ["Manfaat", "Nilai Pertanggungan"]} rows={detail.benefits} /> : null}
-      {detail.splitTables ? <div className="grid gap-5 xl:grid-cols-2">{detail.splitTables.map((table) => <SimpleTable key={table.title} {...table} />)}</div> : null}
-      {detail.participants ? <SimpleTable title={row.product.includes("Mobil") || row.product.includes("Motor") ? "Perluasan Jaminan" : row.product.includes("Gempa") ? "Rincian Objek" : "Data Peserta"} columns={detail.participantColumns} rows={detail.participants} /> : null}
     </div>
   );
 }
@@ -574,13 +607,52 @@ function buildPolicyHistory(row) {
   ];
 }
 
-function buildPolicyActions(row, onOpenDetail, onOpenHistory) {
+function buildPolicyActions(row, onOpenDetail, onOpenHistory, onOpenPdfAction) {
   return [
-    { label: "Lihat Detail", icon: Eye, onClick: () => onOpenDetail(row) },
-    { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
-    { label: "Lihat Polis", icon: ExternalLink, onClick: () => {} },
-    { label: "Unduh Polis", icon: Download, onClick: () => {} },
+    { label: "Lihat Polis", icon: ExternalLink, onClick: () => onOpenPdfAction(row, "view") },
+    { label: "Lihat Detail", icon: Eye, tone: "neutral", onClick: () => onOpenDetail(row) },
+    { label: "Lihat Riwayat", icon: History, tone: "info", onClick: () => onOpenHistory(row) },
+    { label: "Unduh Polis", icon: Download, tone: "document", onClick: () => onOpenPdfAction(row, "download") },
   ];
+}
+
+function PolicyPdfActionModal({ action, onClose }) {
+  if (!action) return null;
+  const isDownload = action.type === "download";
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="border-b border-[#E3EAF2] px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[13px] font-normal leading-5 text-[#0C2454]">
+                {isDownload ? <Download className="h-4 w-4 text-[#0F766E]" /> : <ExternalLink className="h-4 w-4 text-[#1B4F86]" />}
+                {isDownload ? "Unduh Polis" : "Lihat Polis"}
+              </div>
+              <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{action.row.policyNumber}</div>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Tutup informasi aksi polis" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="px-4 py-4">
+          <p className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-3 text-[12px] leading-5 text-[#304B68]">
+            {isDownload
+              ? "Fungsi ini digunakan untuk mengunduh polis dalam bentuk file PDF."
+              : "Fungsi ini digunakan untuk melihat file PDF polis sebelum diunduh atau dicetak."}
+          </p>
+          <div className="mt-3 grid gap-2 text-[12px] sm:grid-cols-2">
+            <CompactDetail label="Tertanggung" value={action.row.participant} />
+            <CompactDetail label="Produk" value={action.row.product} />
+          </div>
+        </div>
+        <div className="flex justify-end border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3">
+          <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#304B68] transition-colors hover:bg-[#F8FAFC]">Tutup</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function PolicyHistoryModal({ row, onClose }) {
@@ -602,7 +674,7 @@ function PolicyHistoryModal({ row, onClose }) {
   );
 }
 
-function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenActionInvoice }) {
+function PolicyCards({ rows, onOpen, onOpenHistory, onOpenPdfAction, openActionInvoice, setOpenActionInvoice }) {
   if (!rows.length) {
     return <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>;
   }
@@ -633,12 +705,12 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
                 <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.periodLabel}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.premium}</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Terbit</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.issuedAtLabel}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Bayar</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.paymentStatus}</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.premium}</div>
               </div>
             </div>
 
@@ -649,7 +721,7 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
                 className="w-full lg:w-auto"
                 triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] !font-normal text-white hover:bg-[#003F65] lg:w-auto"
                 menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
-                actions={buildPolicyActions(row, onOpen, onOpenHistory)}
+                actions={buildPolicyActions(row, onOpen, onOpenHistory, onOpenPdfAction)}
               />
             </div>
           </div>
@@ -671,6 +743,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [viewMode, setViewMode] = useState(defaultPolicyViewMode);
   const [selectedPolicy, setSelectedPolicy] = useState(null);
   const [historyPolicy, setHistoryPolicy] = useState(null);
+  const [pdfAction, setPdfAction] = useState(null);
   const [openActionInvoice, setOpenActionInvoice] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "issuedAt", direction: "desc" });
   const canSeeBranchFilter = roleView === "checker" || roleView === "approver";
@@ -696,8 +769,9 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
     setSortConfig((current) => buildNextSortConfig(current, key));
     setPage(1);
   };
-
-  if (selectedPolicy) return <DetailView row={selectedPolicy} onBack={() => setSelectedPolicy(null)} />;
+  const handleOpenPdfAction = (row, type) => {
+    setPdfAction({ row, type });
+  };
 
   return (
     <div className="space-y-3">
@@ -737,7 +811,16 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
       <InternalTableShell>
         {viewMode === "table" ? (
         <div className="overflow-auto">
-          <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed font-normal")}>
+          <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1170px] table-fixed font-normal")}>
+            <colgroup>
+              <col className="w-[160px]" />
+              <col className="w-[220px]" />
+              <col className="w-[250px]" />
+              <col className="w-[190px]" />
+              <col className="w-[130px]" />
+              <col className="w-[120px]" />
+              <col className="w-[100px]" />
+            </colgroup>
             <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
               <tr>
                 {POLICY_TABLE_COLUMNS.map((column) => (
@@ -757,13 +840,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
                     <div className="mt-1 max-w-[240px] truncate text-[11px] text-[#5F7A99]">{row.objectName}</div>
                   </td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.periodLabel}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAtLabel}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.premium}</td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyStatus}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     <RowActionMenu
                       open={openActionInvoice === row.invoice}
                       onOpenChange={(nextOpen) => setOpenActionInvoice(nextOpen ? row.invoice : null)}
-                      actions={buildPolicyActions(row, setSelectedPolicy, setHistoryPolicy)}
+                      actions={buildPolicyActions(row, setSelectedPolicy, setHistoryPolicy, handleOpenPdfAction)}
                     />
                   </td>
                 </tr>
@@ -773,7 +856,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           {visibleRows.length ? null : <div className="px-5 py-10 text-center text-[13px] font-semibold text-[#65759B]">Tidak ada polis yang sesuai filter.</div>}
         </div>
         ) : (
-          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} onOpenHistory={setHistoryPolicy} openActionInvoice={openActionInvoice} setOpenActionInvoice={setOpenActionInvoice} />
+          <PolicyCards rows={visibleRows} onOpen={setSelectedPolicy} onOpenHistory={setHistoryPolicy} onOpenPdfAction={handleOpenPdfAction} openActionInvoice={openActionInvoice} setOpenActionInvoice={setOpenActionInvoice} />
         )}
 
         <ListPaginationFooter
@@ -786,6 +869,8 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
         />
       </InternalTableShell>
+      {selectedPolicy ? <DetailView row={selectedPolicy} onBack={() => setSelectedPolicy(null)} /> : null}
+      <PolicyPdfActionModal action={pdfAction} onClose={() => setPdfAction(null)} />
       <PolicyHistoryModal row={historyPolicy} onClose={() => setHistoryPolicy(null)} />
     </div>
   );

@@ -303,7 +303,8 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
 
 function inferActionTone(label) {
   const text = String(label || "").toLowerCase();
-  if (/(detail|tugas|review|kelola|lihat polis)/.test(text)) return "primary";
+  if (/lihat polis/.test(text)) return "primary";
+  if (/(detail|tugas|review|kelola)/.test(text)) return "primary";
   if (/(riwayat|history)/.test(text)) return "info";
   if (/(edit|ubah|perpanjang|aktifkan)/.test(text)) return "edit";
   if (/(unduh|download|cetak|dokumen|unggah)/.test(text)) return "document";

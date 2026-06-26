@@ -47,7 +47,7 @@ const PRODUCTION_ASSETS = {
 
 const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dashboard", icon: Gauge },
-  { key: "tasklist", slug: "tasklist", label: "Tasklist", icon: ClipboardList },
+  { key: "tasklist", slug: "tasklist", label: "Tugas", icon: ClipboardList },
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: ShoppingCart },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },

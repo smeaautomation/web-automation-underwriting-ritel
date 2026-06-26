@@ -335,7 +335,7 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
 
   function rekananActions(row) {
     return [
-      { label: "Lihat Detail", icon: Eye, onClick: () => openConfigPage(row.product, row, { view: "detail" }) },
+      { label: "Lihat Rekanan", icon: Eye, onClick: () => openConfigPage(row.product, row, { view: "detail" }) },
       { label: "Lihat Riwayat", icon: History, onClick: () => setHistoryTarget(row) },
       { label: "Edit Rekanan", icon: Pencil, onClick: () => openConfigPage(row.product, row) },
       { label: "Perpanjang", icon: RefreshCw, onClick: () => openConfigPage(row.product, row, { renew: true }) },
@@ -518,7 +518,7 @@ function RekananTable({ rows, sortConfig, onSort, openActionId, setOpenActionId,
 
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1040px] table-fixed font-normal")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px] table-fixed font-normal")}>
         <colgroup>
           <col className="w-[240px]" />
           <col className="w-[170px]" />
