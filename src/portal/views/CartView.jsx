@@ -1,8 +1,29 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, CreditCard, FileText, History } from "lucide-react";
-import { cls, findPolicy, formatRupiah, policyCategory } from "../portalUtils.js";
+import { buildNextSortConfig, cls, findPolicy, formatRupiah, policyCategory, sortRowsByColumn } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
-import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
+import { PageIntro, PortalListViewToggle, PortalSortableHeader, Toolbar, WorkPanel } from "../components/portalComponents.jsx";
+
+const CART_TABLE_COLUMNS = [
+  { label: "Status", key: "status" },
+  { label: "Judul", key: "title" },
+  { label: "Produk", key: "product" },
+  { label: "Nomor", key: "id" },
+  { label: "Jatuh Tempo", key: "dueDate" },
+  { label: "Jumlah/Tagihan", key: "amount" },
+  { label: "Metode/Tahap", key: "method" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const CART_SORT_ACCESSORS = {
+  status: ({ item }) => item.status,
+  title: ({ item }) => item.title,
+  product: ({ policy }) => policy.product,
+  id: ({ item }) => item.id,
+  dueDate: ({ item }) => item.dueDate,
+  amount: ({ item }) => item.amount,
+  method: ({ item }) => item.method,
+};
 
 function BillingSummaryTile({ label, value }) {
   return (
@@ -32,25 +53,6 @@ function BillingActionButton({ children, icon: Icon, variant = "outline", onClic
   );
 }
 
-function BillingStatusPill({ status }) {
-  const paid = status === "Lunas";
-  const actionNeeded = status === "Perlu Tindakan";
-  return (
-    <span
-      className={cls(
-        "inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium",
-        paid
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : actionNeeded
-            ? "border-amber-200 bg-amber-50 text-amber-800"
-            : "border-[#CFE3F5] bg-[#EEF6FC] text-[#1B4F86]",
-      )}
-    >
-      {paid ? "Sudah Dibayar" : status}
-    </span>
-  );
-}
-
 function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   const paid = item.status === "Lunas";
   const actionNeeded = item.status === "Perlu Tindakan";
@@ -60,8 +62,9 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
       <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_32px] lg:items-center">
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <BillingStatusPill status={item.status} />
+            <div className="mb-2 flex items-start justify-between gap-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Keranjang</div>
+              <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{paid ? "Sudah Dibayar" : item.status}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{item.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{policy.product}</div>
@@ -108,6 +111,80 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
         </div>
       ) : null}
     </article>
+  );
+}
+
+function BillingTable({ rows, sortConfig, onSort, expandedId, onToggle, onOpenAction }) {
+  if (!rows.length) {
+    return (
+      <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
+        <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada tagihan yang cocok dengan filter ini.</div>
+        <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau cari dengan nomor invoice/polis lain.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+      <div className="overflow-auto">
+        <table className="w-full min-w-[1100px] text-left text-[12px]">
+          <thead className="bg-[#EEF5FA] text-[#004B78]">
+            <tr>
+              {CART_TABLE_COLUMNS.map((column) => (
+                <th key={column.key} className="px-4 py-3 font-medium">
+                  {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <PortalSortableHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
+            {rows.map(({ item, policy }) => {
+              const actionNeeded = item.status === "Perlu Tindakan";
+              const paid = item.status === "Lunas";
+              return (
+                <tr key={item.id} className="hover:bg-[#F8FAFC]">
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{paid ? "Sudah Dibayar" : item.status}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{item.title}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.product}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{item.id}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{item.dueDate}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{actionNeeded ? "Belum ada tagihan" : `Rp ${formatRupiah(item.amount)}`}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{item.method || "-"}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top">
+                    <button type="button" onClick={() => onToggle(item.id)} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]" aria-expanded={expandedId === item.id}>
+                      Aksi
+                      <ChevronDown className={cls("h-3.5 w-3.5 transition", expandedId === item.id ? "rotate-180" : "")} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {expandedId ? (() => {
+        const selected = rows.find(({ item }) => item.id === expandedId);
+        if (!selected) return null;
+        const { item, policy } = selected;
+        const paid = item.status === "Lunas";
+        const actionNeeded = item.status === "Perlu Tindakan";
+        return (
+          <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
+            <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+              <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Tagihan</div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <BillingActionButton icon={paid || actionNeeded ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : actionNeeded ? "continue" : "pay", item, policy)}>
+                  {paid ? "Lihat Bukti Bayar" : actionNeeded ? "Lanjutkan" : "Bayar Tagihan"}
+                </BillingActionButton>
+                <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>Detail Tagihan</BillingActionButton>
+                <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>Lihat Invoice</BillingActionButton>
+                <BillingActionButton icon={History} onClick={() => onOpenAction("history", item, policy)}>Lihat Riwayat</BillingActionButton>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
+    </div>
   );
 }
 
@@ -206,6 +283,8 @@ export function CartView({ billingItems, policies }) {
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
   const [selectedBillingId, setSelectedBillingId] = useState("");
   const [actionTarget, setActionTarget] = useState(null);
+  const [viewMode, setViewMode] = useState("card");
+  const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
 
   const demoBillingItems = useMemo(() => {
     const primaryPolicy = policies[0];
@@ -328,6 +407,10 @@ export function CartView({ billingItems, policies }) {
     });
   }, [activeCategoryFilter, activeFilter, demoBillingItems, policies, search]);
 
+  const billingRows = useMemo(() => filteredBillingItems.map((item) => ({ item, policy: findPolicy(policies, item.policyId) })), [filteredBillingItems, policies]);
+  const sortedBillingRows = useMemo(() => sortRowsByColumn(billingRows, sortConfig, CART_SORT_ACCESSORS), [billingRows, sortConfig]);
+  const handleSort = (key) => setSortConfig((current) => buildNextSortConfig(current, key));
+
   return (
     <div className="space-y-3">
       <PageIntro
@@ -344,14 +427,28 @@ export function CartView({ billingItems, policies }) {
           filters={statusFilters}
           placeholder="Cari invoice, polis, produk, atau metode"
         />
-        <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
+        <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} className="flex flex-wrap gap-2" />
+          <div className="flex justify-start lg:justify-end">
+            <PortalListViewToggle viewMode={viewMode} onChange={setViewMode} />
+          </div>
+        </div>
       </WorkPanel>
 
       <WorkPanel>
-        <div className="space-y-2">
-          {filteredBillingItems.length ? (
-            filteredBillingItems.map((item) => {
-              const policy = findPolicy(policies, item.policyId);
+        {viewMode === "table" ? (
+          <BillingTable
+            rows={sortedBillingRows}
+            sortConfig={sortConfig}
+            onSort={handleSort}
+            expandedId={selectedBillingId}
+            onToggle={(id) => setSelectedBillingId(selectedBillingId === id ? "" : id)}
+            onOpenAction={(action, selectedItem, selectedPolicy) => setActionTarget({ action, item: selectedItem, policy: selectedPolicy })}
+          />
+        ) : (
+          <div className="space-y-2">
+            {sortedBillingRows.length ? (
+              sortedBillingRows.map(({ item, policy }) => {
               return (
                 <BillingCard
                   key={item.id}
@@ -363,13 +460,14 @@ export function CartView({ billingItems, policies }) {
                 />
               );
             })
-          ) : (
-            <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
-              <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada tagihan yang cocok dengan filter ini.</div>
-              <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau cari dengan nomor invoice/polis lain.</div>
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
+                <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada tagihan yang cocok dengan filter ini.</div>
+                <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau cari dengan nomor invoice/polis lain.</div>
+              </div>
+            )}
+          </div>
+        )}
       </WorkPanel>
 
       <BillingActionModal target={actionTarget} onClose={() => setActionTarget(null)} />

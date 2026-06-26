@@ -3,9 +3,9 @@ import { ArrowLeft, Building2, CheckCircle2, Clock3, FileText, History, ShieldCh
 
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, claimStatusGroup, defaultListViewMode, formatInternalDate, productCategory } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, claimStatusGroup, defaultListViewMode, formatInternalDate, productCategory, sortRowsByColumn } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const CLAIM_ROWS = [
@@ -21,6 +21,35 @@ const CLAIM_ROWS = [
   { claimNo: "CLM-2026-000909", policyNo: "204.705.100.26.00009/555/000", claimant: "SDN 01 Menteng", product: "Edu Protect", branch: "Head Office - Graha Jasindo", lossDate: "24/05/2026", reportDate: "24/05/2026", claimAmount: 25000000, paidAmount: 25000000, status: "Settle", stage: "Dibayar", handler: "Resdy", sla: "Selesai" },
   { claimNo: "CLM-2026-000910", policyNo: "204.201.100.26.00017/555/000", claimant: "CV Tirta Abadi", product: "Asuransi Kebakaran", branch: "RO Surabaya", lossDate: "25/05/2026", reportDate: "26/05/2026", claimAmount: 210000000, paidAmount: 0, status: "Outstanding", stage: "Menunggu Approval", handler: "Ridho", sla: "Hari ini" },
 ];
+
+const CLAIM_TABLE_COLUMNS = [
+  { label: "Tertanggung", key: "claimant" },
+  { label: "No Polis", key: "policyNo" },
+  { label: "Produk", key: "product" },
+  { label: "Cabang", key: "branch" },
+  { label: "Tanggal Kerugian", key: "lossDate" },
+  { label: "Nilai Klaim", key: "claimAmount" },
+  { label: "Status Klaim", key: "status" },
+  { label: "Tahapan", key: "stage" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const CLAIM_SORT_ACCESSORS = {
+  claimant: (row) => row.claimant,
+  policyNo: (row) => row.policyNo,
+  product: (row) => row.product,
+  branch: (row) => row.branch,
+  lossDate: (row) => parseClaimDate(row.lossDate),
+  claimAmount: (row) => row.claimAmount,
+  status: (row) => row.status,
+  stage: (row) => row.stage,
+};
+
+function parseClaimDate(value) {
+  const [day, month, year] = String(value).split("/");
+  if (!day || !month || !year) return 0;
+  return Date.parse(`${year}-${month}-${day}`) || 0;
+}
 
 const BRANCH_OPTIONS = ["Semua Cabang", ...Array.from(new Set(CLAIM_ROWS.map((row) => row.branch))).sort((a, b) => a.localeCompare(b, "id"))];
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
@@ -138,7 +167,7 @@ function ClaimDetailView({ claim, onBack }) {
                     <div className="rounded-lg border border-[#D9E1EA] bg-white p-4 shadow-[0_8px_20px_rgba(4,30,66,0.04)]">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-[14px] font-black text-[#041E42]">{item.title}</div>
-                        <StatusPill>{item.done ? "Selesai" : "Outstanding"}</StatusPill>
+                        <div className="text-[12px] font-semibold text-[#304B68]">{item.done ? "Selesai" : "Outstanding"}</div>
                       </div>
                       <div className="mt-1 text-[12px] font-bold text-[#5F7A99]">{item.date}</div>
                       <p className="mt-2 text-[12px] leading-5 text-[#304B68]">{item.detail}</p>
@@ -168,7 +197,7 @@ function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenAct
               <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.claimant}</h2>
               <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNo}</div>
             </div>
-            <StatusPill>{row.status}</StatusPill>
+            <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.status}</div>
           </div>
 
           <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
@@ -222,6 +251,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [historyClaim, setHistoryClaim] = useState(null);
   const [openActionClaimNo, setOpenActionClaimNo] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ key: "lossDate", direction: "desc" });
 
   const scopedRows = useMemo(() => {
     const scoped = canSeeAllBranches ? CLAIM_ROWS : CLAIM_ROWS.filter((row) => row.branch === branch);
@@ -240,12 +270,17 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
   }, [branchFilter, canSeeAllBranches, categoryFilter, scopedRows, search, statusFilter]);
 
   const statusFilters = useMemo(() => buildStatusFilters(scopedRows, claimStatusGroup), [scopedRows]);
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
-  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const sortedRows = useMemo(() => sortRowsByColumn(filteredRows, sortConfig, CLAIM_SORT_ACCESSORS), [filteredRows, sortConfig]);
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
+  const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const handleSort = (key) => {
+    setSortConfig((current) => buildNextSortConfig(current, key));
+    setPage(1);
+  };
 
   const description = canSeeAllBranches
-    ? "Daftar klaim dari polis yang menjadi kewenangan akun ini, termasuk klaim yang masih diproses dan yang sudah selesai."
-    : "Daftar klaim dari polis yang ditangani oleh akun ini, termasuk klaim yang masih diproses dan yang sudah selesai.";
+    ? "Daftar klaim dari polis yang menjadi kewenangan akun anda, termasuk klaim yang masih diproses dan yang sudah selesai."
+    : "Daftar klaim dari polis yang ditangani oleh akun anda, termasuk klaim yang masih diproses dan yang sudah selesai.";
 
   if (selectedClaim) {
     return <ClaimDetailView claim={selectedClaim} onBack={() => setSelectedClaim(null)} />;
@@ -282,15 +317,11 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
         <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px]")}>
           <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
             <tr>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tertanggung</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No Polis</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tanggal Kerugian</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Nilai Klaim</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Klaim</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tahapan</th>
-              <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Aksi</th>
+              {CLAIM_TABLE_COLUMNS.map((column) => (
+                <th key={column.key} className={INTERNAL_LIST_TABLE_STYLES.headCell}>
+                  {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={handleSort} />}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
@@ -300,14 +331,14 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{row.policyNo}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F7FB] px-2.5 py-1 font-medium text-[#304B68]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#304B68]">
                     <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
                     {row.branch}
                   </span>
                 </td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.lossDateLabel}</td>
                 <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.primaryText)}>{formatCurrency(row.claimAmount)}</td>
-                <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.status}</StatusPill></td>
+                <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.status}</td>
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                   <div className={INTERNAL_LIST_TABLE_STYLES.primaryText}>{row.stage}</div>
                 </td>
@@ -339,7 +370,7 @@ export default function ClaimsMenu({ staffRole = "Maker", branch = "RO Jakarta" 
           page={page}
           rowsPerPage={rowsPerPage}
           rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          totalItems={filteredRows.length}
+          totalItems={sortedRows.length}
           totalPages={totalPages}
           onPageChange={setPage}
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
@@ -370,7 +401,6 @@ function ClaimHistoryModal({ row, onClose }) {
       items={historyItems}
       summary={`${row.product} - ${row.stage}`}
       badges={[
-        { label: row.status, tone: row.status === "Settle" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800" },
         { label: row.product, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
       ]}
       ariaLabel="Tutup riwayat klaim"

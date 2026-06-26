@@ -179,7 +179,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
     <div className="space-y-4">
       <InternalListPageIntro
         title="Promosi"
-        description="Daftar promo yang dibuat oleh akun ini, termasuk produk yang berlaku, periode aktif, kuota, dan status tindak lanjutnya."
+        description="Daftar promo yang dibuat oleh akun anda, termasuk produk yang berlaku, periode aktif, kuota, dan status tindak lanjutnya."
         action={<InternalPageActions roleView={roleView} simulationKey="promosi" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
       <ListFilterPanel

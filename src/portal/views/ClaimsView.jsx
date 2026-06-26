@@ -1,8 +1,29 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, ClipboardList, Download, FileText, Phone, Plus, Upload } from "lucide-react";
-import { cls, findPolicy, policyCategory, statusClass } from "../portalUtils.js";
-import { WorkPanel, Toolbar, PageIntro, SectionBox } from "../components/portalComponents.jsx";
+import { buildNextSortConfig, cls, findPolicy, policyCategory, sortRowsByColumn } from "../portalUtils.js";
+import { PageIntro, PortalListViewToggle, PortalSortableHeader, SectionBox, Toolbar, WorkPanel } from "../components/portalComponents.jsx";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
+
+const CLAIM_TABLE_COLUMNS = [
+  { label: "Status", key: "status" },
+  { label: "Judul", key: "title" },
+  { label: "Produk", key: "product" },
+  { label: "No. Klaim", key: "id" },
+  { label: "Kejadian", key: "lossDate" },
+  { label: "Nilai Klaim", key: "amount" },
+  { label: "Petugas", key: "assignedTo" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const CLAIM_SORT_ACCESSORS = {
+  status: ({ claim }) => claim.status,
+  title: ({ claim }) => claim.title,
+  product: ({ policy }) => policy.product,
+  id: ({ claim }) => claim.id,
+  lossDate: ({ claim }) => claim.lossDate,
+  amount: ({ claim }) => claim.amount,
+  assignedTo: ({ claim }) => claim.assignedTo,
+};
 
 function ClaimActionButton({ children, icon: Icon, variant = "outline", onClick }) {
   const variantClass =
@@ -33,19 +54,7 @@ function ClaimInfoTile({ label, value }) {
   );
 }
 
-function ClaimActivityPill({ tone = "info", children }) {
-  const toneClass =
-    tone === "warning"
-      ? "border-amber-100 bg-amber-50 text-amber-800"
-      : tone === "success"
-        ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-        : "border-[#CFE3F5] bg-[#F7FBFF] text-[#304B68]";
-
-  return <div className={`rounded-full border px-3 py-1.5 text-[12px] font-normal leading-4 ${toneClass}`}>{children}</div>;
-}
-
 function ClaimCard({ claim, policy, expanded, onToggle, onOpenAction }) {
-  const activityTone = claim.canUpload ? "warning" : claim.settled ? "success" : "info";
   const activityText = claim.canUpload
     ? "Dokumen tambahan dibutuhkan"
     : claim.settled
@@ -57,8 +66,9 @@ function ClaimCard({ claim, policy, expanded, onToggle, onOpenAction }) {
       <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.85fr)_32px] lg:items-center">
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className={cls("inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-normal", statusClass(claim.tone))}>{claim.status}</span>
+            <div className="mb-2 flex items-start justify-between gap-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Klaim</div>
+              <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{claim.status}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{claim.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>
@@ -107,15 +117,80 @@ function ClaimCard({ claim, policy, expanded, onToggle, onOpenAction }) {
 
             <div className="mt-3 rounded-xl bg-[#FBFCFE] px-3 py-2 ring-1 ring-[#EEF2F6]">
               <div className="mb-2 text-[10px] font-normal uppercase tracking-[0.14em] text-[#9AAAC0]">Aktivitas Terakhir</div>
-              <div className="flex flex-wrap gap-2">
-                <ClaimActivityPill tone={activityTone}>{activityText}</ClaimActivityPill>
-                <ClaimActivityPill>{claim.nextUpdate}</ClaimActivityPill>
+              <div className="grid gap-1 text-[12px] leading-5 text-[#304B68]">
+                <div>{activityText}</div>
+                <div>{claim.nextUpdate}</div>
               </div>
             </div>
           </div>
         </div>
       ) : null}
     </article>
+  );
+}
+
+function ClaimTable({ rows, sortConfig, onSort, expandedId, onToggle, onOpenAction }) {
+  if (!rows.length) {
+    return (
+      <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
+        <div className="text-[13px] font-normal text-[#0C2454]">Tidak ada klaim yang cocok dengan filter ini.</div>
+        <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau ajukan klaim baru bila ada kejadian yang perlu dilaporkan.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+      <div className="overflow-auto">
+        <table className="w-full min-w-[1080px] text-left text-[12px]">
+          <thead className="bg-[#EEF5FA] text-[#004B78]">
+            <tr>
+              {CLAIM_TABLE_COLUMNS.map((column) => (
+                <th key={column.key} className="px-4 py-3 font-medium">
+                  {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <PortalSortableHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
+            {rows.map(({ claim, policy }) => (
+              <tr key={claim.id} className="hover:bg-[#F8FAFC]">
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.status}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.title}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.product}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.id}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.lossDate}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.amount}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.assignedTo}</td>
+                <td className="whitespace-nowrap px-4 py-4 align-top">
+                  <button type="button" onClick={() => onToggle(claim.id)} aria-expanded={expandedId === claim.id} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
+                    Aksi
+                    <ChevronDown className={cls("h-3.5 w-3.5 transition", expandedId === claim.id ? "rotate-180" : "")} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {expandedId ? (() => {
+        const selected = rows.find(({ claim }) => claim.id === expandedId);
+        if (!selected) return null;
+        const { claim, policy } = selected;
+        return (
+          <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
+            <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+              <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Klaim</div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {claim.canUpload ? <ClaimActionButton icon={Upload} variant="warning" onClick={() => onOpenAction("upload", claim, policy)}>Upload Dokumen</ClaimActionButton> : claim.settled ? <ClaimActionButton icon={Download} variant="primary" onClick={() => onOpenAction("download", claim, policy)}>Unduh Bukti</ClaimActionButton> : <ClaimActionButton icon={Phone} variant="primary" onClick={() => onOpenAction("contact", claim, policy)}>Hubungi Petugas</ClaimActionButton>}
+                <ClaimActionButton icon={ClipboardList} onClick={() => onOpenAction("timeline", claim, policy)}>Lihat Riwayat</ClaimActionButton>
+                <ClaimActionButton icon={FileText} onClick={() => onOpenAction("documents", claim, policy)}>Dokumen Klaim</ClaimActionButton>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
+    </div>
   );
 }
 
@@ -175,7 +250,7 @@ function ClaimActionModal({ target, onClose }) {
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <span className="rounded-full bg-[#EEF5FC] px-2.5 py-1 text-[11px] font-normal leading-4 text-[#44617F]">Jasindo</span>
                     <span className="rounded-full bg-[#EEF5FC] px-2.5 py-1 text-[11px] font-normal leading-4 text-[#44617F]">Klaim</span>
-                    <span className="rounded-full bg-[#EEF5FC] px-2.5 py-1 text-[11px] font-normal leading-4 text-[#44617F]">{claim.status}</span>
+                    <span className="text-[11px] font-normal leading-4 text-[#44617F]">Status: {claim.status}</span>
                   </div>
                   <div className="mt-3 text-[12px] font-normal leading-5 text-[#304B68]">
                     {item.description}
@@ -201,6 +276,8 @@ export function ClaimsView({ claims, policies }) {
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
   const [selectedClaimId, setSelectedClaimId] = useState("");
   const [actionTarget, setActionTarget] = useState(null);
+  const [viewMode, setViewMode] = useState("card");
+  const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
   const demoClaims = useMemo(() => {
     const firstPolicy = policies[0];
     const secondPolicy = policies[1] || firstPolicy;
@@ -296,6 +373,9 @@ export function ClaimsView({ claims, policies }) {
       return filterMatch && categoryMatch && searchMatch;
     });
   }, [activeCategoryFilter, activeFilter, demoClaims, policies, search]);
+  const claimRows = useMemo(() => filteredClaims.map((claim) => ({ claim, policy: findPolicy(policies, claim.policyId) })), [filteredClaims, policies]);
+  const sortedClaimRows = useMemo(() => sortRowsByColumn(claimRows, sortConfig, CLAIM_SORT_ACCESSORS), [claimRows, sortConfig]);
+  const handleSort = (key) => setSortConfig((current) => buildNextSortConfig(current, key));
 
   return (
     <div className="space-y-3">
@@ -312,21 +392,32 @@ export function ClaimsView({ claims, policies }) {
           setActiveFilter={setActiveFilter}
           filters={statusFilters}
           placeholder="Cari nomor klaim, polis, atau status"
-          action={
-            <button type="button" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-normal text-white hover:bg-[#154574]">
+        />
+        <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} className="flex flex-wrap gap-2" />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <PortalListViewToggle viewMode={viewMode} onChange={setViewMode} />
+            <button type="button" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-4 text-[12px] font-bold text-white hover:bg-[#154574]">
               <Plus className="h-4 w-4" />
               Ajukan Klaim
             </button>
-          }
-        />
-        <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
+          </div>
+        </div>
       </WorkPanel>
 
       <WorkPanel>
-        {filteredClaims.length ? (
+        {viewMode === "table" ? (
+          <ClaimTable
+            rows={sortedClaimRows}
+            sortConfig={sortConfig}
+            onSort={handleSort}
+            expandedId={selectedClaimId}
+            onToggle={(id) => setSelectedClaimId(selectedClaimId === id ? "" : id)}
+            onOpenAction={(action, selectedClaim, selectedPolicy) => setActionTarget({ action, claim: selectedClaim, policy: selectedPolicy })}
+          />
+        ) : sortedClaimRows.length ? (
           <div className="space-y-2">
-            {filteredClaims.map((claim) => {
-              const policy = findPolicy(policies, claim.policyId);
+            {sortedClaimRows.map(({ claim, policy }) => {
               return (
                 <ClaimCard
                   key={claim.id}

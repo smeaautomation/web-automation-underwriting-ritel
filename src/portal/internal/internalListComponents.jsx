@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, History, X } from "lucide-react";
-import { Bike, Building2, Car, CreditCard, FileText, LayoutGrid, Search, Table2, User } from "lucide-react";
+import { Bike, Building2, Car, CreditCard, FileText, LayoutGrid, List, Search, User } from "lucide-react";
 
 import { LIST_VIEW_MODE_OPTIONS, buildPageNumbers } from "./internalListSemantics.js";
 import { PageIntro } from "./menuShared.jsx";
@@ -43,11 +43,11 @@ export function CategoryPill({ item, active, onClick }) {
       type="button"
       onClick={onClick}
       className={cls(
-        "inline-flex h-10 min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-[12px] font-bold transition-colors duration-200 sm:h-11",
+        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-4 text-[12px] font-bold transition-colors duration-200",
         active ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#004B78] hover:bg-[#EEF5FA]",
       )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-3.5 w-3.5" />
       {item.label}
     </button>
   );
@@ -69,7 +69,7 @@ export function ListFilterPanel({
 }) {
   return (
     <section className="rounded-xl border border-[#D9E1EA] bg-[#F6F8FA] p-3 shadow-sm">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex gap-2 overflow-x-auto pb-1 sm:gap-2.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
           {statusFilters.map((item) => (
             <button
@@ -77,7 +77,7 @@ export function ListFilterPanel({
               type="button"
               onClick={() => onStatusChange(item.key)}
               className={cls(
-                "inline-flex h-10 min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold transition-colors duration-200 sm:h-11",
+                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[12px] font-bold transition-colors duration-200",
                 activeStatus === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
               )}
             >
@@ -86,7 +86,7 @@ export function ListFilterPanel({
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row xl:items-center">
-          <label className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[360px]">
+          <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[392px]">
             <Search className="h-4 w-4 text-[#9AAAC0]" />
             <input
               value={search}
@@ -113,26 +113,28 @@ export function ListFilterPanel({
 
 export function ListViewToggle({ viewMode, onChange }) {
   const icons = {
-    table: Table2,
+    table: List,
     card: LayoutGrid,
   };
 
   return (
-    <div className="inline-flex h-12 rounded-lg border border-[#D9E1EA] bg-white p-1">
+    <div className="inline-flex h-12 rounded-2xl border border-[#D9E1EA] bg-white p-1">
       {LIST_VIEW_MODE_OPTIONS.map((item) => {
-        const Icon = icons[item.key] || Table2;
+        const Icon = icons[item.key] || List;
         return (
           <button
             key={item.key}
             type="button"
             onClick={() => onChange(item.key)}
             className={cls(
-              "inline-flex h-10 min-w-20 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors",
+              "grid h-10 w-10 place-items-center rounded-xl transition-colors",
               viewMode === item.key ? "bg-[#004B78] text-white" : "text-[#5F7A99] hover:bg-[#EEF5FA]",
             )}
+            aria-label={`Tampilan ${item.label}`}
+            aria-pressed={viewMode === item.key}
+            title={`Tampilan ${item.label}`}
           >
-            <Icon className="h-4 w-4" />
-            {item.label}
+            <Icon className="h-5 w-5" />
           </button>
         );
       })}
@@ -146,6 +148,26 @@ export function InternalTableShell({ children, footer }) {
       <div className="overflow-auto">{children}</div>
       {footer ? <div className="border-t border-[#E6EDF7] bg-[#FBFCFE] px-4 py-3 text-[12px] font-semibold text-[#5F7A99]">{footer}</div> : null}
     </section>
+  );
+}
+
+export function SortableColumnHeader({ label, columnKey, sortConfig, onSort }) {
+  const active = sortConfig?.key === columnKey;
+  const direction = active ? sortConfig.direction : "asc";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(columnKey)}
+      className={cls(
+        "inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors duration-200 hover:bg-white/70 hover:text-[#004B78]",
+        active ? "bg-white/80 text-[#004B78]" : "text-inherit",
+      )}
+      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <span>{label}</span>
+      <ChevronDown className={cls("h-3.5 w-3.5 shrink-0 transition-transform", active && direction === "asc" ? "rotate-180" : "", active ? "opacity-100" : "opacity-45")} />
+    </button>
   );
 }
 
@@ -241,7 +263,7 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
       {open ? (
-        <div role="menu" className={cls("absolute right-0 top-[calc(100%+8px)] z-20 w-48 overflow-hidden rounded-lg border border-[#D9E1EA] bg-white py-1 shadow-xl", menuClassName)}>
+        <div role="menu" className={cls("absolute right-0 top-[calc(100%+8px)] z-20 flex w-48 flex-col gap-2 rounded-xl border border-[#D9E1EA] bg-white p-2 shadow-xl", menuClassName)}>
           {actions.map((action) => {
             const Icon = action.icon;
             return (
@@ -249,17 +271,26 @@ export function RowActionMenu({ open, onOpenChange, actions = [], label = "Kelol
                 key={action.label}
                 type="button"
                 role="menuitem"
+                aria-disabled={action.static ? "true" : undefined}
                 onClick={() => {
+                  if (action.static) return;
                   onOpenChange?.(false);
                   action.onClick?.();
                 }}
                 className={cls(
-                  "flex h-10 w-full items-center gap-2 px-3 text-left text-[12px] transition-colors",
-                  action.danger ? "font-bold text-[#B42318] hover:bg-[#FFF5F5]" : "font-medium text-[#304B68] hover:bg-[#F8FAFC]",
+                  "flex h-11 w-full items-center gap-2 rounded-lg border px-3 text-left text-[12px] transition-colors",
+                  action.primary
+                    ? "border-[#004B78] bg-[#004B78] font-normal text-white shadow-sm hover:bg-[#003F65]"
+                    : action.danger
+                      ? "border-rose-200 bg-rose-50 font-medium text-[#B42318] hover:bg-[#FFF5F5]"
+                      : action.static
+                        ? "cursor-default border-[#E0E7F0] bg-[#F8FAFC] font-medium text-[#6B7D93]"
+                        : "border-[#D9E1EA] bg-white font-medium text-[#304B68] hover:border-[#BFD0E4] hover:bg-[#F8FAFC]",
                 )}
               >
                 {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-                {action.label}
+                <span className="min-w-0 flex-1">{action.label}</span>
+                {action.static ? <span className="rounded-full bg-[#EEF3F8] px-2 py-0.5 text-[10px] font-bold text-[#7A8DA6]">Segera</span> : null}
               </button>
             );
           })}

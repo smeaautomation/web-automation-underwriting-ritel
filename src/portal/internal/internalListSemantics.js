@@ -57,6 +57,35 @@ export function buildPageNumbers(totalPages, visibleCount = 5) {
   return [...firstPages, "ellipsis", pageCount];
 }
 
+function normalizeSortValue(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return value;
+  if (value instanceof Date) return value.getTime();
+  return String(value).trim().toLowerCase();
+}
+
+export function buildNextSortConfig(currentSort, key) {
+  if (currentSort?.key !== key) return { key, direction: "asc" };
+  return { key, direction: currentSort.direction === "asc" ? "desc" : "asc" };
+}
+
+export function sortRowsByColumn(rows, sortConfig, accessors) {
+  const accessor = sortConfig?.key ? accessors[sortConfig.key] : null;
+  if (!accessor) return rows;
+
+  const direction = sortConfig.direction === "desc" ? -1 : 1;
+  return [...rows].sort((left, right) => {
+    const leftValue = normalizeSortValue(accessor(left));
+    const rightValue = normalizeSortValue(accessor(right));
+
+    if (typeof leftValue === "number" && typeof rightValue === "number") {
+      return (leftValue - rightValue) * direction;
+    }
+
+    return String(leftValue).localeCompare(String(rightValue), "id", { numeric: true, sensitivity: "base" }) * direction;
+  });
+}
+
 export function productCategory(row) {
   const value = `${row?.product || ""} ${row?.detailKey || ""} ${row?.category || ""}`.toLowerCase();
   if (value.includes("kebakaran") || value.includes("property") || value.includes("properti") || value.includes("gempa")) return "Properti";
