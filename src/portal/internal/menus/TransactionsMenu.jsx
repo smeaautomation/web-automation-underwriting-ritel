@@ -592,14 +592,17 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
             <div className="min-w-0">
               <div className="mb-2 flex items-start justify-between gap-3">
                 <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
-                <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.policyStatus}</div>
               </div>
               <div className="text-[13px] font-semibold leading-5 text-[#0C2454]">{row.participant}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.product}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.policyNumber}</div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Polis</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.policyStatus}</div>
+              </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Terbit</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.issuedAtLabel}</div>
@@ -608,7 +611,7 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.premium}</div>
               </div>
-              <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Bayar</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.paymentStatus}</div>
               </div>

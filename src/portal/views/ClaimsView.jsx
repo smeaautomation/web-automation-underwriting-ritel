@@ -55,76 +55,67 @@ function ClaimInfoTile({ label, value }) {
 }
 
 function ClaimCard({ claim, policy, expanded, onToggle, onOpenAction }) {
-  const activityText = claim.canUpload
-    ? "Dokumen tambahan dibutuhkan"
-    : claim.settled
-      ? "Klaim selesai"
-      : "Menunggu tindak lanjut petugas";
-
   return (
-    <article className={cls("overflow-hidden rounded-2xl border bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]", claim.canUpload ? "border-amber-200" : "border-[#D9E1EA]")}> 
-      <button type="button" onClick={onToggle} className="block w-full cursor-pointer px-4 py-4 text-left transition-colors duration-200 hover:bg-[#F8FAFC]">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.85fr)_32px] lg:items-center">
+    <article className={cls("relative overflow-visible rounded-2xl border bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]", claim.canUpload ? "border-amber-200" : "border-[#D9E1EA]")}>
+      <div className="px-4 py-4">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.85fr)_auto] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex items-start justify-between gap-3">
               <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Klaim</div>
-              <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{claim.status}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{claim.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#304B68]">{claim.id} - {policy.policyNumber}</div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+            <ClaimInfoTile label="Status Klaim" value={claim.status} />
             <ClaimInfoTile label="Kejadian" value={claim.lossDate} />
             <ClaimInfoTile label="Nilai Klaim" value={claim.amount} />
-            <div className="col-span-2 lg:col-span-1">
+            <div>
               <ClaimInfoTile label="Petugas" value={claim.assignedTo} />
             </div>
           </div>
 
-          <div className="hidden justify-self-end text-[#5F7A99] lg:block">
-            <ChevronDown className={cls("h-5 w-5 text-[#5F7A99] transition", expanded ? "rotate-180" : "")} />
-          </div>
-        </div>
-      </button>
-
-      {expanded ? (
-        <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
-          <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
-            <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Klaim</div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {claim.canUpload ? (
-                <ClaimActionButton icon={Upload} variant="warning" onClick={() => onOpenAction("upload", claim, policy)}>
-                  Upload Dokumen
-                </ClaimActionButton>
-              ) : claim.settled ? (
-                <ClaimActionButton icon={Download} variant="primary" onClick={() => onOpenAction("download", claim, policy)}>
-                  Unduh Bukti
-                </ClaimActionButton>
-              ) : (
-                <ClaimActionButton icon={Phone} variant="primary" onClick={() => onOpenAction("contact", claim, policy)}>
-                  Hubungi Petugas
-                </ClaimActionButton>
-              )}
-              <ClaimActionButton icon={ClipboardList} onClick={() => onOpenAction("timeline", claim, policy)}>
-                Lihat Riwayat
-              </ClaimActionButton>
-              <ClaimActionButton icon={FileText} onClick={() => onOpenAction("documents", claim, policy)}>
-                Dokumen Klaim
-              </ClaimActionButton>
-            </div>
-
-            <div className="mt-3 rounded-xl bg-[#FBFCFE] px-3 py-2 ring-1 ring-[#EEF2F6]">
-              <div className="mb-2 text-[10px] font-normal uppercase tracking-[0.14em] text-[#9AAAC0]">Aktivitas Terakhir</div>
-              <div className="grid gap-1 text-[12px] leading-5 text-[#304B68]">
-                <div>{activityText}</div>
-                <div>{claim.nextUpdate}</div>
+          <div className="relative w-full lg:w-auto lg:justify-self-end">
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label={`${expanded ? "Tutup" : "Lihat"} aksi klaim ${claim.id}`}
+              aria-expanded={expanded}
+              className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-[#004B78] px-3 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65] lg:mt-0 lg:w-auto"
+            >
+              Aksi
+              <ChevronDown className={cls("h-4 w-4 transition", expanded ? "rotate-180" : "")} />
+            </button>
+            {expanded ? (
+              <div className="absolute left-0 right-0 z-20 mt-2 rounded-xl border border-[#D9E1EA] bg-white p-2 shadow-xl lg:left-auto lg:right-0 lg:w-[230px]">
+                <div className="grid gap-1.5">
+                  {claim.canUpload ? (
+                    <ClaimActionButton icon={Upload} variant="warning" onClick={() => onOpenAction("upload", claim, policy)}>
+                      Upload Dokumen
+                    </ClaimActionButton>
+                  ) : claim.settled ? (
+                    <ClaimActionButton icon={Download} variant="primary" onClick={() => onOpenAction("download", claim, policy)}>
+                      Unduh Bukti
+                    </ClaimActionButton>
+                  ) : (
+                    <ClaimActionButton icon={Phone} variant="primary" onClick={() => onOpenAction("contact", claim, policy)}>
+                      Hubungi Petugas
+                    </ClaimActionButton>
+                  )}
+                  <ClaimActionButton icon={ClipboardList} onClick={() => onOpenAction("timeline", claim, policy)}>
+                    Lihat Riwayat
+                  </ClaimActionButton>
+                  <ClaimActionButton icon={FileText} onClick={() => onOpenAction("documents", claim, policy)}>
+                    Dokumen Klaim
+                  </ClaimActionButton>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
-      ) : null}
+      </div>
     </article>
   );
 }
@@ -153,43 +144,45 @@ function ClaimTable({ rows, sortConfig, onSort, expandedId, onToggle, onOpenActi
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
-            {rows.map(({ claim, policy }) => (
-              <tr key={claim.id} className="hover:bg-[#F8FAFC]">
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.status}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.title}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.product}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.id}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.lossDate}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.amount}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.assignedTo}</td>
-                <td className="whitespace-nowrap px-4 py-4 align-top">
-                  <button type="button" onClick={() => onToggle(claim.id)} aria-expanded={expandedId === claim.id} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
-                    Aksi
-                    <ChevronDown className={cls("h-3.5 w-3.5 transition", expandedId === claim.id ? "rotate-180" : "")} />
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {rows.map(({ claim, policy }) => {
+              const actionsOpen = expandedId === claim.id;
+              return (
+                <React.Fragment key={claim.id}>
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.status}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.title}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.product}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.id}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.lossDate}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{claim.amount}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{claim.assignedTo}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top">
+                      <button type="button" onClick={() => onToggle(claim.id)} aria-expanded={actionsOpen} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
+                        Aksi
+                        <ChevronDown className={cls("h-3.5 w-3.5 transition", actionsOpen ? "rotate-180" : "")} />
+                      </button>
+                    </td>
+                  </tr>
+                  {actionsOpen ? (
+                    <tr className="bg-[#FBFCFE]">
+                      <td colSpan={CLAIM_TABLE_COLUMNS.length} className="px-4 pb-4 pt-0">
+                        <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+                          <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Klaim</div>
+                          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {claim.canUpload ? <ClaimActionButton icon={Upload} variant="warning" onClick={() => onOpenAction("upload", claim, policy)}>Upload Dokumen</ClaimActionButton> : claim.settled ? <ClaimActionButton icon={Download} variant="primary" onClick={() => onOpenAction("download", claim, policy)}>Unduh Bukti</ClaimActionButton> : <ClaimActionButton icon={Phone} variant="primary" onClick={() => onOpenAction("contact", claim, policy)}>Hubungi Petugas</ClaimActionButton>}
+                            <ClaimActionButton icon={ClipboardList} onClick={() => onOpenAction("timeline", claim, policy)}>Lihat Riwayat</ClaimActionButton>
+                            <ClaimActionButton icon={FileText} onClick={() => onOpenAction("documents", claim, policy)}>Dokumen Klaim</ClaimActionButton>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      {expandedId ? (() => {
-        const selected = rows.find(({ claim }) => claim.id === expandedId);
-        if (!selected) return null;
-        const { claim, policy } = selected;
-        return (
-          <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
-            <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
-              <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Klaim</div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {claim.canUpload ? <ClaimActionButton icon={Upload} variant="warning" onClick={() => onOpenAction("upload", claim, policy)}>Upload Dokumen</ClaimActionButton> : claim.settled ? <ClaimActionButton icon={Download} variant="primary" onClick={() => onOpenAction("download", claim, policy)}>Unduh Bukti</ClaimActionButton> : <ClaimActionButton icon={Phone} variant="primary" onClick={() => onOpenAction("contact", claim, policy)}>Hubungi Petugas</ClaimActionButton>}
-                <ClaimActionButton icon={ClipboardList} onClick={() => onOpenAction("timeline", claim, policy)}>Lihat Riwayat</ClaimActionButton>
-                <ClaimActionButton icon={FileText} onClick={() => onOpenAction("documents", claim, policy)}>Dokumen Klaim</ClaimActionButton>
-              </div>
-            </div>
-          </div>
-        );
-      })() : null}
     </div>
   );
 }
