@@ -197,7 +197,6 @@ function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenAct
               <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.claimant}</h2>
               <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNo}</div>
             </div>
-            <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.status}</div>
           </div>
 
           <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
@@ -208,19 +207,26 @@ function ClaimCards({ rows, onOpen, onOpenHistory, openActionClaimNo, setOpenAct
             </div>
           </div>
 
-          <div className="mt-3 grid gap-2 text-[12px] text-[#304B68]">
-            <div className="flex items-center justify-between gap-3">
-              <span>Tanggal Kerugian</span>
-              <span className="text-[#041E42]">{row.lossDateLabel}</span>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status Klaim</div>
+              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.status}</div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span>Nilai Klaim</span>
-              <span className="font-medium text-[#041E42]">{formatCurrency(row.claimAmount)}</span>
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Kerugian</div>
+              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.lossDateLabel}</div>
+            </div>
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nilai Klaim</div>
+              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{formatCurrency(row.claimAmount)}</div>
+            </div>
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tahap</div>
+              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.stage}</div>
             </div>
           </div>
 
           <div className="mt-4 border-t border-[#E7EDF4] pt-3">
-            <div className="font-medium text-[#041E42]">{row.stage}</div>
             <div className="mt-3 flex justify-end">
               <RowActionMenu
                 open={openActionClaimNo === row.claimNo}

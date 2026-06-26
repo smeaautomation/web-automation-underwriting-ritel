@@ -18,11 +18,11 @@ import { cls } from "../menuUtils.js";
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const PINNED_TASK_ID = "TASK-605-001";
-const TASK_POSITION_FILTERS = [
+const TASK_STATUS_FILTERS = [
   { key: "all", label: "Semua" },
-  { key: "Maker", label: "Maker" },
-  { key: "Checker", label: "Checker" },
-  { key: "Approver", label: "Approver" },
+  { key: "active", label: "Aktif" },
+  { key: "ended", label: "Berakhir" },
+  { key: "action", label: "Perlu Tindakan" },
 ];
 const TASK_TABLE_COLUMNS = [
   { label: "Tertanggung", key: "customer" },
@@ -361,9 +361,17 @@ function defaultTaskViewMode() {
   return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
 }
 
-function buildTaskPositionFilters(rows) {
-  return TASK_POSITION_FILTERS.map((item) => {
-    const count = item.key === "all" ? rows.length : rows.filter((row) => row.currentPosition === item.key).length;
+function taskStatusGroup(row) {
+  if (row.status === "Berakhir") return "ended";
+  if (row.status === "Butuh Review" || row.status === "Underwriter Approval") return "action";
+  return "active";
+}
+
+function buildTaskStatusFilters(rows) {
+  return TASK_STATUS_FILTERS.map((item) => {
+    const count = item.key === "all"
+      ? rows.length
+      : rows.filter((row) => (item.key === "active" ? taskStatusGroup(row) !== "ended" : taskStatusGroup(row) === item.key)).length;
     return { ...item, label: `${item.label} (${count})`, count };
   });
 }
@@ -387,12 +395,13 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       .map((row) => ({ ...row, readOnly: taskReadOnlyForRole(row, roleView) }));
   }, [roleView]);
 
-  const statusFilters = useMemo(() => buildTaskPositionFilters(roleRows), [roleRows]);
+  const statusFilters = useMemo(() => buildTaskStatusFilters(roleRows), [roleRows]);
 
   const rows = useMemo(() => {
     const keyword = search.toLowerCase();
     return roleRows.filter((row) => {
-      const matchesStatus = statusFilter === "all" || row.currentPosition === statusFilter;
+      const matchesStatus = statusFilter === "all"
+        || (statusFilter === "active" ? taskStatusGroup(row) !== "ended" : taskStatusGroup(row) === statusFilter);
       const matchesProduct = product === "Semua" || row.category === product;
       const matchesSearch = [row.id, row.taskNo, row.customer, row.email, row.product, row.category, row.object, row.changedField, row.change, row.changeSummary, row.section]
         .some((value) => String(value).toLowerCase().includes(keyword));
@@ -521,7 +530,7 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
               </td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.currentPosition}</td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDateLabel}</td>
-              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-right")}>
+              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                 <RowActionMenu
                   open={openActionId === row.id}
                   onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
@@ -619,25 +628,28 @@ function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
             <div className="min-w-0">
               <div className="mb-2 flex items-start justify-between gap-3">
                 <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Task</div>
-                <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.currentPosition}</div>
               </div>
-              <div className="text-[14px] font-semibold leading-5 text-[#041E42]">{row.customer}</div>
-              <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]">{row.product}</div>
-              <div className="mt-1 text-[12px] leading-5 text-[#304B68]">{row.object}</div>
+              <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.customer}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#304B68]">{row.object}</div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
-                <div className="mt-1 text-[12px] font-semibold leading-5 text-[#0C2454]">{row.taskNo}</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.currentPosition}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
-                <div className="mt-1 text-[12px] font-semibold leading-5 text-[#0C2454]">{row.dueDateLabel}</div>
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.taskNo}</div>
               </div>
-              <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>
-                <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]"><TaskChangesList changes={row.changes} compact limit={2} /></div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.dueDateLabel}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]"><TaskChangesList changes={row.changes} compact limit={2} /></div>
               </div>
             </div>
 
@@ -646,7 +658,7 @@ function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
                 open={openActionId === row.id}
                 onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
                 className="w-full lg:w-auto"
-                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] text-white hover:bg-[#003F65] lg:w-auto"
+                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] !font-normal text-white hover:bg-[#003F65] lg:w-auto"
                 menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
                 actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
               />

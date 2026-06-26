@@ -91,14 +91,17 @@ function PolicyWalletCard({
           <div className="min-w-0">
             <div className="mb-2 flex items-start justify-between gap-3">
               <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
-              <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.objectName}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#304B68]">{policy.policyNumber}</div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</div>
+            </div>
             <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
               <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Periode</div>
               <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.periodStart} - {policy.periodEnd}</div>
@@ -107,7 +110,7 @@ function PolicyWalletCard({
               <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Premi</div>
               <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">Rp {formatRupiah(policy.annualPremium)}</div>
             </div>
-            <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
+            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
               <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Pertanggungan</div>
               <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">Rp {formatRupiah(policy.insuredValue)}</div>
             </div>
@@ -189,49 +192,49 @@ function PolicyWalletTable({ rows, sortConfig, onSort, openActionPolicyId, onTog
           <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
             {rows.map((item) => {
               const { policy, policyClaim } = item;
+              const actionsOpen = openActionPolicyId === policy.id;
               return (
-                <tr key={policy.id} className="hover:bg-[#F8FAFC]">
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.product}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.objectName}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.policyNumber}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.periodStart} - {policy.periodEnd}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.annualPremium)}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.insuredValue)}</td>
-                  <td className="whitespace-nowrap px-4 py-4 align-top">
-                    <button type="button" onClick={() => onToggleActions(policy.id)} aria-expanded={openActionPolicyId === policy.id} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
-                      Aksi
-                      <ChevronDown className={`h-3.5 w-3.5 transition ${openActionPolicyId === policy.id ? "rotate-180" : ""}`} />
-                    </button>
-                  </td>
-                </tr>
+                <React.Fragment key={policy.id}>
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.product}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.objectName}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.policyNumber}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.periodStart} - {policy.periodEnd}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.annualPremium)}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.insuredValue)}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top">
+                      <button type="button" onClick={() => onToggleActions(policy.id)} aria-expanded={actionsOpen} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
+                        Aksi
+                        <ChevronDown className={`h-3.5 w-3.5 transition ${actionsOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    </td>
+                  </tr>
+                  {actionsOpen ? (
+                    <tr className="bg-[#FBFCFE]">
+                      <td colSpan={POLICY_TABLE_COLUMNS.length} className="px-4 pb-4 pt-0">
+                        <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+                          <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Polis</div>
+                          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                            <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>Lihat Polis</PolicyActionButton>
+                            <PolicyActionButton icon={History} onClick={() => onOpenAuditTrail(item)}>Lihat Riwayat</PolicyActionButton>
+                            {policyClaim ? <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>Lihat Klaim Terkait</PolicyActionButton> : null}
+                            <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>Ajukan Klaim</PolicyActionButton>
+                            <PolicyActionButton icon={Download} onClick={() => onDownloadPolicy(policy)}>Unduh Polis</PolicyActionButton>
+                            <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>Cetak Polis</PolicyActionButton>
+                            <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>Ubah Polis</PolicyActionButton>
+                            <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>Batalkan Polis</PolicyActionButton>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                </React.Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
-      {openActionPolicyId ? (() => {
-        const item = rows.find((row) => row.policy.id === openActionPolicyId);
-        if (!item) return null;
-        const { policy, policyClaim } = item;
-        return (
-          <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
-            <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
-              <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Polis</div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>Lihat Polis</PolicyActionButton>
-                <PolicyActionButton icon={History} onClick={() => onOpenAuditTrail(item)}>Lihat Riwayat</PolicyActionButton>
-                {policyClaim ? <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>Lihat Klaim Terkait</PolicyActionButton> : null}
-                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>Ajukan Klaim</PolicyActionButton>
-                <PolicyActionButton icon={Download} onClick={() => onDownloadPolicy(policy)}>Unduh Polis</PolicyActionButton>
-                <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>Cetak Polis</PolicyActionButton>
-                <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>Ubah Polis</PolicyActionButton>
-                <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>Batalkan Polis</PolicyActionButton>
-              </div>
-            </div>
-          </div>
-        );
-      })() : null}
     </div>
   );
 }
