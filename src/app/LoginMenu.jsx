@@ -1,5 +1,4 @@
-import { ChevronDown, LogIn } from "lucide-react";
-import { useState } from "react";
+import { LogIn } from "lucide-react";
 
 export default function LoginMenu({
   sessionRole,
@@ -8,25 +7,8 @@ export default function LoginMenu({
   onOpenJourney,
   onBeforeOpen = () => {},
 }) {
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const isGuestSession = sessionRole === "guest";
-  const isInternalSession = sessionRole === "internal";
-  const accountPrimaryDestination = isInternalSession ? "internal-workspace" : "self-care-portal";
-  const accountPrimaryLabel = isInternalSession ? "Ruang Kerja Saya" : "Polis";
-
-  function closeMenu() {
-    setAccountMenuOpen(false);
-  }
-
-  function toggleMenu() {
-    onBeforeOpen();
-    if (!isInternalSession) {
-      closeMenu();
-      onOpenJourney(accountPrimaryDestination);
-      return;
-    }
-    setAccountMenuOpen((current) => !current);
-  }
+  const destination = sessionRole === "internal" ? "internal-workspace" : "self-care-portal";
 
   if (isGuestSession) {
     return (
@@ -51,27 +33,14 @@ export default function LoginMenu({
       <button
         type="button"
         className="production-profile"
-        aria-expanded={accountMenuOpen}
-        aria-haspopup="menu"
-        aria-controls="account-menu"
-        onClick={toggleMenu}
+        onClick={() => {
+          onBeforeOpen();
+          onOpenJourney?.(destination);
+        }}
       >
         <span className="production-profile__badge">ID</span>
         <span>{sessionName}</span>
-        <ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" />
       </button>
-      <div id="account-menu" role="menu" className="production-menu" hidden={!accountMenuOpen}>
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            closeMenu();
-            onOpenJourney(accountPrimaryDestination);
-          }}
-        >
-          {accountPrimaryLabel}
-        </button>
-      </div>
     </div>
   );
 }

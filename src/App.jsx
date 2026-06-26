@@ -38,7 +38,6 @@ export default function App() {
     () => sanitizeJourneyForRole(activeJourney, sessionRole, { allowSharedOfferJourney }),
     [activeJourney, allowSharedOfferJourney, sessionRole],
   );
-  const activeSessionName = resolveSessionName(sessionRole);
   const activeSessionProfile = useMemo(() => {
     const baseProfile = resolveSessionProfile(sessionRole);
     if (sessionRole !== "internal" || !ssoSession) return baseProfile;
@@ -50,6 +49,7 @@ export default function App() {
       branch: ssoSession.branch || baseProfile.branch,
     };
   }, [sessionRole, ssoSession]);
+  const activeSessionName = resolveSessionName(sessionRole);
   const isAuthenticatedCustomerSession = sessionRole === "external" || sessionRole === "partner";
   const {
     operatingRecords,

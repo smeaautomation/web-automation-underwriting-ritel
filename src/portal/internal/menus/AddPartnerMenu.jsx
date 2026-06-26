@@ -351,7 +351,7 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
     <div className="space-y-4">
       <InternalListPageIntro
         title="Rekanan"
-        description="Daftar rekanan yang dikonfigurasi oleh akun ini, termasuk status persetujuan, polis induk, dan periode kerja samanya."
+        description="Daftar rekanan yang dikonfigurasi oleh akun anda, termasuk status persetujuan, polis induk, dan periode kerja samanya."
         action={<InternalPageActions roleView={roleView} simulationKey="rekanan" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
 

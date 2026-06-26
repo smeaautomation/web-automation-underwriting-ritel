@@ -30,6 +30,7 @@ import {
   Search,
   Settings,
   Shield,
+  Share2,
   ShoppingCart,
   SlidersHorizontal,
   Upload,
@@ -186,8 +187,7 @@ function AppLogo() {
   );
 }
 
-function TopBar({ sessionName, onGoHome, onExit }) {
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+function TopBar({ sessionName, onGoHome }) {
   const openProducts = () => {
     if (typeof window !== "undefined") {
       const nextUrl = new URL(window.location.href);
@@ -215,8 +215,8 @@ function TopBar({ sessionName, onGoHome, onExit }) {
             <span>Beranda</span>
           </button>
           <button type="button" className="production-nav__item is-active" onClick={openProducts}>
-            <ClipboardList size={16} strokeWidth={2.2} aria-hidden="true" />
-            <span>Ruang Kerja Saya</span>
+            <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>Produk</span>
           </button>
         </nav>
 
@@ -230,27 +230,11 @@ function TopBar({ sessionName, onGoHome, onExit }) {
               type="button"
               className="production-profile"
               aria-label={`Akun ${sessionName}`}
-              aria-expanded={accountMenuOpen}
-              aria-haspopup="menu"
-              aria-controls="staff-account-menu"
-              onClick={() => setAccountMenuOpen((current) => !current)}
+              onClick={() => {}}
             >
-              <span className="production-profile__badge">{getInitials(sessionName)}</span>
+              <span className="production-profile__badge">ID</span>
               <span>{sessionName}</span>
-              <ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" />
             </button>
-            <div id="staff-account-menu" role="menu" className="production-menu" hidden={!accountMenuOpen}>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setAccountMenuOpen(false);
-                  onExit?.();
-                }}
-              >
-                Logout
-              </button>
-            </div>
           </div>
         </div>
       </div>

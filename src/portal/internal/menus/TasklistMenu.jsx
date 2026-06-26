@@ -1,21 +1,47 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { jsPDF } from "jspdf";
 import {
   ChevronDown,
-  Eye,
   FileText,
   FileSearch,
   History,
+  ListFilter,
   UploadCloud,
   X,
 } from "lucide-react";
 
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader, StatusPill } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDate, taskReadOnlyForRole, taskStatusGroup, taskVisibleForRole } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, defaultListViewMode, formatInternalDate, sortRowsByColumn, taskReadOnlyForRole, taskVisibleForRole } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+const PINNED_TASK_ID = "TASK-605-001";
+const TASK_POSITION_FILTERS = [
+  { key: "all", label: "Semua" },
+  { key: "Maker", label: "Maker" },
+  { key: "Checker", label: "Checker" },
+  { key: "Approver", label: "Approver" },
+];
+const TASK_TABLE_COLUMNS = [
+  { label: "Tertanggung", key: "customer" },
+  { label: "Nomor Tasklist", key: "taskNo" },
+  { label: "Produk", key: "product" },
+  { label: "Perubahan", key: "changeSummary" },
+  { label: "Status", key: "currentPosition" },
+  { label: "Tanggal Masuk", key: "dueDate" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const TASK_SORT_ACCESSORS = {
+  customer: (row) => row.customer,
+  taskNo: (row) => row.taskNo,
+  product: (row) => row.product,
+  changeSummary: (row) => row.changeSummary,
+  currentPosition: (row) => row.currentPosition,
+  dueDate: (row) => Date.parse(row.dueDate) || row.dueDate,
+};
 
 const RAW_TASK_ROWS = [
   {
@@ -125,7 +151,7 @@ const RAW_TASK_ROWS = [
     impact: "Bisa Dilanjutkan",
     status: "Bisa Dilanjutkan",
     owner: "Maker",
-    currentPosition: "Tertanggung",
+    currentPosition: "Maker",
     dueDate: "26 Jun 2026",
     nextAction: "Cek Nilai",
     note: "Perubahan tidak memblokir pembayaran, tetapi staf tetap perlu memastikan nilai pertanggungan konsisten dengan ringkasan penawaran.",
@@ -161,7 +187,7 @@ const RAW_TASK_ROWS = [
     impact: "Butuh Review",
     status: "Butuh Review",
     owner: "Maker",
-    currentPosition: "Tertanggung",
+    currentPosition: "Maker",
     dueDate: "25 Jun 2026",
     nextAction: "Cek Premi",
     note: "Staf perlu memastikan estimasi dan dokumen pendukung sudah konsisten sebelum lanjut.",
@@ -223,7 +249,33 @@ const HISTORY_TIMES = [
 
 function normalizeTaskChanges(row) {
   if (Array.isArray(row.changes) && row.changes.length) return row.changes;
-  return [{ field: row.changedField, detail: row.change }];
+  const changeText = String(row.change || "").trim();
+  const changedFromTo = changeText.match(/diubah dari\s+(.+?)\s+menjadi\s+(.+?)(?:\.|$)/i);
+  if (changedFromTo) {
+    return [{ field: row.changedField, before: changedFromTo[1], after: changedFromTo[2] }];
+  }
+
+  if (/pernah klaim/i.test(changeText)) {
+    return [{ field: row.changedField, before: "Tidak ada", after: "Ada klaim dalam 3 tahun terakhir" }];
+  }
+
+  if (/nilai pertanggungan bangunan/i.test(changeText)) {
+    return [{ field: row.changedField, before: "Rp 750.000.000", after: "Rp 800.000.000" }];
+  }
+
+  if (/koreksi alamat/i.test(changeText)) {
+    return [{ field: row.changedField, before: "Jl. Melati No. 12, Depok", after: "Jl. Melati Raya No. 12, Depok" }];
+  }
+
+  if (/menambahkan banjir dan kerusuhan/i.test(changeText)) {
+    return [{ field: row.changedField, before: "Tanpa perluasan banjir dan kerusuhan", after: "Banjir dan kerusuhan ditambahkan" }];
+  }
+
+  if (/riwayat klaim fleet/i.test(changeText)) {
+    return [{ field: row.changedField, before: "Tidak ada klaim fleet bernilai besar", after: "Ada klaim fleet bernilai besar" }];
+  }
+
+  return [{ field: row.changedField, before: "Data sebelumnya tercatat", after: changeText }];
 }
 
 function describeTaskChange(change) {
@@ -236,7 +288,7 @@ function TaskChangesList({ changes, compact = false, limit = null }) {
   const hiddenCount = limit ? Math.max(0, changes.length - limit) : 0;
   if (compact) {
     const summary = visibleChanges.map((item) => item.field).join(", ");
-    return <div className="max-w-[280px] truncate text-[#041E42]">{hiddenCount ? `${summary}, +${hiddenCount} lainnya` : summary}</div>;
+    return <div className="max-w-full truncate text-[#041E42]">{hiddenCount ? `${summary}, +${hiddenCount} lainnya` : summary}</div>;
   }
 
   return (
@@ -309,6 +361,13 @@ function defaultTaskViewMode() {
   return defaultListViewMode(window.innerWidth || document.documentElement?.clientWidth || 0, window.matchMedia?.("(max-width: 767px)")?.matches);
 }
 
+function buildTaskPositionFilters(rows) {
+  return TASK_POSITION_FILTERS.map((item) => {
+    const count = item.key === "all" ? rows.length : rows.filter((row) => row.currentPosition === item.key).length;
+    return { ...item, label: `${item.label} (${count})`, count };
+  });
+}
+
 export default function TasklistMenu({ staffRole = "Maker" }) {
   const [roleView, setRoleView] = useState(() => normalizeInternalRole(staffRole));
   const [viewMode, setViewMode] = useState(defaultTaskViewMode);
@@ -320,6 +379,7 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [openActionId, setOpenActionId] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ key: "dueDate", direction: "asc" });
 
   const roleRows = useMemo(() => {
     return TASK_ROWS
@@ -327,12 +387,12 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       .map((row) => ({ ...row, readOnly: taskReadOnlyForRole(row, roleView) }));
   }, [roleView]);
 
-  const statusFilters = useMemo(() => buildStatusFilters(roleRows, taskStatusGroup), [roleRows]);
+  const statusFilters = useMemo(() => buildTaskPositionFilters(roleRows), [roleRows]);
 
   const rows = useMemo(() => {
     const keyword = search.toLowerCase();
     return roleRows.filter((row) => {
-      const matchesStatus = statusFilter === "all" || taskStatusGroup(row) === statusFilter;
+      const matchesStatus = statusFilter === "all" || row.currentPosition === statusFilter;
       const matchesProduct = product === "Semua" || row.category === product;
       const matchesSearch = [row.id, row.taskNo, row.customer, row.email, row.product, row.category, row.object, row.changedField, row.change, row.changeSummary, row.section]
         .some((value) => String(value).toLowerCase().includes(keyword));
@@ -340,8 +400,20 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
     });
   }, [product, roleRows, search, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage));
-  const visibleRows = rows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const sortedRows = useMemo(() => {
+    const sorted = sortRowsByColumn(rows, sortConfig, TASK_SORT_ACCESSORS);
+    return [...sorted].sort((first, second) => {
+      if (first.id === PINNED_TASK_ID) return -1;
+      if (second.id === PINNED_TASK_ID) return 1;
+      return 0;
+    });
+  }, [rows, sortConfig]);
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
+  const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const handleSort = (key) => {
+    setSortConfig((current) => buildNextSortConfig(current, key));
+    setPage(1);
+  };
 
   return (
     <div className="space-y-4">
@@ -374,12 +446,25 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
       />
 
       <InternalTableShell>
-        {viewMode === "table" ? <TaskTable rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} openActionId={openActionId} setOpenActionId={setOpenActionId} /> : <TaskCards rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} openActionId={openActionId} setOpenActionId={setOpenActionId} />}
+        {viewMode === "table" ? (
+          <TaskTable
+            rows={visibleRows}
+            sortConfig={sortConfig}
+            onSort={handleSort}
+            statusFilters={statusFilters}
+            activeStatus={statusFilter}
+            onStatusChange={(value) => { setStatusFilter(value); setPage(1); }}
+            onOpenHistory={setAuditTrailTarget}
+            onOpenReview={setReviewTarget}
+            openActionId={openActionId}
+            setOpenActionId={setOpenActionId}
+          />
+        ) : <TaskCards rows={visibleRows} onOpenHistory={setAuditTrailTarget} onOpenReview={setReviewTarget} openActionId={openActionId} setOpenActionId={setOpenActionId} />}
         <ListPaginationFooter
           page={page}
           rowsPerPage={rowsPerPage}
           rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          totalItems={rows.length}
+          totalItems={sortedRows.length}
           totalPages={totalPages}
           onPageChange={setPage}
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}
@@ -391,15 +476,32 @@ export default function TasklistMenu({ staffRole = "Maker" }) {
   );
 }
 
-function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
+function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onStatusChange, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
   if (!rows.length) return <EmptyState />;
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1080px]")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed")}>
+        <colgroup>
+          <col className="w-[190px]" />
+          <col className="w-[155px]" />
+          <col className="w-[250px]" />
+          <col className="w-[250px]" />
+          <col className="w-[125px]" />
+          <col className="w-[135px]" />
+          <col className="w-[118px]" />
+        </colgroup>
         <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
           <tr>
-            {["Tertanggung", "Nomor Tasklist", "Produk", "Perubahan", "Status", "Tanggal Masuk", "Aksi"].map((item) => (
-              <th key={item} className={INTERNAL_LIST_TABLE_STYLES.headCell}>{item}</th>
+            {TASK_TABLE_COLUMNS.map((column) => (
+              <th key={column.key} className={INTERNAL_LIST_TABLE_STYLES.headCell}>
+                {column.key === "currentPosition" ? (
+                  <TaskStatusColumnHeader sortConfig={sortConfig} onSort={onSort} statusFilters={statusFilters} activeStatus={activeStatus} onStatusChange={onStatusChange} />
+                ) : column.sortable === false ? (
+                  <span className="inline-flex px-1.5 py-1">{column.label}</span>
+                ) : (
+                  <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />
+                )}
+              </th>
             ))}
           </tr>
         </thead>
@@ -419,10 +521,11 @@ function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
               </td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.currentPosition}</td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDateLabel}</td>
-              <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-right")}>
                 <RowActionMenu
                   open={openActionId === row.id}
                   onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                  menuClassName="w-[230px] rounded-xl p-2"
                   actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
                 />
               </td>
@@ -434,32 +537,106 @@ function TaskTable({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
   );
 }
 
+function TaskStatusColumnHeader({ sortConfig, onSort, statusFilters, activeStatus, onStatusChange }) {
+  const [open, setOpen] = useState(false);
+  const filterRef = useRef(null);
+  const activeLabel = statusFilters.find((item) => item.key === activeStatus)?.label || "Semua";
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handlePointerDown = (event) => {
+      if (filterRef.current && !filterRef.current.contains(event.target)) setOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="flex w-[94px] items-center gap-1">
+      <div className="min-w-0">
+        <SortableColumnHeader label="Status" columnKey="currentPosition" sortConfig={sortConfig} onSort={onSort} />
+      </div>
+      <div ref={filterRef} className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          className={cls(
+            "grid h-8 w-8 place-items-center rounded-md border bg-white transition hover:border-[#004B78] focus:outline-none focus:ring-2 focus:ring-[#B8D7EF]",
+            activeStatus === "all" ? "border-[#8EB9DC] text-[#1B4F86]" : "border-[#004B78] text-[#004B78]",
+          )}
+          aria-label={`Filter status task: ${activeLabel}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          title={`Filter: ${activeLabel}`}
+        >
+          <ListFilter className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        {open ? (
+          <div role="menu" className="absolute right-0 z-30 mt-2 w-[164px] overflow-hidden rounded-lg border border-[#CFE3F5] bg-white p-1 text-[12px] shadow-xl">
+            {statusFilters.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitemradio"
+                aria-checked={activeStatus === item.key}
+                onClick={() => {
+                  onStatusChange(item.key);
+                  setOpen(false);
+                }}
+                className={cls(
+                  "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition",
+                  activeStatus === item.key ? "bg-[#004B78] font-semibold text-white" : "text-[#0C2454] hover:bg-[#EEF5FA]",
+                )}
+              >
+                <span>{item.label.replace(/\s*\(\d+\)$/, "")}</span>
+                <span className={cls("text-[11px]", activeStatus === item.key ? "text-white/80" : "text-[#5F7A99]")}>{item.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenActionId }) {
   if (!rows.length) return <EmptyState />;
   return (
     <div className="space-y-2 p-3">
       {rows.map((row) => (
-        <article key={row.id} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
+        <article key={row.id} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)] transition-colors hover:border-[#BFD0E4]">
           <div className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <div className="mb-2 text-[12px] leading-5 text-[#304B68]">{row.currentPosition}</div>
-              <div className="text-[13px] leading-5 text-[#0C2454]">{row.customer}</div>
-              <div className="mt-1 text-[12px] leading-5 text-[#0C2454]">{row.product}</div>
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Task</div>
+                <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.currentPosition}</div>
+              </div>
+              <div className="text-[14px] font-semibold leading-5 text-[#041E42]">{row.customer}</div>
+              <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]">{row.product}</div>
               <div className="mt-1 text-[12px] leading-5 text-[#304B68]">{row.object}</div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-3">
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.taskNo}</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
+                <div className="mt-1 text-[12px] font-semibold leading-5 text-[#0C2454]">{row.taskNo}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.dueDateLabel}</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
+                <div className="mt-1 text-[12px] font-semibold leading-5 text-[#0C2454]">{row.dueDateLabel}</div>
               </div>
               <div className="col-span-2 rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2 lg:col-span-1">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]"><TaskChangesList changes={row.changes} compact limit={2} /></div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>
+                <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]"><TaskChangesList changes={row.changes} compact limit={2} /></div>
               </div>
             </div>
 
@@ -469,7 +646,7 @@ function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
                 onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
                 className="w-full lg:w-auto"
                 triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] text-white hover:bg-[#003F65] lg:w-auto"
-                menuClassName="left-0 right-0 w-auto rounded-xl p-1 lg:left-auto lg:right-0 lg:w-48"
+                menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
                 actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
               />
             </div>
@@ -523,7 +700,7 @@ function getReviewActions(task) {
 
 function getTaskRowActions(row, onOpenReview, onOpenHistory) {
   const actions = [
-    { label: row.readOnly ? "Lihat Detail" : "Review Perubahan", icon: row.readOnly ? Eye : FileSearch, onClick: () => onOpenReview(row) },
+    { label: "Lihat Tugas", icon: FileSearch, primary: true, onClick: () => onOpenReview(row) },
     { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
   ];
 
@@ -536,6 +713,147 @@ function formatFileSize(size) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function sanitizePdfFileName(value) {
+  return String(value || "pengajuan-ditolak")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 90);
+}
+
+function writePdfLines(doc, lines, x, y, options = {}) {
+  const { lineHeight = 5.5, maxWidth = 170, bottom = 282 } = options;
+  let cursorY = y;
+
+  lines.forEach((line) => {
+    const wrappedLines = doc.splitTextToSize(String(line || "-"), maxWidth);
+    wrappedLines.forEach((wrappedLine) => {
+      if (cursorY > bottom) {
+        doc.addPage();
+        cursorY = 18;
+      }
+      doc.text(wrappedLine, x, cursorY);
+      cursorY += lineHeight;
+    });
+  });
+
+  return cursorY;
+}
+
+function downloadRejectedSubmissionPdf({ task, note, uploadedDocuments }) {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const marginX = 18;
+  let y = 18;
+
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text("Ringkasan Pengajuan Ditolak", marginX, y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(95, 122, 153);
+  y += 7;
+  doc.text(`Nomor Tasklist: ${task.taskNo}`, marginX, y);
+  y += 5;
+  doc.text(`Tanggal dokumen: ${new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}`, marginX, y);
+
+  y += 10;
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Status Keputusan", marginX, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(48, 75, 104);
+  y = writePdfLines(
+    doc,
+    [
+      "Pengajuan ditolak pada proses digital.",
+      "Jika calon tertanggung ingin melanjutkan, pengajuan perlu diproses melalui sistem manual dengan melampirkan dokumen ringkasan ini.",
+    ],
+    marginX,
+    y,
+  );
+
+  y += 5;
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Informasi Pengajuan", marginX, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(48, 75, 104);
+  y = writePdfLines(
+    doc,
+    [
+      `Tertanggung: ${task.customer}`,
+      `Email: ${task.email}`,
+      `Produk: ${task.product}`,
+      `Kategori: ${task.category}`,
+      `Objek pertanggungan: ${task.object}`,
+      `Bagian data: ${task.section}`,
+      `Posisi terakhir: ${task.currentPosition}`,
+      `Tanggal masuk: ${task.dueDateLabel}`,
+      `Dampak: ${task.impact}`,
+      `Catatan task: ${task.note}`,
+    ],
+    marginX,
+    y,
+  );
+
+  y += 5;
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Perubahan Data", marginX, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(48, 75, 104);
+  const changeLines = task.changes.flatMap((change, index) => [
+    `${index + 1}. ${change.field}`,
+    `   Sebelum: ${change.before || "-"}`,
+    `   Sesudah: ${change.after || change.detail || "-"}`,
+  ]);
+  y = writePdfLines(doc, changeLines, marginX, y);
+
+  y += 5;
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Riwayat Aktivitas", marginX, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(48, 75, 104);
+  const historyLines = task.history.flatMap((event, index) => [
+    `${index + 1}. ${event.title} - ${event.time}`,
+    `   Aktor: ${event.actor}; Kanal: ${event.channel}; Status: ${event.status}`,
+    `   ${event.detail}`,
+  ]);
+  y = writePdfLines(doc, historyLines, marginX, y);
+
+  y += 5;
+  doc.setTextColor(4, 30, 66);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text("Dokumen dan Catatan", marginX, y);
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(48, 75, 104);
+  const documentLines = uploadedDocuments.length
+    ? uploadedDocuments.map((document, index) => `${index + 1}. ${document.name} (${formatFileSize(document.size)})`)
+    : ["Tidak ada dokumen tambahan yang diunggah pada task ini."];
+  y = writePdfLines(doc, [...documentLines, `Catatan internal: ${note.trim() || "-"}`], marginX, y);
+
+  const safeName = sanitizePdfFileName(`${task.taskNo}-${task.customer}-ditolak`);
+  doc.save(`${safeName}.pdf`);
+}
+
 function getReviewActionGuidance({ selectedAction, allChangesApproved, hasRejectedChanges }) {
   if (selectedAction === "Setujui Perubahan") {
     return "Semua perubahan sudah disetujui. Simpan untuk melanjutkan proses.";
@@ -544,7 +862,7 @@ function getReviewActionGuidance({ selectedAction, allChangesApproved, hasReject
     return "Gunakan opsi ini bila perubahan masih perlu ditinjau oleh underwriter.";
   }
   if (selectedAction === "Tolak Pengajuan") {
-    return "Pengajuan akan dikembalikan agar data yang belum sesuai dapat diperbaiki.";
+    return "Pengajuan akan ditolak. Jika ingin dilanjutkan, calon tertanggung perlu mengajukan melalui proses manual menggunakan PDF ringkasan pengajuan ini.";
   }
   if (allChangesApproved) {
     return "Semua perubahan sudah disetujui. Anda bisa melanjutkan proses atau kirim ke underwriter.";
@@ -556,19 +874,39 @@ function getReviewActionGuidance({ selectedAction, allChangesApproved, hasReject
 }
 
 function TaskReviewModal({ task, onClose }) {
+  const lastActiveElementRef = useRef(typeof document === "undefined" ? null : document.activeElement);
   const [note, setNote] = useState("");
   const [selectedAction, setSelectedAction] = useState("");
   const [uploadedDocuments, setUploadedDocuments] = useState([]);
   const [changeApprovals, setChangeApprovals] = useState(() => Object.fromEntries(task.changes.map((change, index) => [`${change.field}-${index}`, false])));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState("");
   const actions = getReviewActions(task);
   const approvalValues = Object.values(changeApprovals);
   const allChangesApproved = approvalValues.length > 0 && approvalValues.every(Boolean);
   const hasRejectedChanges = approvalValues.some((approved) => approved === false);
-  const canSubmit = Boolean(selectedAction);
+  const canSubmit = Boolean(selectedAction) && !isSubmitting;
   const readOnly = Boolean(task.readOnly);
   const uploadInputId = `task-document-upload-${task.id}`;
   const actionGuidance = getReviewActionGuidance({ selectedAction, allChangesApproved, hasRejectedChanges });
   const showFollowUpFields = readOnly ? false : Boolean(selectedAction || uploadedDocuments.length || note.trim());
+  const isRejectAction = selectedAction === "Tolak Pengajuan";
+
+  useEffect(() => {
+    const lastActiveElement = lastActiveElementRef.current;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      lastActiveElement?.focus?.();
+    };
+  }, [onClose]);
 
   function handleDocumentUpload(event) {
     const files = Array.from(event.target.files || []);
@@ -583,6 +921,18 @@ function TaskReviewModal({ task, onClose }) {
       })),
     ]);
     event.target.value = "";
+  }
+
+  function handleSubmit() {
+    setIsSubmitting(true);
+    setSubmitFeedback(isRejectAction ? "Menyiapkan PDF ringkasan pengajuan..." : "Menyimpan keputusan task...");
+    if (isRejectAction) {
+      downloadRejectedSubmissionPdf({ task, note, uploadedDocuments });
+    }
+    window.setTimeout(() => {
+      setSubmitFeedback(isRejectAction ? "Pengajuan ditolak dan PDF ringkasan sudah dibuat." : "Keputusan task berhasil disimpan.");
+      window.setTimeout(onClose, 450);
+    }, 450);
   }
 
   return (
@@ -621,7 +971,10 @@ function TaskReviewModal({ task, onClose }) {
 
           <div className="mt-4 border-b border-[#E3EAF2] pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[12px] font-medium text-[#041E42]">Data yang berubah</div>
+              <div>
+                <div className="text-[12px] font-semibold text-[#041E42]">Data yang berubah</div>
+                <div className="mt-0.5 text-[11px] leading-4 text-[#5F7A99]">Bandingkan nilai sebelum dan sesudah, lalu centang perubahan yang sudah sesuai.</div>
+              </div>
               <div className="text-[12px] leading-5 text-[#5F7A99]">{task.id}</div>
             </div>
             <div className="mt-2 grid gap-2">
@@ -632,13 +985,16 @@ function TaskReviewModal({ task, onClose }) {
                   <label
                     key={changeKey}
                     className={cls(
-                      "block cursor-pointer rounded-lg border bg-white px-2.5 py-2 transition-colors md:px-3 md:py-2.5",
-                      isApproved ? "border-[#B9D7C0] bg-[#F7FCF8]" : "border-[#E3EAF2] hover:bg-[#FBFCFE]",
+                      "block cursor-pointer rounded-xl border bg-white px-3 py-3 transition-colors md:px-4",
+                      isApproved ? "border-[#9BC6A9] bg-[#F7FCF8]" : "border-[#D9E1EA] hover:bg-[#FBFCFE]",
                     )}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0 text-[12px] leading-5 text-[#041E42]">{change.field}</div>
-                      <span className="flex shrink-0 items-center gap-1.5 text-[12px] leading-5 text-[#304B68]">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">Field</div>
+                        <div className="text-[12px] font-semibold leading-5 text-[#041E42]">{change.field}</div>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-2 py-1 text-[12px] leading-5 text-[#304B68]">
                         Setuju
                         <input
                           type="checkbox"
@@ -649,26 +1005,27 @@ function TaskReviewModal({ task, onClose }) {
                         />
                       </span>
                     </div>
-                    <div className="mt-1 grid w-full grid-cols-2 gap-2">
-                      <div className="rounded-md bg-[#F8FAFC] px-2 py-1 md:px-2.5 md:py-1.5">
-                        <div className="text-[10px] leading-4 text-[#8FA3BA]">Sebelum</div>
-                        <div className="text-[12px] leading-5 text-[#5F7A99]">{change.before || "-"}</div>
+                    <div className="mt-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">Sebelum</div>
+                        <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{change.before || "-"}</div>
                       </div>
-                      <div className="rounded-md bg-[#F8FAFC] px-2 py-1 md:px-2.5 md:py-1.5">
-                        <div className="text-[10px] leading-4 text-[#8FA3BA]">Sesudah</div>
-                        <div className="text-[12px] leading-5 text-[#0C2454]">{change.after || change.detail || "-"}</div>
+                      <div className="rounded-lg border border-[#CFE3F5] bg-white px-3 py-2">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B4F86]">Sesudah</div>
+                        <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]">{change.after || change.detail || "-"}</div>
                       </div>
                     </div>
                   </label>
                 );
               })}
             </div>
-            {readOnly ? <div className="mt-3 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#304B68]">Task ini dapat dipantau oleh akun ini, tetapi tidak dapat diubah pada tahap ini.</div> : null}
+            {readOnly ? <div className="mt-3 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#304B68]">Task ini dapat dipantau oleh akun anda, tetapi tidak dapat diubah pada tahap ini.</div> : null}
           </div>
 
-          <section className="border-b border-[#E3EAF2] py-2">
-            <div className="text-[12px] font-medium text-[#041E42]">Aksi</div>
+          <section className="border-b border-[#E3EAF2] py-3">
+            <div className="text-[12px] font-semibold text-[#041E42]">Aksi</div>
             {readOnly ? null : <label className="mt-1 block">
+              <span className="sr-only">Pilih tindakan task</span>
               <div className="relative">
                 <select
                   value={selectedAction}
@@ -696,9 +1053,10 @@ function TaskReviewModal({ task, onClose }) {
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8FA3BA]" aria-hidden="true" />
               </div>
             </label>}
-            <div className="mt-1 rounded-lg bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#5F7A99]">
+            <div className="mt-2 rounded-lg bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#5F7A99]">
               {actionGuidance}
             </div>
+            {submitFeedback ? <div role="status" aria-live="polite" className="mt-2 rounded-lg border border-[#CFE3F5] bg-[#F7FBFF] px-3 py-2 text-[12px] font-medium leading-5 text-[#1B4F86]">{submitFeedback}</div> : null}
           </section>
 
           {showFollowUpFields ? <section className="pt-2">
@@ -748,8 +1106,8 @@ function TaskReviewModal({ task, onClose }) {
             {readOnly ? "Tutup" : "Batal"}
           </button>
           {readOnly ? null : (
-            <button type="button" disabled={!canSubmit} onClick={onClose} className="h-11 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#004B78] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#EEF3F8] disabled:text-[#9AAAC0]">
-              Simpan
+            <button type="button" disabled={!canSubmit} onClick={handleSubmit} className="h-11 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#004B78] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:bg-[#EEF3F8] disabled:text-[#9AAAC0]">
+              {isSubmitting ? (isRejectAction ? "Memproses..." : "Menyimpan...") : (isRejectAction ? "Tolak & Unduh PDF" : "Simpan")}
             </button>
           )}
         </div>

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, Eye, FileText, History, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet, X } from "lucide-react";
+import { ArrowLeft, Bike, Building2, CalendarDays, Car, CheckCircle2, Download, ExternalLink, Eye, FileText, History, House, IdCard, Mail, MapPin, Plane, ShieldCheck, Tag, User, Wallet, X } from "lucide-react";
 
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDate, formatInternalDateText, productCategory, transactionStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, defaultListViewMode, formatInternalDate, formatInternalDateText, productCategory, sortRowsByColumn, transactionStatusGroup } from "../internalListSemantics.js";
 import { PRODUCT_POLICY_CODES } from "../menuData.js";
 import { cls } from "../menuUtils.js";
 
@@ -71,6 +71,32 @@ const JASINDO_BRANCHES = [
 ];
 
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+const POLICY_TABLE_COLUMNS = [
+  { label: "Tertanggung", key: "participant" },
+  { label: "No. Polis", key: "policyNumber" },
+  { label: "Produk", key: "product" },
+  { label: "Cabang", key: "branch", branchOnly: true },
+  { label: "Premi", key: "premium" },
+  { label: "Status Polis", key: "policyStatus" },
+  { label: "Tanggal Terbit", key: "issuedAt" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const POLICY_SORT_ACCESSORS = {
+  participant: (row) => row.participant,
+  policyNumber: (row) => row.policyNumber,
+  product: (row) => row.product,
+  branch: (row) => row.branch,
+  premium: (row) => Number(String(row.premium).replace(/[^\d]/g, "")) || 0,
+  policyStatus: (row) => row.policyStatus,
+  issuedAt: (row) => parsePolicyDate(row.issuedAt),
+};
+
+function parsePolicyDate(value) {
+  const [day, month, year] = String(value).split("/");
+  if (!day || !month || !year) return 0;
+  return Date.parse(`${year}-${month}-${day}`) || 0;
+}
 
 function defaultPolicyViewMode() {
   if (typeof window === "undefined") return "table";
@@ -361,7 +387,7 @@ function DetailInfo({ icon, label, value, badge }) {
       </div>
       <div className="min-w-0">
         <div className="text-[13px] text-[#65759B]">{label}</div>
-        <div className="mt-1 truncate text-[15px] text-[#061B49]">{badge ? <StatusPill>{value}</StatusPill> : displayDetailValue(value)}</div>
+        <div className="mt-1 truncate text-[15px] text-[#061B49]">{badge ? <span className="font-semibold text-[#0C2454]">{value}</span> : displayDetailValue(value)}</div>
       </div>
     </div>
   );
@@ -529,6 +555,8 @@ function buildPolicyActions(row, onOpenDetail, onOpenHistory) {
   return [
     { label: "Lihat Detail", icon: Eye, onClick: () => onOpenDetail(row) },
     { label: "Lihat Riwayat", icon: History, onClick: () => onOpenHistory(row) },
+    { label: "Lihat Polis", icon: ExternalLink, onClick: () => {} },
+    { label: "Unduh Polis", icon: Download, onClick: () => {} },
   ];
 }
 
@@ -544,7 +572,6 @@ function PolicyHistoryModal({ row, onClose }) {
       summary={`${row.participant} - ${row.product}`}
       badges={[
         { label: row.product, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
-        { label: row.paymentStatus, tone: "border-amber-200 bg-amber-50 text-amber-800" },
       ]}
       ariaLabel="Tutup riwayat polis"
       onClose={onClose}
@@ -563,10 +590,11 @@ function PolicyCards({ rows, onOpen, onOpenHistory, openActionInvoice, setOpenAc
         <article key={row.invoice} className="rounded-2xl border border-[#D9E1EA] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <StatusPill>{row.policyStatus}</StatusPill>
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
+                <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{row.policyStatus}</div>
               </div>
-              <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{row.participant}</div>
+              <div className="text-[13px] font-semibold leading-5 text-[#0C2454]">{row.participant}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.product}</div>
               <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.policyNumber}</div>
             </div>
@@ -611,6 +639,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
   const [selectedPolicy, setSelectedPolicy] = useState(null);
   const [historyPolicy, setHistoryPolicy] = useState(null);
   const [openActionInvoice, setOpenActionInvoice] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ key: "issuedAt", direction: "desc" });
   const canSeeBranch = roleView === "checker" || roleView === "approver";
 
   const statusFilters = useMemo(() => buildStatusFilters(POLICY_ROWS, transactionStatusGroup), []);
@@ -626,8 +655,13 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
     });
   }, [categoryFilter, search, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
-  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const sortedRows = useMemo(() => sortRowsByColumn(filteredRows, sortConfig, POLICY_SORT_ACCESSORS), [filteredRows, sortConfig]);
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
+  const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const handleSort = (key) => {
+    setSortConfig((current) => buildNextSortConfig(current, key));
+    setPage(1);
+  };
 
   if (selectedPolicy) return <DetailView row={selectedPolicy} onBack={() => setSelectedPolicy(null)} />;
 
@@ -635,7 +669,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
     <div className="space-y-3">
       <InternalListPageIntro
         title="Polis"
-        description="Daftar polis terbit yang terkait dengan akun ini, lengkap dengan status pembayaran dan riwayat transaksinya."
+        description="Daftar polis terbit yang terkait dengan akun anda, lengkap dengan status pembayaran dan riwayat transaksinya."
         action={<InternalPageActions roleView={roleView} simulationKey="transaksi-polis" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
 
@@ -657,14 +691,11 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px]")}>
             <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
               <tr>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tertanggung</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>No. Polis</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Produk</th>
-                {canSeeBranch ? <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Cabang</th> : null}
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Premi</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Status Polis</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Tanggal Terbit</th>
-                <th className={INTERNAL_LIST_TABLE_STYLES.headCell}>Aksi</th>
+                {POLICY_TABLE_COLUMNS.filter((column) => !column.branchOnly || canSeeBranch).map((column) => (
+                  <th key={column.key} className={INTERNAL_LIST_TABLE_STYLES.headCell}>
+                    {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={handleSort} />}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
@@ -675,7 +706,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
                   {canSeeBranch ? <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.branch}</td> : null}
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, "text-[#041E42]")}>{row.premium}</td>
-                  <td className={INTERNAL_LIST_TABLE_STYLES.cell}><StatusPill>{row.policyStatus}</StatusPill></td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyStatus}</td>
                   <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.issuedAtLabel}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     <RowActionMenu
@@ -698,7 +729,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
           page={page}
           rowsPerPage={rowsPerPage}
           rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          totalItems={filteredRows.length}
+          totalItems={sortedRows.length}
           totalPages={totalPages}
           onPageChange={setPage}
           onRowsPerPageChange={(value) => { setRowsPerPage(value); setPage(1); }}

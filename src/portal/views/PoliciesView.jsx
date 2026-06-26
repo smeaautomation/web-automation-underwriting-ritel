@@ -12,9 +12,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { DEFAULT_PRINT_REQUESTS } from "../portalData.js";
-import { formatRupiah, policyCategory } from "../portalUtils.js";
+import { buildNextSortConfig, formatRupiah, policyCategory, sortRowsByColumn } from "../portalUtils.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
-import { WorkPanel, Toolbar, PageIntro } from "../components/portalComponents.jsx";
+import { PageIntro, PortalListViewToggle, PortalSortableHeader, Toolbar, WorkPanel } from "../components/portalComponents.jsx";
 import { FieldInput, TextAreaInput } from "./SettingsView.jsx";
 
 const STATUS_FILTERS = [
@@ -23,26 +23,30 @@ const STATUS_FILTERS = [
   { key: "berakhir", label: "Berakhir" },
 ];
 
-const PILL_TONE_CLASS = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
-  danger: "border-red-200 bg-red-50 text-red-700",
-  info: "border-[#CFE3F5] bg-[#EEF6FC] text-[#1B4F86]",
-  default: "border-[#D9E1EA] bg-[#F8FAFC] text-[#5F7A99]",
+const POLICY_TABLE_COLUMNS = [
+  { label: "Status", key: "status" },
+  { label: "Produk", key: "product" },
+  { label: "Objek", key: "objectName" },
+  { label: "No. Polis", key: "policyNumber" },
+  { label: "Periode", key: "periodStart" },
+  { label: "Premi", key: "annualPremium" },
+  { label: "Pertanggungan", key: "insuredValue" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+
+const POLICY_SORT_ACCESSORS = {
+  status: (item) => item.policy.status,
+  product: (item) => item.policy.product,
+  objectName: (item) => item.policy.objectName,
+  policyNumber: (item) => item.policy.policyNumber,
+  periodStart: (item) => item.policy.periodStart,
+  annualPremium: (item) => item.policy.annualPremium,
+  insuredValue: (item) => item.policy.insuredValue,
 };
 
 function getPolicyGroupKey(item) {
   if (item.policy.status === "Berakhir") return "berakhir";
   return "aktif";
-}
-
-function StatusPill({ children, tone = "default", icon: Icon }) {
-  return (
-    <span className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium ${PILL_TONE_CLASS[tone] || PILL_TONE_CLASS.default}`}>
-      {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-      {children}
-    </span>
-  );
 }
 
 function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick }) {
@@ -85,9 +89,9 @@ function PolicyWalletCard({
       <div className="px-4 py-4">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <StatusPill tone={policy.tone}>{policy.status}</StatusPill>
-              {policyClaim ? <StatusPill tone="info" icon={FileCheck2}>Klaim</StatusPill> : null}
+            <div className="mb-2 flex items-start justify-between gap-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Polis</div>
+              <div className="shrink-0 text-[12px] leading-5 text-[#304B68]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.product}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{policy.objectName}</div>
@@ -156,6 +160,79 @@ function PolicyWalletCard({
         </div>
       </div>
     </article>
+  );
+}
+
+function PolicyWalletTable({ rows, sortConfig, onSort, openActionPolicyId, onToggleActions, onOpenPolicy, onDownloadPolicy, onPrintPolicy, onEndorsePolicy, onClaimAction, onCancelPolicy, onOpenAuditTrail }) {
+  if (!rows.length) {
+    return (
+      <div className="mt-3 rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-10 text-center">
+        <div className="mt-3 text-[13px] font-bold text-[#041E42]">Tidak ada polis yang cocok dengan filter ini.</div>
+        <div className="mt-1 text-[12px] text-[#5F7A99]">Ubah filter atau gunakan pencarian lain untuk menemukan polis Anda.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#D9E1EA] bg-white">
+      <div className="overflow-auto">
+        <table className="w-full min-w-[1120px] text-left text-[12px]">
+          <thead className="bg-[#EEF5FA] text-[#004B78]">
+            <tr>
+              {POLICY_TABLE_COLUMNS.map((column) => (
+                <th key={column.key} className="px-4 py-3 font-medium">
+                  {column.sortable === false ? <span className="inline-flex px-1.5 py-1">{column.label}</span> : <PortalSortableHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E7EDF4] text-[#041E42]">
+            {rows.map((item) => {
+              const { policy, policyClaim } = item;
+              return (
+                <tr key={policy.id} className="hover:bg-[#F8FAFC]">
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policyClaim ? `${policy.status} / Klaim` : policy.status}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.product}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.objectName}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{policy.policyNumber}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.periodStart} - {policy.periodEnd}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.annualPremium)}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">Rp {formatRupiah(policy.insuredValue)}</td>
+                  <td className="whitespace-nowrap px-4 py-4 align-top">
+                    <button type="button" onClick={() => onToggleActions(policy.id)} aria-expanded={openActionPolicyId === policy.id} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]">
+                      Aksi
+                      <ChevronDown className={`h-3.5 w-3.5 transition ${openActionPolicyId === policy.id ? "rotate-180" : ""}`} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {openActionPolicyId ? (() => {
+        const item = rows.find((row) => row.policy.id === openActionPolicyId);
+        if (!item) return null;
+        const { policy, policyClaim } = item;
+        return (
+          <div className="border-t border-[#E3EAF2] bg-[#FBFCFE] p-3 md:p-4">
+            <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
+              <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Polis</div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <PolicyActionButton icon={ExternalLink} variant="primary" onClick={() => onOpenPolicy(policy)}>Lihat Polis</PolicyActionButton>
+                <PolicyActionButton icon={History} onClick={() => onOpenAuditTrail(item)}>Lihat Riwayat</PolicyActionButton>
+                {policyClaim ? <PolicyActionButton icon={FileCheck2} onClick={() => onClaimAction(policy, policyClaim)}>Lihat Klaim Terkait</PolicyActionButton> : null}
+                <PolicyActionButton icon={FileText} onClick={() => onClaimAction(policy, null)}>Ajukan Klaim</PolicyActionButton>
+                <PolicyActionButton icon={Download} onClick={() => onDownloadPolicy(policy)}>Unduh Polis</PolicyActionButton>
+                <PolicyActionButton icon={Printer} onClick={() => onPrintPolicy(policy)}>Cetak Polis</PolicyActionButton>
+                <PolicyActionButton icon={RefreshCw} onClick={() => onEndorsePolicy(policy)}>Ubah Polis</PolicyActionButton>
+                <PolicyActionButton icon={XCircle} variant="danger" onClick={() => onCancelPolicy(policy)}>Batalkan Polis</PolicyActionButton>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
+    </div>
   );
 }
 
@@ -288,6 +365,8 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId }) {
   const [endorsePolicyTarget, setEndorsePolicyTarget] = useState(null);
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
   const [openActionPolicyId, setOpenActionPolicyId] = useState("");
+  const [viewMode, setViewMode] = useState("card");
+  const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
 
   const policyItems = useMemo(() => {
     return policies.map((policy) => {
@@ -345,6 +424,8 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId }) {
     const groupOrder = ["tindakan", "aktif", "berakhir"];
     return [...filteredPolicyItems].sort((a, b) => groupOrder.indexOf(getPolicyGroupKey(a)) - groupOrder.indexOf(getPolicyGroupKey(b)));
   }, [filteredPolicyItems]);
+  const visiblePolicyItems = useMemo(() => sortRowsByColumn(orderedPolicyItems, sortConfig, POLICY_SORT_ACCESSORS), [orderedPolicyItems, sortConfig]);
+  const handleSort = (key) => setSortConfig((current) => buildNextSortConfig(current, key));
 
   const openPolicy = (policy) => {
     setSelectedPolicyId(policy.id);
@@ -383,20 +464,38 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId }) {
           setActiveFilter={setActiveStatusFilter}
           filters={statusFilters}
           placeholder="Cari nomor polis, produk, objek, atau dokumen"
-          action={
-            <button type="button" aria-label="Beli produk asuransi baru" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-3.5 text-[12px] font-bold text-white hover:bg-[#154574]">
+        />
+        <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} className="flex flex-wrap gap-2" />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <PortalListViewToggle viewMode={viewMode} onChange={setViewMode} />
+            <button type="button" aria-label="Beli produk asuransi baru" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#1B4F86] px-4 text-[12px] font-bold text-white hover:bg-[#154574]">
               <Plus className="h-4 w-4" />
               Beli Produk
             </button>
-          }
-        />
-        <PolicyCategoryFilters activeCategory={activeCategoryFilter} onChange={setActiveCategoryFilter} />
+          </div>
+        </div>
       </WorkPanel>
 
       <WorkPanel>
-        {orderedPolicyItems.length ? (
+        {viewMode === "table" ? (
+          <PolicyWalletTable
+            rows={visiblePolicyItems}
+            sortConfig={sortConfig}
+            onSort={handleSort}
+            openActionPolicyId={openActionPolicyId}
+            onToggleActions={(policyId) => setOpenActionPolicyId(openActionPolicyId === policyId ? "" : policyId)}
+            onOpenPolicy={openPolicy}
+            onDownloadPolicy={downloadPolicy}
+            onPrintPolicy={setPrintPolicy}
+            onEndorsePolicy={endorsePolicy}
+            onClaimAction={claimAction}
+            onCancelPolicy={cancelPolicy}
+            onOpenAuditTrail={setAuditTrailTarget}
+          />
+        ) : visiblePolicyItems.length ? (
           <div className="space-y-2">
-            {orderedPolicyItems.map((item) => (
+            {visiblePolicyItems.map((item) => (
               <PolicyWalletCard
                 key={item.policy.id}
                 item={item}
@@ -554,7 +653,7 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId }) {
                       <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-normal leading-4 text-[#5F7A99]">
                         <span className="rounded-full bg-[#F1F5F9] px-2 py-1">{event.actor}</span>
                         <span className="rounded-full bg-[#F1F5F9] px-2 py-1">{event.channel}</span>
-                        <span className="rounded-full bg-[#EEF6FC] px-2 py-1 text-[#1B4F86]">{event.status}</span>
+                        <span className="text-[#1B4F86]">Status: {event.status}</span>
                       </div>
                       <div className="mt-2 text-[12px] font-normal leading-5 text-[#304B68]">{event.detail}</div>
                     </div>

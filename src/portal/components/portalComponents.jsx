@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { Bell, ChevronDown, FileText, Gauge, Headphones, Home, LogOut, Package, Search, Settings, Shield, ShoppingCart } from "lucide-react";
+import React from "react";
+import { Bell, ChevronDown, FileText, Gauge, Headphones, Home, LayoutGrid, List, LogOut, Package, Search, Settings, Shield, ShoppingCart } from "lucide-react";
 import { PRODUCTION_ASSETS } from "../../app/productionAssets.js";
-import { cls, formatRupiah, getInitials, statusClass } from "../portalUtils.js";
+import { cls, formatRupiah, statusClass } from "../portalUtils.js";
 
 export function AppLogo() {
   return (
@@ -12,9 +12,7 @@ export function AppLogo() {
   );
 }
 
-export function TopBar({ sessionName, onGoHome, onExit }) {
-  const [accountOpen, setAccountOpen] = useState(false);
-
+export function TopBar({ sessionName, onGoHome }) {
   return (
     <header className="production-header fixed left-0 right-0 top-0 z-30 h-[76px] shadow-sm">
       <div className="production-header__inner h-full">
@@ -39,31 +37,15 @@ export function TopBar({ sessionName, onGoHome, onExit }) {
           <button type="button" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15" aria-label="Buka notifikasi">
             <Bell className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div className="relative" onMouseLeave={() => setAccountOpen(false)}>
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setAccountOpen((open) => !open)}
               className="production-profile"
-              aria-label={`Buka menu akun ${sessionName}`}
-              aria-expanded={accountOpen}
-              aria-haspopup="menu"
+              aria-label={`Akun ${sessionName}`}
             >
-              <span className="production-profile__badge">{getInitials(sessionName)}</span>
+              <span className="production-profile__badge">ID</span>
               <span>{sessionName}</span>
-              <ChevronDown size={15} strokeWidth={2.2} aria-hidden="true" className={cls("transition", accountOpen ? "rotate-180" : "")} />
             </button>
-            {accountOpen ? (
-              <div className="absolute right-0 mt-2 w-[220px] overflow-hidden rounded-lg border border-[#D9E1EA] bg-white text-[#041E42] shadow-xl">
-                <div className="border-b border-[#EEF2F6] px-3 py-2.5">
-                  <div className="truncate text-[12px] font-bold">{sessionName}</div>
-                  <div className="truncate text-[11px] text-[#5F7A99]">portal@asuransijasindo.co.id</div>
-                </div>
-                <button type="button" onClick={onExit} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-[12px] font-bold text-red-500 hover:bg-red-50">
-                  <LogOut className="h-4 w-4" />
-                  Logout
-                </button>
-              </div>
-            ) : null}
           </div>
         </div>
       </div>
@@ -170,8 +152,8 @@ export function WorkPanel({ children }) {
 
 export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filters, placeholder = "Cari nomor, nama, produk", action }) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-col gap-3 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between">
+      <div className="flex shrink-0 flex-wrap gap-2">
         {filters.map((item) => (
           <button
             key={item.key}
@@ -179,7 +161,7 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
             onClick={() => setActiveFilter(item.key)}
             aria-pressed={activeFilter === item.key}
             className={cls(
-              "min-h-11 rounded-full border px-4 text-[12px] font-bold",
+              "inline-flex h-9 items-center rounded-full border px-4 text-[12px] font-bold",
               activeFilter === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
             )}
           >
@@ -187,8 +169,8 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
           </button>
         ))}
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[390px]">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:justify-end">
+        <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3 sm:w-[390px]">
           <Search className="h-4 w-4 text-[#9AAAC0]" />
           <input
             value={search}
@@ -201,6 +183,93 @@ export function Toolbar({ search, setSearch, activeFilter, setActiveFilter, filt
         {action}
       </div>
     </div>
+  );
+}
+
+export function PortalStatusFilters({ filters, activeFilter, setActiveFilter }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      {filters.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          onClick={() => setActiveFilter(item.key)}
+          aria-pressed={activeFilter === item.key}
+          className={cls(
+            "inline-flex h-9 items-center rounded-full border px-4 text-[12px] font-bold",
+            activeFilter === item.key ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F6F8FA]",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PortalSearchBox({ search, setSearch, placeholder }) {
+  return (
+    <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#D9E1EA] bg-white px-3">
+      <Search className="h-4 w-4 text-[#9AAAC0]" />
+      <input
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="h-full min-w-0 flex-1 border-0 bg-transparent text-[12px] text-[#041E42] outline-none placeholder:text-[#9AAAC0]"
+      />
+    </label>
+  );
+}
+
+export function PortalListViewToggle({ viewMode, onChange }) {
+  const options = [
+    { key: "table", label: "Tabel", icon: List },
+    { key: "card", label: "Card", icon: LayoutGrid },
+  ];
+
+  return (
+    <div className="inline-flex h-12 rounded-2xl border border-[#D9E1EA] bg-white p-1">
+      {options.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => onChange(item.key)}
+            className={cls(
+              "grid h-10 w-10 place-items-center rounded-xl transition-colors",
+              viewMode === item.key ? "bg-[#004B78] text-white" : "text-[#5F7A99] hover:bg-[#EEF5FA]",
+            )}
+            aria-label={`Tampilan ${item.label}`}
+            aria-pressed={viewMode === item.key}
+            title={`Tampilan ${item.label}`}
+          >
+            <Icon className="h-5 w-5" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PortalSortableHeader({ label, columnKey, sortConfig, onSort }) {
+  const active = sortConfig?.key === columnKey;
+  const direction = active ? sortConfig.direction : "asc";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(columnKey)}
+      className={cls(
+        "inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition-colors duration-200 hover:bg-white/70 hover:text-[#004B78]",
+        active ? "bg-white/80 text-[#004B78]" : "text-inherit",
+      )}
+      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <span>{label}</span>
+      <ChevronDown className={cls("h-3.5 w-3.5 shrink-0 transition-transform", active && direction === "asc" ? "rotate-180" : "", active ? "opacity-100" : "opacity-45")} />
+    </button>
   );
 }
 

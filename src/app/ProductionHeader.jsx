@@ -55,7 +55,13 @@ export default function ProductionHeader({
             <span className="production-language__flag" aria-hidden="true" />
             <span>ID</span>
           </button>
-          <LoginMenu sessionRole={sessionRole} sessionName={sessionName} onGuestLogin={onGuestLogin} onOpenJourney={onOpenJourney} onBeforeOpen={() => {}} />
+          <LoginMenu
+            sessionRole={sessionRole}
+            sessionName={sessionName}
+            onGuestLogin={onGuestLogin}
+            onOpenJourney={onOpenJourney}
+            onBeforeOpen={() => {}}
+          />
         </div>
       </div>
     </header>

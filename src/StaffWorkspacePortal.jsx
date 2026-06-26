@@ -83,8 +83,8 @@ export default function StaffWorkspacePortal({
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]" style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif' }}>
-      <TopBar sessionName={staffSessionName} onGoHome={onGoHome} onExit={onExit} />
-      <Sidebar activeMenu={effectiveActiveMenu} setActiveMenu={handleMenuChange} navItems={availableNavItems} sessionName={sessionProfile?.name || staffSessionName} staffRole={staffRole} onLogout={onExit} />
+      <TopBar sessionName={staffSessionName} onGoHome={onGoHome} />
+      <Sidebar activeMenu={effectiveActiveMenu} setActiveMenu={handleMenuChange} navItems={availableNavItems} sessionName={staffSessionName} staffRole={staffRole} onLogout={onExit} />
       <PageShell>
         <WorkspaceFilters activeMenu={effectiveActiveMenu} setActiveMenu={handleMenuChange} navItems={availableNavItems} />
         {content}

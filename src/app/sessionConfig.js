@@ -8,7 +8,7 @@ export const SESSION_OPTIONS = [
 export function resolveSessionName(sessionRole) {
   if (sessionRole === "internal") return "Internal";
   if (sessionRole === "external") return "Eksternal";
-  if (sessionRole === "partner") return "Rekanan";
+  if (sessionRole === "partner") return "Partner";
   return "Tamu (Tanpa Login)";
 }
 
@@ -23,12 +23,12 @@ export function resolveSessionProfile(sessionRole) {
   if (sessionRole === "external") {
     return {
       authenticated: true,
-      name: "Dita",
+      name: "Ridho Priutomo",
       customerType: "Nasabah Perorangan",
       identityNumber: "3173010101010001",
       insuredAddress: "Jl. Pahlawan No. 18, Palmerah, Jakarta Barat",
       phone: "081298765432",
-      email: "dita.external@email.com",
+      email: "ridho02789@asuransijasindo.co.id",
     };
   }
 
