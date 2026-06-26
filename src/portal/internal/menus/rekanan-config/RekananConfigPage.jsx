@@ -1746,7 +1746,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                         }));
                       }}
                       disabled={!canEdit}
-                      options={["Tidak dapat terbit", "Dikenakan loading"]}
+                      options={["Tidak dapat diterbitkan", "Dikenakan loading"]}
                       placeholder="Pilih ketentuan usia"
                       required={form.hasAgeLimit}
                     />
