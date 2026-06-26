@@ -480,7 +480,7 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
   if (!rows.length) return <EmptyState />;
   return (
     <div className="overflow-auto">
-      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed")}>
+      <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1180px] table-fixed font-normal")}>
         <colgroup>
           <col className="w-[190px]" />
           <col className="w-[155px]" />
@@ -490,14 +490,14 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
           <col className="w-[135px]" />
           <col className="w-[118px]" />
         </colgroup>
-        <thead className={INTERNAL_LIST_TABLE_STYLES.head}>
+        <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
           <tr>
             {TASK_TABLE_COLUMNS.map((column) => (
-              <th key={column.key} className={INTERNAL_LIST_TABLE_STYLES.headCell}>
+              <th key={column.key} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>
                 {column.key === "currentPosition" ? (
                   <TaskStatusColumnHeader sortConfig={sortConfig} onSort={onSort} statusFilters={statusFilters} activeStatus={activeStatus} onStatusChange={onStatusChange} />
                 ) : column.sortable === false ? (
-                  <span className="inline-flex px-1.5 py-1">{column.label}</span>
+                  <span className="inline-flex px-1.5 py-1 font-normal">{column.label}</span>
                 ) : (
                   <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />
                 )}
@@ -525,6 +525,7 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
                 <RowActionMenu
                   open={openActionId === row.id}
                   onOpenChange={(nextOpen) => setOpenActionId(nextOpen ? row.id : null)}
+                  triggerClassName="!font-normal"
                   menuClassName="w-[230px] rounded-xl p-2"
                   actions={getTaskRowActions(row, onOpenReview, onOpenHistory)}
                 />
@@ -594,7 +595,7 @@ function TaskStatusColumnHeader({ sortConfig, onSort, statusFilters, activeStatu
                 }}
                 className={cls(
                   "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition",
-                  activeStatus === item.key ? "bg-[#004B78] font-semibold text-white" : "text-[#0C2454] hover:bg-[#EEF5FA]",
+                  activeStatus === item.key ? "bg-[#004B78] font-normal text-white" : "text-[#0C2454] hover:bg-[#EEF5FA]",
                 )}
               >
                 <span>{item.label.replace(/\s*\(\d+\)$/, "")}</span>
@@ -846,7 +847,7 @@ function downloadRejectedSubmissionPdf({ task, note, uploadedDocuments }) {
   doc.setFontSize(10);
   doc.setTextColor(48, 75, 104);
   const documentLines = uploadedDocuments.length
-    ? uploadedDocuments.map((document, index) => `${index + 1}. ${document.name} (${formatFileSize(document.size)})`)
+    ? uploadedDocuments.map((document, index) => `${index + 1}. ${document.changeField ? `${document.changeField} - ` : ""}${document.name} (${formatFileSize(document.size)})`)
     : ["Tidak ada dokumen tambahan yang diunggah pada task ini."];
   y = writePdfLines(doc, [...documentLines, `Catatan internal: ${note.trim() || "-"}`], marginX, y);
 
@@ -875,22 +876,34 @@ function getReviewActionGuidance({ selectedAction, allChangesApproved, hasReject
 
 function TaskReviewModal({ task, onClose }) {
   const lastActiveElementRef = useRef(typeof document === "undefined" ? null : document.activeElement);
-  const [note, setNote] = useState("");
   const [selectedAction, setSelectedAction] = useState("");
-  const [uploadedDocuments, setUploadedDocuments] = useState([]);
   const [changeApprovals, setChangeApprovals] = useState(() => Object.fromEntries(task.changes.map((change, index) => [`${change.field}-${index}`, false])));
+  const [changeFollowUps, setChangeFollowUps] = useState(() => Object.fromEntries(task.changes.map((change, index) => [`${change.field}-${index}`, { documents: [], note: "" }])));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState("");
   const actions = getReviewActions(task);
   const approvalValues = Object.values(changeApprovals);
   const allChangesApproved = approvalValues.length > 0 && approvalValues.every(Boolean);
   const hasRejectedChanges = approvalValues.some((approved) => approved === false);
-  const canSubmit = Boolean(selectedAction) && !isSubmitting;
+  const followUpsComplete = task.changes.every((change, index) => {
+    const followUp = changeFollowUps[`${change.field}-${index}`] || { documents: [], note: "" };
+    return followUp.documents.length > 0 && Boolean(followUp.note.trim());
+  });
+  const canSubmit = Boolean(selectedAction) && followUpsComplete && !isSubmitting;
   const readOnly = Boolean(task.readOnly);
-  const uploadInputId = `task-document-upload-${task.id}`;
   const actionGuidance = getReviewActionGuidance({ selectedAction, allChangesApproved, hasRejectedChanges });
-  const showFollowUpFields = readOnly ? false : Boolean(selectedAction || uploadedDocuments.length || note.trim());
   const isRejectAction = selectedAction === "Tolak Pengajuan";
+  const flattenedDocuments = task.changes.flatMap((change, index) => {
+    const changeKey = `${change.field}-${index}`;
+    return (changeFollowUps[changeKey]?.documents || []).map((document) => ({ ...document, changeField: change.field }));
+  });
+  const followUpNote = task.changes
+    .map((change, index) => {
+      const note = changeFollowUps[`${change.field}-${index}`]?.note?.trim();
+      return note ? `${change.field}: ${note}` : "";
+    })
+    .filter(Boolean)
+    .join("\n");
 
   useEffect(() => {
     const lastActiveElement = lastActiveElementRef.current;
@@ -908,26 +921,52 @@ function TaskReviewModal({ task, onClose }) {
     };
   }, [onClose]);
 
-  function handleDocumentUpload(event) {
+  function handleDocumentUpload(changeKey, event) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
 
-    setUploadedDocuments((current) => [
+    setChangeFollowUps((current) => ({
       ...current,
-      ...files.map((file, index) => ({
-        id: `${file.name}-${file.size}-${file.lastModified}-${Date.now()}-${index}`,
-        name: file.name,
-        size: file.size,
-      })),
-    ]);
+      [changeKey]: {
+        documents: [
+          ...(current[changeKey]?.documents || []),
+          ...files.map((file, index) => ({
+            id: `${changeKey}-${file.name}-${file.size}-${file.lastModified}-${Date.now()}-${index}`,
+            name: file.name,
+            size: file.size,
+          })),
+        ],
+        note: current[changeKey]?.note || "",
+      },
+    }));
     event.target.value = "";
+  }
+
+  function handleClearDocuments(changeKey) {
+    setChangeFollowUps((current) => ({
+      ...current,
+      [changeKey]: {
+        documents: [],
+        note: current[changeKey]?.note || "",
+      },
+    }));
+  }
+
+  function handleFollowUpNote(changeKey, note) {
+    setChangeFollowUps((current) => ({
+      ...current,
+      [changeKey]: {
+        documents: current[changeKey]?.documents || [],
+        note,
+      },
+    }));
   }
 
   function handleSubmit() {
     setIsSubmitting(true);
     setSubmitFeedback(isRejectAction ? "Menyiapkan PDF ringkasan pengajuan..." : "Menyimpan keputusan task...");
     if (isRejectAction) {
-      downloadRejectedSubmissionPdf({ task, note, uploadedDocuments });
+      downloadRejectedSubmissionPdf({ task, note: followUpNote, uploadedDocuments: flattenedDocuments });
     }
     window.setTimeout(() => {
       setSubmitFeedback(isRejectAction ? "Pengajuan ditolak dan PDF ringkasan sudah dibuat." : "Keputusan task berhasil disimpan.");
@@ -981,11 +1020,14 @@ function TaskReviewModal({ task, onClose }) {
               {task.changes.map((change, index) => {
                 const changeKey = `${change.field}-${index}`;
                 const isApproved = Boolean(changeApprovals[changeKey]);
+                const followUp = changeFollowUps[changeKey] || { documents: [], note: "" };
+                const uploadInputId = `task-document-upload-${task.id}-${index}`;
+                const followUpMissing = !readOnly && (!followUp.documents.length || !followUp.note.trim());
                 return (
-                  <label
+                  <div
                     key={changeKey}
                     className={cls(
-                      "block cursor-pointer rounded-xl border bg-white px-3 py-3 transition-colors md:px-4",
+                      "block rounded-xl border bg-white px-3 py-3 transition-colors md:px-4",
                       isApproved ? "border-[#9BC6A9] bg-[#F7FCF8]" : "border-[#D9E1EA] hover:bg-[#FBFCFE]",
                     )}
                   >
@@ -994,7 +1036,7 @@ function TaskReviewModal({ task, onClose }) {
                         <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">Field</div>
                         <div className="text-[12px] font-semibold leading-5 text-[#041E42]">{change.field}</div>
                       </div>
-                      <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-2 py-1 text-[12px] leading-5 text-[#304B68]">
+                      <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-2 py-1 text-[12px] leading-5 text-[#304B68]">
                         Setuju
                         <input
                           type="checkbox"
@@ -1003,7 +1045,7 @@ function TaskReviewModal({ task, onClose }) {
                           onChange={(event) => setChangeApprovals((current) => ({ ...current, [changeKey]: event.target.checked }))}
                           className="h-4 w-4 accent-[#004B78]"
                         />
-                      </span>
+                      </label>
                     </div>
                     <div className="mt-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="rounded-lg border border-[#E3EAF2] bg-[#F8FAFC] px-3 py-2">
@@ -1015,7 +1057,38 @@ function TaskReviewModal({ task, onClose }) {
                         <div className="mt-1 text-[12px] font-medium leading-5 text-[#0C2454]">{change.after || change.detail || "-"}</div>
                       </div>
                     </div>
-                  </label>
+                    {readOnly ? null : (
+                      <div className="mt-2 grid gap-1.5">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-2.5 text-[11px] text-[#304B68] ring-1 ring-[#E3EAF2]">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-[#8FA3BA]" aria-hidden="true" />
+                            <span className="min-w-0 truncate">
+                              {followUp.documents.length ? `${followUp.documents.length} dokumen: ${followUp.documents.map((document) => document.name).join(", ")}` : "Dokumen pendukung"}
+                            </span>
+                          </div>
+                          <input id={uploadInputId} type="file" multiple className="hidden" onChange={(event) => handleDocumentUpload(changeKey, event)} />
+                          <label htmlFor={uploadInputId} className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-2.5 text-[11px] text-[#004B78] transition-colors hover:bg-[#F8FAFC]" aria-label={`Unggah dokumen untuk ${change.field}`}>
+                            <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                            Unggah
+                          </label>
+                          {followUp.documents.length ? (
+                            <button type="button" onClick={() => handleClearDocuments(changeKey)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F8FAFC]" aria-label={`Hapus dokumen untuk ${change.field}`}>
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                        <input
+                          type="text"
+                          value={followUp.note}
+                          onChange={(event) => handleFollowUpNote(changeKey, event.target.value)}
+                          placeholder={`Catatan untuk ${change.field}`}
+                          className="h-8 w-full rounded-lg border border-[#E3EAF2] bg-white px-2.5 text-[11px] leading-5 text-[#041E42] outline-none transition placeholder:text-[#8FA3BA] focus:border-[#004B78]"
+                          required
+                        />
+                        {followUpMissing ? <div className="text-[10px] leading-4 text-[#B42318]">Dokumen dan catatan wajib diisi.</div> : null}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -1059,46 +1132,6 @@ function TaskReviewModal({ task, onClose }) {
             {submitFeedback ? <div role="status" aria-live="polite" className="mt-2 rounded-lg border border-[#CFE3F5] bg-[#F7FBFF] px-3 py-2 text-[12px] font-medium leading-5 text-[#1B4F86]">{submitFeedback}</div> : null}
           </section>
 
-          {showFollowUpFields ? <section className="pt-2">
-            <div className="grid gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 text-[12px] text-[#304B68]">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#8FA3BA]" aria-hidden="true" />
-                  <span className="min-w-0 truncate">{uploadedDocuments.length ? `${uploadedDocuments.length} dokumen dipilih` : "Belum ada dokumen dipilih"}</span>
-                </div>
-                {readOnly ? null : <div className="flex shrink-0 gap-2">
-                  <input id={uploadInputId} type="file" multiple className="hidden" onChange={handleDocumentUpload} />
-                  <label htmlFor={uploadInputId} className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] transition-colors hover:bg-[#F8FAFC]" aria-label="Unggah dokumen">
-                    <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                    {uploadedDocuments.length ? "Tambah" : "Unggah"}
-                  </label>
-                  {uploadedDocuments.length ? <button type="button" onClick={() => setUploadedDocuments([])} className="grid h-9 w-9 place-items-center rounded-lg border border-[#D9E1EA] bg-white text-[#5F7A99] hover:bg-[#F8FAFC]" aria-label="Hapus dokumen">
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button> : null}
-                </div>}
-              </div>
-              {uploadedDocuments.length ? <div className="grid gap-1">
-                {uploadedDocuments.map((document) => (
-                  <div key={document.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-3 py-1.5 text-[12px] leading-5">
-                    <span className="min-w-0 truncate text-[#0C2454]">{document.name}</span>
-                    <span className="shrink-0 text-[#5F7A99]">{formatFileSize(document.size)}</span>
-                  </div>
-                ))}
-              </div> : null}
-              {readOnly ? null : <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] p-1.5">
-                <label className="block text-[11px] leading-4 text-[#8FA3BA]">
-                  <span className="mb-1 block px-1">Catatan</span>
-                  <textarea
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Berikan catatan"
-                    rows={2}
-                    className="min-h-14 w-full rounded-lg border border-[#D9E1EA] bg-white px-3 py-2 text-[12px] leading-5 text-[#041E42] outline-none transition placeholder:text-[#8FA3BA] focus:border-[#004B78]"
-                  />
-                </label>
-              </div>}
-            </div>
-          </section> : null}
         </div>
 
         <div className="grid grid-cols-2 gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex sm:flex-row sm:justify-end">
