@@ -72,9 +72,6 @@ const LIFE_GUARD_ADDITIONAL_BENEFIT_OPTIONS = [
   "Pertandingan Olahraga Golongan I",
   "Pertandingan Olahraga Golongan II",
   "Pertandingan Olahraga Golongan III",
-  "Santunan Pemakaman",
-  "Biaya Ambulance",
-  "Santunan Rawat Inap (max 5 hari)",
 ];
 const TRAVEL_SAFE_COVERAGE_OPTIONS = [
   { code: "79401", label: "Domestik", currency: "Rupiah Indonesia (IDR)" },
