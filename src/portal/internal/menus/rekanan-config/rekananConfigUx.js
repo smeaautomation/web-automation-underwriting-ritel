@@ -198,6 +198,12 @@ export function buildStepValidationMessages(form) {
   const isTravelMinimum = travelNpCriteria === "Minimum";
   const isTravelMaximum = travelNpCriteria === "Maksimum";
   const isTravelRange = travelNpCriteria === "Minimum dan Maksimum";
+  const isLifeGuardProduct = String(form.product || "").trim().toLowerCase() === "life guard".toLowerCase();
+  const lifeGuardAdditionalBenefits = isLifeGuardProduct
+    ? Object.entries(form.additionalBenefits || {})
+        .filter(([, item]) => item?.enabled)
+        .map(([label, item]) => ({ label, ...item }))
+    : [];
   const travelRulesAccidentMin = travelRules ? numberValue(travelRules.accident?.min) : 0;
   const travelRulesAccidentMax = travelRules ? numberValue(travelRules.accident?.max) : 0;
 
@@ -259,6 +265,10 @@ export function buildStepValidationMessages(form) {
       form.hasAgeLimit && !form.ageMin && "Usia minimum kepesertaan wajib diisi.",
       form.hasAgeLimit && !form.ageMax && "Usia maksimum kepesertaan wajib diisi.",
       form.hasAgeLimit && Number(form.ageMin || 0) > Number(form.ageMax || 0) && "Minimal usia tidak boleh melebihi maksimal.",
+      form.hasAgeLimit && !form.ageLoadingMode && "Ketentuan usia di luar batas wajib dipilih.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && !form.ageLoadingPercent && "Loading usia (%) wajib diisi jika dikenakan loading.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && form.ageLoadingPercent && rateValue(form.ageLoadingPercent) <= 0 && "Loading usia (%) harus lebih dari 0.",
+      form.hasAgeLimit && form.ageLoadingMode === "Dikenakan loading" && rateValue(form.ageLoadingPercent) > 100 && "Loading usia (%) tidak boleh lebih dari 100.",
       !form.currencyCode && "Mata uang wajib dipilih.",
       hasDeathBenefit && npAMode === NP_A_MODE_SETARA && !form.npAMin && "Nilai pertanggungan meninggal dunia (A) wajib diisi.",
       hasDeathBenefit && npAMode === NP_A_MODE_MINIMUM && !form.npAMin && "Nilai minimum pertanggungan meninggal dunia (A) wajib diisi.",
@@ -268,6 +278,17 @@ export function buildStepValidationMessages(form) {
       hasDeathBenefit && npAMode === NP_A_MODE_RENTANG && numberValue(form.npAMin) > numberValue(form.npAMax) && "Nilai minimum pertanggungan meninggal dunia (A) tidak boleh melebihi nilai maksimum.",
       form.hasNpBPercent && !form.npBPercent && "Persentase cacat tetap (B) terhadap A wajib diisi.",
       form.hasNpCPercent && !form.npCPercent && "Persentase biaya pengobatan (C) terhadap A wajib diisi.",
+      ...lifeGuardAdditionalBenefits.flatMap((benefit) => {
+        const prefix = `Manfaat tambahan ${benefit.label}`;
+        const items = [];
+        if (!benefit.sumInsured) items.push(`${prefix}: Nilai pertanggungan wajib diisi.`);
+        if (!benefit.rate) items.push(`${prefix}: Rate wajib diisi.`);
+        if (!benefit.premium) items.push(`${prefix}: Premi wajib diisi.`);
+        if (benefit.rate && rateValue(benefit.rate) <= 0) items.push(`${prefix}: Rate harus lebih dari 0.`);
+        if (benefit.premium && numberValue(benefit.premium) <= 0) items.push(`${prefix}: Premi harus lebih dari 0.`);
+        return items;
+      }),
+      isLifeGuardProduct && lifeGuardAdditionalBenefits.length === 0 && "Manfaat tambahan wajib dipilih.",
       !form.riskClass && "Kelas risiko wajib dipilih.",
       !form.riskExposure && "Sebaran risiko wajib dipilih.",
       !form.riskAppetite && "Risk appetite wajib dipilih.",
