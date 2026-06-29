@@ -63,6 +63,10 @@ const CLAUSE_LIBRARY = [
 const CLAUSE_OPTIONS = CLAUSE_LIBRARY.map((item) => item.title);
 const ACQUISITION_OPTIONS = ["Agen", "Broker", "Kanal Online", "Koasuransi Masuk", "Konsorsium", "Perbankan", "Pembiayaan", "Perseorangan", "Perusahaan"];
 const COVERAGE_OPTIONS = ["Kecelakaan Diri", "Kecelakaan Diri + Molest", "Kecelakaan Diri Anak Sekolah", "Kecelakaan Diri Crew Kapal", "Kecelakaan Diri Nelayan Mandiri", "Kecelakaan Diri Nelayan Non BPAN", "Kecelakaan Diri Pengunjung Wisata", "Kecelakaan Diri Wisatawan dan Tamu Hotel"];
+const TRIP_GUARD_COVERAGE_TYPE = "P.A Perjalanan";
+const TRIP_GUARD_COVERAGE_OPTIONS = [TRIP_GUARD_COVERAGE_TYPE];
+const EDU_PROTECT_COVERAGE_TYPE = "Kecelakaan Diri Anak Sekolah";
+const EDU_PROTECT_COVERAGE_OPTIONS = [EDU_PROTECT_COVERAGE_TYPE];
 const LIFE_GUARD_ADDITIONAL_BENEFIT_OPTIONS = [
   "Kebakaran",
   "Kebongkaran",
@@ -350,6 +354,8 @@ function normalizeAcquisitionSource(value) {
 function normalizeCoverageType(value) {
   const coverage = String(value || "").replace(/^\d+\s*-\s*/, "").trim();
   if (!coverage) return "";
+  if (coverage.toUpperCase() === TRIP_GUARD_COVERAGE_TYPE.toUpperCase()) return TRIP_GUARD_COVERAGE_TYPE;
+  if (coverage.toUpperCase() === EDU_PROTECT_COVERAGE_TYPE.toUpperCase()) return EDU_PROTECT_COVERAGE_TYPE;
   return COVERAGE_OPTIONS.find((option) => option.toUpperCase() === coverage.toUpperCase()) || coverage;
 }
 
@@ -515,7 +521,7 @@ function makeInitialForm(product, row = null) {
     pksDocumentName: "",
     pksDocumentNames: [],
     pksDocuments: [],
-    coverageType: "",
+    coverageType: product.slug === "trip-guard" ? TRIP_GUARD_COVERAGE_TYPE : product.slug === "edu-protect" ? EDU_PROTECT_COVERAGE_TYPE : "",
     travelNpCriteria: product.slug === TRAVEL_SAFE_SLUG ? "Minimum dan Maksimum" : "",
     travelAccidentMin: "",
     travelAccidentMax: "",
@@ -604,7 +610,7 @@ function makeInitialForm(product, row = null) {
   return {
     ...mergedForm,
     acquisitionCode: normalizeAcquisitionSource(mergedForm.acquisitionCode),
-    coverageType: product.slug === TRAVEL_SAFE_SLUG ? mergedForm.coverageType : normalizeCoverageType(mergedForm.coverageType),
+    coverageType: product.slug === "trip-guard" ? TRIP_GUARD_COVERAGE_TYPE : product.slug === "edu-protect" ? EDU_PROTECT_COVERAGE_TYPE : product.slug === TRAVEL_SAFE_SLUG ? mergedForm.coverageType : normalizeCoverageType(mergedForm.coverageType),
     wordingType: product.slug === TRAVEL_SAFE_SLUG ? TRAVEL_SAFE_WORDING_OPTIONS[0] : normalizeWordingType(mergedForm.wordingType),
     currencyCode: normalizeCurrencyCode(mergedForm.currencyCode || travelCoverageDefaults.currencyCode),
     additionalBenefits: product.slug === "life-guard" ? lifeGuardAdditionalBenefits : {},
@@ -677,7 +683,7 @@ function makeSimulationForm(product) {
     pksDocumentName: "PKS-SRN-2026-001.pdf",
     pksDocumentNames: ["PKS-SRN-2026-001.pdf"],
     pksDocuments: [{ name: "PKS-SRN-2026-001.pdf", note: "Dokumen PKS utama." }],
-    coverageType: product.slug === "travel-safe" ? travelSafeCoverage : "Kecelakaan Diri",
+    coverageType: product.slug === "trip-guard" ? TRIP_GUARD_COVERAGE_TYPE : product.slug === "edu-protect" ? EDU_PROTECT_COVERAGE_TYPE : product.slug === "travel-safe" ? travelSafeCoverage : "Kecelakaan Diri",
     productCode: product.code,
     hasAgeLimit: true,
     ageLoadingMode: "Dikenakan loading",
@@ -1551,7 +1557,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         };
         return (
           <div className="grid gap-4">
-            <SectionPanel title="Detail Pertanggungan">
+            <SectionPanel title="Pilihan Asuransi">
               <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={setTravelCoverage} disabled={!canEdit} options={TRAVEL_SAFE_COVERAGE_LABELS} required />
             </SectionPanel>
             <SectionPanel title="Nilai Pertanggungan">
@@ -1714,10 +1720,16 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         );
       }
       if (isPackageProduct) {
+        const packageCoverageOptions = productSlug === "trip-guard"
+          ? TRIP_GUARD_COVERAGE_OPTIONS
+          : productSlug === "edu-protect"
+            ? EDU_PROTECT_COVERAGE_OPTIONS
+            : COVERAGE_OPTIONS;
+        const packageCoverageLocked = productSlug === "trip-guard" || productSlug === "edu-protect";
         return (
           <div className="grid gap-4">
-            <SectionPanel title="Jenis Pertanggungan">
-              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} required />
+            <SectionPanel title="Pilihan Pertanggungan">
+              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit || packageCoverageLocked} options={packageCoverageOptions} required />
             </SectionPanel>
             <SectionPanel title="Risiko Sendiri">
               <ToggleQuestionCard checked={form.hasDeductible} disabled={!canEdit} title="Apakah terdapat risiko sendiri?" description="Centang jika pertanggungan memiliki deductible atau risiko sendiri." onToggle={(checked) => toggleOptionalFields("hasDeductible", checked, ["deductible"])}>
@@ -1738,7 +1750,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       }
       return (
         <div className="grid gap-4">
-          <SectionPanel title="Detail Pertanggungan">
+          <SectionPanel title="Pilihan Asuransi">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="md:col-span-2">
               <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} placeholder="Pilih jenis asuransi sesuai polis induk" required />
