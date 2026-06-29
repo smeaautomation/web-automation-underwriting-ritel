@@ -68,7 +68,7 @@ export default function StaffWorkspacePortal({
   }, [defaultTab]);
 
   const content = useMemo(() => {
-    if (effectiveActiveMenu === "dashboard") return <DashboardView />;
+    if (effectiveActiveMenu === "dashboard") return <DashboardView staffRole={staffRole} onNavigate={handleMenuChange} />;
     if (effectiveActiveMenu === "tasklist") return <TasklistView staffRole={staffRole} />;
     if (effectiveActiveMenu === "buat-penawaran") return <OfferProductsView />;
     if (effectiveActiveMenu === "add-partner") return <AddPartnerView />;
@@ -78,8 +78,8 @@ export default function StaffWorkspacePortal({
     if (effectiveActiveMenu === "add-user" && canManageUsers) return <AddUserView />;
     if (effectiveActiveMenu === "master-data") return <MasterDataView />;
     if (effectiveActiveMenu === "settings") return <StaffSettingsView sessionName={staffSessionName} />;
-    return <DashboardView />;
-  }, [canManageUsers, effectiveActiveMenu, staffBranch, staffRole, staffSessionName]);
+    return <DashboardView staffRole={staffRole} onNavigate={handleMenuChange} />;
+  }, [canManageUsers, effectiveActiveMenu, handleMenuChange, staffBranch, staffRole, staffSessionName]);
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]" style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif' }}>
