@@ -414,7 +414,7 @@ export function CartView({ billingItems, policies }) {
     <div className="space-y-3">
       <PageIntro
         title="Keranjang"
-        description="Selesaikan pembayaran dan tindak lanjut polis Anda: bayar tagihan, lihat detail invoice, cek bukti bayar, dan pantau riwayat transaksi yang masih perlu diselesaikan."
+        description="Bayar tagihan, lihat invoice, cek bukti bayar, dan pantau transaksi."
       />
 
       <WorkPanel>

@@ -55,7 +55,7 @@ export function TopBar({ sessionName, onGoHome }) {
 
 export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
-    { key: "dashboard", label: "Dashboard", icon: Gauge },
+    { key: "dashboard", label: "Dasbor", icon: Gauge },
     { key: "policies", label: "Polis", icon: FileCheck2 },
     { key: "claims", label: "Klaim", icon: FileSearch },
     { key: "cart", label: "Keranjang", icon: ReceiptText },
@@ -108,7 +108,7 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
 
 export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
-    { key: "dashboard", label: "Dashboard" },
+    { key: "dashboard", label: "Dasbor" },
     { key: "policies", label: "Polis" },
     { key: "claims", label: "Klaim" },
     { key: "cart", label: "Keranjang" },

@@ -384,7 +384,7 @@ export function ClaimsView({ claims, policies }) {
     <div className="space-y-3">
       <PageIntro
         title="Klaim"
-        description="Pantau klaim Anda dari polis terkait, lihat posisi prosesnya, unggah dokumen tambahan, hubungi petugas, lihat riwayat, dan unduh bukti penyelesaian saat klaim sudah dibayar."
+        description="Pantau posisi klaim, lengkapi dokumen, lihat riwayat, dan unduh bukti bayar."
       />
 
       <WorkPanel>
