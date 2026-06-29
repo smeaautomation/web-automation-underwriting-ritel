@@ -1,7 +1,7 @@
 import { CreditCard, FileCheck2, FilePlus2, FileSearch, Gauge, ListTodo, Settings, User } from "lucide-react";
 
 export const STAFF_NAV_ITEMS = [
-  { key: "dashboard", slug: "dashboard", label: "Dashboard", icon: Gauge },
+  { key: "dashboard", slug: "dashboard", label: "Dasbor", icon: Gauge },
   { key: "tasklist", slug: "tasklist", label: "Tugas", icon: ListTodo },
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: FilePlus2 },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },

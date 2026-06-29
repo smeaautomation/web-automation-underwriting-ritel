@@ -606,7 +606,6 @@ function RekananTable({ rows, sortConfig, onSort, openActionId, setOpenActionId,
             <tr key={row.id} className={INTERNAL_LIST_TABLE_STYLES.row}>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                 <div className="text-[#041E42]">{row.partnerName}</div>
-                <div className="mt-1 text-[11px] text-[#5F7A99]">{row.partnerCode}</div>
               </td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.product}</td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.policyNo}</td>
@@ -649,7 +648,7 @@ function RekananCards({ rows, openActionId, setOpenActionId, getActions }) {
 
             <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
               <RekananMetaTile label="Status" value={row.status} />
-              <RekananMetaTile label="Kode" value={row.partnerCode} />
+              <RekananMetaTile label="Cabang" value={row.branch} />
               <RekananMetaTile label="Periode" value={row.periodLabel} />
               <RekananMetaTile label="Update" value={row.updatedAtLabel} />
             </div>
