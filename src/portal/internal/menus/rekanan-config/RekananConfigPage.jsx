@@ -467,6 +467,15 @@ function patchTravelExtensionsByCoverage(form, coverageType) {
   }, {});
 }
 
+function getTravelExtensionGroups(coverageType) {
+  return TRAVEL_SAFE_EXTENSION_GROUPS
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => Boolean(getTravelExtensionRule(coverageType, item))),
+    }))
+    .filter((group) => group.items.length);
+}
+
 function getInsuredLookup(code) {
   return INSURED_LOOKUP[String(code || "").trim()] || null;
 }
@@ -1504,6 +1513,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         const medicalMin = form.travelMedicalMin || computedMedicalMin;
         const medicalMax = form.travelMedicalMax || computedMedicalMax;
         const hasTravelNpCriteria = Boolean(form.travelNpCriteria);
+        const visibleTravelExtensionGroups = getTravelExtensionGroups(form.coverageType);
         const setTravelCoverage = (value) => {
           const defaults = applyTravelCoverageDefaults(value);
           setDraftSaved(false);
@@ -1557,8 +1567,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         };
         return (
           <div className="grid gap-4">
-            <SectionPanel title="Pilihan Asuransi">
-              <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={setTravelCoverage} disabled={!canEdit} options={TRAVEL_SAFE_COVERAGE_LABELS} required />
+            <SectionPanel title="Jenis Pertanggungan">
+              <FormSelect label="" value={form.coverageType} onChange={setTravelCoverage} disabled={!canEdit} options={TRAVEL_SAFE_COVERAGE_LABELS} required />
             </SectionPanel>
             <SectionPanel title="Nilai Pertanggungan">
               <div className="grid gap-3">
@@ -1651,7 +1661,7 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               <ToggleQuestionCard checked={form.travelAssistanceEnabled} disabled={!canEdit} title="Apakah terdapat bantuan medis dunia?" description="Centang jika Travel Safe memiliki tambahan perlindungan bantuan medis dunia." onToggle={(checked) => patchForm("travelAssistanceEnabled", checked)}>
               </ToggleQuestionCard>
               <div className="mt-2 grid gap-2">
-                {TRAVEL_SAFE_EXTENSION_GROUPS.map((group) => (
+                {visibleTravelExtensionGroups.map((group) => (
                   <div key={group.title} className="rounded-2xl border border-[#D8E1EA] bg-white p-4">
                     <div className="flex items-center justify-between gap-3">
                       <button
@@ -1728,8 +1738,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
         const packageCoverageLocked = productSlug === "trip-guard" || productSlug === "edu-protect";
         return (
           <div className="grid gap-4">
-            <SectionPanel title="Pilihan Pertanggungan">
-              <FormSelect label="Jenis Pertanggungan" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit || packageCoverageLocked} options={packageCoverageOptions} required />
+            <SectionPanel title="Jenis Pertanggungan">
+              <FormSelect label="" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit || packageCoverageLocked} options={packageCoverageOptions} required />
             </SectionPanel>
             <SectionPanel title="Risiko Sendiri">
               <ToggleQuestionCard checked={form.hasDeductible} disabled={!canEdit} title="Apakah terdapat risiko sendiri?" description="Centang jika pertanggungan memiliki deductible atau risiko sendiri." onToggle={(checked) => toggleOptionalFields("hasDeductible", checked, ["deductible"])}>
@@ -1750,10 +1760,10 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       }
       return (
         <div className="grid gap-4">
-          <SectionPanel title="Pilihan Asuransi">
+          <SectionPanel title="Jenis Pertanggungan">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="md:col-span-2">
-              <FormSelect label="Jenis Asuransi" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} placeholder="Pilih jenis asuransi sesuai polis induk" required />
+              <FormSelect label="" value={form.coverageType} onChange={(value) => patchForm("coverageType", value)} disabled={!canEdit} options={COVERAGE_OPTIONS} placeholder="Pilih jenis asuransi sesuai polis induk" required />
               </div>
               <div className={cls("md:col-span-2 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white", form.hasAgeLimit && "border-[#0A4D82] ring-4 ring-[#0A4D82]/10")}>
                 <label className={cls("flex min-h-[54px] items-center gap-3 px-3.5 py-3", canEdit ? "cursor-pointer" : "cursor-not-allowed bg-slate-50")}>
