@@ -1,5 +1,5 @@
 import React from "react";
-import { Bell, ChevronDown, FileText, Gauge, Headphones, Home, LayoutGrid, List, LogOut, Package, Search, Settings, Shield, ShoppingCart } from "lucide-react";
+import { Bell, ChevronDown, FileCheck2, FileSearch, Gauge, Headphones, Home, LayoutGrid, List, LogOut, Package, ReceiptText, Search, Settings, Shield } from "lucide-react";
 import { PRODUCTION_ASSETS } from "../../app/productionAssets.js";
 import { cls, formatRupiah, statusClass } from "../portalUtils.js";
 
@@ -56,9 +56,9 @@ export function TopBar({ sessionName, onGoHome }) {
 export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   const menus = [
     { key: "dashboard", label: "Dashboard", icon: Gauge },
-    { key: "policies", label: "Polis", icon: Shield },
-    { key: "claims", label: "Klaim", icon: FileText },
-    { key: "cart", label: "Keranjang", icon: ShoppingCart },
+    { key: "policies", label: "Polis", icon: FileCheck2 },
+    { key: "claims", label: "Klaim", icon: FileSearch },
+    { key: "cart", label: "Keranjang", icon: ReceiptText },
     { key: "help", label: "Bantuan", icon: Headphones },
     { key: "settings", label: "Setelan", icon: Settings },
   ];

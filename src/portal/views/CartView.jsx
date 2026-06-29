@@ -29,7 +29,7 @@ function BillingSummaryTile({ label, value }) {
   return (
     <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
       <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">{label}</div>
-      <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{value}</div>
+      <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{value}</div>
     </div>
   );
 }
@@ -70,7 +70,7 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
             <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{item.id} - {policy.policyNumber}</div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 text-[12px] xl:grid-cols-4">
             <BillingSummaryTile label="Status Tagihan" value={paid ? "Sudah Dibayar" : item.status} />
             <BillingSummaryTile label="Jatuh Tempo" value={item.dueDate} />
             <BillingSummaryTile label={actionNeeded ? "Tagihan" : "Jumlah"} value={actionNeeded ? "Belum ada tagihan" : `Rp ${formatRupiah(item.amount)}`} />
@@ -414,7 +414,7 @@ export function CartView({ billingItems, policies }) {
     <div className="space-y-3">
       <PageIntro
         title="Keranjang"
-        description="Lihat tagihan aktif, invoice, metode pembayaran, dan catatan transaksi polis."
+        description="Selesaikan pembayaran dan tindak lanjut polis Anda: bayar tagihan, lihat detail invoice, cek bukti bayar, dan pantau riwayat transaksi yang masih perlu diselesaikan."
       />
 
       <WorkPanel>

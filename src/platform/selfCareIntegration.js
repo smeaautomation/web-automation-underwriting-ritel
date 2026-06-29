@@ -30,12 +30,13 @@ function createPolicyCategory(policy) {
   return policy.category || policy.segment || policy.productType || "Perlindungan";
 }
 
-export function mapIssuedPolicyToPortalPolicy(policy) {
+export function mapIssuedPolicyToPortalPolicy(policy, customer) {
   return {
     id: policy.id,
     category: createPolicyCategory(policy),
     product: policy.productName || policy.product || "Produk Asuransi",
     objectName: policy.objectName || policy.insuredObject || policy.summary || "Objek pertanggungan",
+    insuredName: policy.insuredName || policy.holderName || policy.participant || policy.customerName || policy.customer?.name || customer?.displayName || customer?.name || "-",
     policyNumber: policy.policyNumber || policy.number || "-",
     insuredValue: Number(policy.insuredValue || policy.sumInsured || 0),
     annualPremium: Number(policy.annualPremium || policy.totalPremium || 0),
@@ -97,7 +98,7 @@ export function buildSelfCarePortalModel({
 } = {}) {
   return {
     sessionName: customer?.displayName || customer?.name || "Dita (External)",
-    policies: policies.map(mapIssuedPolicyToPortalPolicy),
+    policies: policies.map((policy) => mapIssuedPolicyToPortalPolicy(policy, customer)),
     claims: claims.map(mapClaimToPortalClaim),
     billingItems: invoices.map(mapInvoiceToPortalBilling),
     contacts,

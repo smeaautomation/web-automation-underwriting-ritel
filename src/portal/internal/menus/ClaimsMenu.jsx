@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, FileText, History, ListFilter, WalletCards, X } from "lucide-react";
+import { FileText, History, ListFilter, WalletCards, X } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { InternalPageActions } from "../InternalPageActions.jsx";
@@ -269,54 +269,47 @@ function ClaimCards({ rows, onOpen, onOpenHistory, onOpenPayment, openActionClai
   }
 
   return (
-    <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="space-y-2 p-3">
       {rows.map((row) => (
-        <article key={row.claimNo} className="rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
+        <article key={row.claimNo} className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)] transition-colors hover:border-[#BFD0E4]">
+          <div className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <h2 className="truncate text-[15px] font-medium text-[#041E42]">{row.claimant}</h2>
-              <div className="mt-1 truncate text-[12px] font-semibold text-[#5F7A99]">{row.policyNo}</div>
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#8FA3BA]">Klaim</div>
+              </div>
+              <div className="text-[13px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.claimant}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.product}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.objectName}</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#304B68]">{row.policyNo}</div>
             </div>
-          </div>
 
-          <div className="mt-4 rounded-lg border border-[#E7EDF4] bg-[#F8FAFC] p-3">
-            <div className="text-[12px] font-medium text-[#304B68]">{row.product}</div>
-            <div className="mt-1 truncate text-[11px] font-normal text-[#5F7A99]">{row.objectName}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-[12px] font-normal text-[#5F7A99]">
-              <Building2 className="h-3.5 w-3.5" strokeWidth={2.2} />
-              {row.branch}
+            <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Posisi Klaim</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.claimPosition}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Periode Polis</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.policyPeriodLabel}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Kerugian</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{row.lossDateLabel}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nilai Klaim</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{formatCurrency(row.claimAmount)}</div>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Posisi Klaim</div>
-              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.claimPosition}</div>
-            </div>
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Kerugian</div>
-              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.lossDateLabel}</div>
-            </div>
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Periode Polis</div>
-              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.policyPeriodLabel}</div>
-            </div>
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nilai Klaim</div>
-              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{formatCurrency(row.claimAmount)}</div>
-            </div>
-            <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tahap</div>
-              <div className="mt-1 truncate text-[12px] font-normal leading-5 text-[#0C2454]">{row.stage}</div>
-            </div>
-          </div>
-
-          <div className="mt-4 border-t border-[#E7EDF4] pt-3">
-            <div className="mt-3 flex justify-end">
+            <div className="relative w-full lg:w-auto lg:justify-self-end">
               <RowActionMenu
                 open={openActionClaimNo === row.claimNo}
                 onOpenChange={(nextOpen) => setOpenActionClaimNo(nextOpen ? row.claimNo : null)}
                 actions={buildClaimActions(row, onOpen, onOpenHistory, onOpenPayment)}
+                className="w-full lg:w-auto"
+                triggerClassName="h-11 w-full border-[#004B78] bg-[#004B78] !font-normal text-white hover:bg-[#003F65] lg:w-auto"
+                menuClassName="left-0 right-0 w-auto rounded-xl p-2 lg:left-auto lg:right-0 lg:w-[230px]"
               />
             </div>
           </div>
