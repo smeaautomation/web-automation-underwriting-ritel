@@ -61,7 +61,7 @@ const CLAUSE_LIBRARY = [
   { title: "Klausul Verifikasi Klaim & Identifikasi Peserta", wording: "Wording klausul akan ditampilkan dari database referensi." },
 ];
 const CLAUSE_OPTIONS = CLAUSE_LIBRARY.map((item) => item.title);
-const ACQUISITION_OPTIONS = ["Agen", "Broker", "Kanal Online", "Koasuransi Masuk", "Konsorsium", "Perbankan", "Pembiayaan", "Perseorangan", "Perusahaan"];
+const ACQUISITION_OPTIONS = ["Agen", "Broker", "Digital Channel", "Koasuransi Masuk", "Konsorsium", "Perbankan", "Pembiayaan", "Perseorangan", "Perusahaan"];
 const COVERAGE_OPTIONS = ["Kecelakaan Diri", "Kecelakaan Diri + Molest", "Kecelakaan Diri Anak Sekolah", "Kecelakaan Diri Crew Kapal", "Kecelakaan Diri Nelayan Mandiri", "Kecelakaan Diri Nelayan Non BPAN", "Kecelakaan Diri Pengunjung Wisata", "Kecelakaan Diri Wisatawan dan Tamu Hotel"];
 const TRIP_GUARD_COVERAGE_TYPE = "P.A Perjalanan";
 const TRIP_GUARD_COVERAGE_OPTIONS = [TRIP_GUARD_COVERAGE_TYPE];
@@ -214,7 +214,8 @@ const ACQUISITION_VALUE_ALIASES = {
   "PS Perusahaan": "Perusahaan",
   "Koas Masuk": "Koasuransi Masuk",
   Agent: "Agen",
-  "Online Channel": "Kanal Online",
+  "Online Channel": "Digital Channel",
+  "Kanal Online": "Digital Channel",
 };
 const CURRENCY_VALUE_ALIASES = {
   IDR: "Rupiah Indonesia (IDR)",
@@ -797,16 +798,26 @@ function buildSubmittedForm(form) {
 }
 
 function FormInput({ label, value, onChange, placeholder = "", readOnly = false, type = "text", icon: Icon = null, prefix = "", required = false }) {
+  const inputRef = React.useRef(null);
+  const isDateInput = type === "date";
+
+  function openDatePicker() {
+    if (!isDateInput || readOnly || !inputRef.current) return;
+    inputRef.current.focus();
+    if (typeof inputRef.current.showPicker === "function") inputRef.current.showPicker();
+  }
+
   return (
     <label className="block">
       <span className="mb-1.5 block text-[13px] font-semibold text-slate-800">
         {label}
         {required ? <span className="ml-1 text-red-500">*</span> : null}
       </span>
-      <div className="relative">
+      <div className={cls("relative", isDateInput && !readOnly && "cursor-pointer")} onClick={openDatePicker}>
         {Icon ? <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E9AB6]" aria-hidden="true" /> : null}
         {prefix ? <span className={cls("pointer-events-none absolute top-1/2 -translate-y-1/2 text-[13px] text-slate-500", Icon ? "left-9" : "left-3.5")} aria-hidden="true">{prefix}</span> : null}
         <input
+          ref={inputRef}
           type={type}
           value={value || ""}
           readOnly={readOnly}
@@ -870,13 +881,13 @@ function FormFileUpload({ label, value, onChange, disabled = false, multiple = f
       <div className={cls("rounded-[10px] border border-[#D5DDE6] bg-white p-2", disabled && "bg-slate-50")}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-slate-50 px-3 text-[13px] text-slate-800">
-            <FileText className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <Upload className="h-4 w-4 shrink-0 text-[#7E9AB6]" aria-hidden="true" />
             <span className={cls("min-w-0 truncate", !documents.length && "text-slate-500")}>{documents.length ? `${documents.length} dokumen dipilih` : "Belum ada dokumen dipilih"}</span>
           </div>
           <div className="flex gap-2">
             <label className={cls("inline-flex h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium transition", disabled ? "cursor-not-allowed bg-slate-200 text-slate-400" : "border border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50")}>
               <Upload className="h-4 w-4" aria-hidden="true" />
-              {documents.length ? "Tambah Dokumen" : ""}
+              {documents.length ? "Tambah Dokumen" : "Unggah Dokumen"}
               <input
                 type="file"
                 className="sr-only"
@@ -1468,8 +1479,8 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
               <div className="md:col-span-2">
                 <div className="mb-2 text-[13px] font-semibold text-slate-800">Jangka Waktu</div>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
-                  <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="text" placeholder="dd-mm-yyyy" icon={CalendarDays} required />
+                  <FormInput label="Mulai" value={toDateInputValue(form.startDate)} onChange={(value) => patchForm("startDate", fromDateInputValue(value))} readOnly={!canEdit} type="date" icon={CalendarDays} required />
+                  <FormInput label="Berakhir" value={toDateInputValue(form.endDate)} onChange={(value) => patchForm("endDate", fromDateInputValue(value))} readOnly={!canEdit} type="date" icon={CalendarDays} required />
                 </div>
               </div>
             </div>
@@ -2023,7 +2034,17 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
                   </label>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[12px] leading-5 text-slate-500">Klausul yang dipilih akan muncul di daftar klausul/endorsemen yang melekat pada Polis Induk.</div>
-                    <button type="button" disabled={!canEdit} onClick={() => setClauseLibraryOpen((value) => !value)} className="h-8 rounded-lg border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE] disabled:cursor-not-allowed disabled:text-slate-400">
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => setClauseLibraryOpen((value) => !value)}
+                      className={cls(
+                        "h-8 rounded-lg border px-3 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:text-slate-400",
+                        clauseLibraryOpen
+                          ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          : "border-[#D5DDE6] bg-white text-[#0A4D82] hover:bg-[#F8FBFE]",
+                      )}
+                    >
                       {clauseLibraryOpen ? "Tutup Daftar Klausul" : "Lihat Daftar Klausul"}
                     </button>
                   </div>
@@ -2195,20 +2216,29 @@ function LightweightRekananConfigPage({ productSlug, row, renewal = false, detai
       />
       <WorkPanel>
         <div className="rounded-xl border border-[#D9E1EA] bg-white p-3">
-          <div className="flex flex-wrap gap-2">
-            {FORM_STEP_TABS.map((tab, index) => {
-              const StepIcon = tab.icon;
-              const tone = getTabTone({ index, activeIndex: stepIndex, completion: stepCompletion, validationAttempted });
-              const hasError = tone === "error" || tone === "activeError";
-              const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
-              return (
-                <button key={tab.label} type="button" onClick={() => goToStep(index)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition", isActive ? "border-[#005BAC] bg-[#005BAC] text-white" : hasError ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-blue-50")}>
-                  <StepIcon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                  {tab.label}
-                  {hasError ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {FORM_STEP_TABS.map((tab, index) => {
+                const StepIcon = tab.icon;
+                const tone = getTabTone({ index, activeIndex: stepIndex, completion: stepCompletion, validationAttempted });
+                const hasError = tone === "error" || tone === "activeError";
+                const isActive = tone === "active" || tone === "activeComplete" || tone === "activeError";
+                return (
+                  <button key={tab.label} type="button" onClick={() => goToStep(index)} className={cls("inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition", isActive ? "border-[#005BAC] bg-[#005BAC] text-white" : hasError ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-blue-50")}>
+                    <StepIcon className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    {tab.label}
+                    {hasError ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex h-10 items-center rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#304B68] transition hover:bg-[#F8FAFC]"
+            >
+              Kembali
+            </button>
           </div>
           <div className="mt-3 rounded-lg bg-[#F8FBFE] px-3 py-2 text-[12px] font-normal text-[#304B68]">
             {FORM_STEPS[stepIndex]}: {currentStepErrors.length ? `${currentStepErrors.length} hal masih perlu dilengkapi` : "Lengkap"}
