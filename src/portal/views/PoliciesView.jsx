@@ -471,7 +471,7 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
     <div className="space-y-3">
       <PageIntro
         title="Polis"
-        description="Kelola polis Anda: lihat detail perlindungan, buka file polis, unduh dokumen, ajukan klaim, ubah data polis, cetak polis, atau batalkan polis yang masih aktif."
+        description="Kelola polis aktif, dokumen, klaim, perubahan, cetak, dan pembatalan."
       />
 
       <WorkPanel>
