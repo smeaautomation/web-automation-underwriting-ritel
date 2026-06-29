@@ -59,9 +59,10 @@ export default function PersonalPolicyPortal({
         billingItems={billingItems}
         selectedPolicyId={selectedPolicyId}
         setSelectedPolicyId={setSelectedPolicyId}
+        onGoHome={onGoHome}
       />
     );
-  }, [activeMenu, billingItems, claims, contacts, handleMenuChange, policies, selectedPolicyId, sessionName]);
+  }, [activeMenu, billingItems, claims, contacts, handleMenuChange, onGoHome, policies, selectedPolicyId, sessionName]);
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]">
