@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, FileText, History, ListFilter, WalletCards } from "lucide-react";
+import { Building2, FileText, History, ListFilter, WalletCards, X } from "lucide-react";
 
 import { PageIntro, WorkPanel } from "../menuShared.jsx";
 import { InternalPageActions } from "../InternalPageActions.jsx";
@@ -191,9 +191,9 @@ function SummaryCard({ icon, label, value, note }) {
 
 function DetailField({ label, value }) {
   return (
-    <div className="rounded-lg border border-[#D9E1EA] bg-[#FBFCFE] p-3">
-      <div className="text-[11px] font-bold uppercase text-[#5F7A99]">{label}</div>
-      <div className="mt-1 text-[13px] font-black text-[#041E42]">{value}</div>
+    <div className="min-w-0 rounded-lg border border-[#E3EAF2] bg-white px-3 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8FA3BA]">{label}</div>
+      <div className="mt-1 truncate text-[12px] leading-5 text-[#0C2454]">{value}</div>
     </div>
   );
 }
@@ -213,7 +213,7 @@ function ClaimDetailView({ claim, onBack }) {
               <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{claim.claimNo} - {claim.claimant}</div>
             </div>
             <button type="button" onClick={onBack} aria-label="Tutup detail klaim" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
-              <span aria-hidden="true">×</span>
+              <X className="h-4 w-4" />
             </button>
           </div>
 
@@ -237,7 +237,7 @@ function ClaimDetailView({ claim, onBack }) {
           </div>
 
           <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 md:px-4">
-            <div className="mb-2 text-[12px] font-semibold text-[#041E42]">Data Pelaporan</div>
+            <div className="mb-2 text-[12px] font-medium text-[#0C2454]">Data Pelaporan</div>
             <div className="grid gap-2 sm:grid-cols-2">
               <DetailField label="Nomor Klaim" value={claim.claimNo} />
               <DetailField label="Cabang" value={claim.branch} />
@@ -247,7 +247,7 @@ function ClaimDetailView({ claim, onBack }) {
           </section>
 
           <section className="rounded-xl border border-[#D9E1EA] bg-white px-3 py-3 md:px-4">
-            <div className="mb-2 text-[12px] font-semibold text-[#041E42]">Ringkasan Nilai Klaim</div>
+            <div className="mb-2 text-[12px] font-medium text-[#0C2454]">Ringkasan Nilai Klaim</div>
             <div className="grid gap-2 sm:grid-cols-3">
               <DetailField label="Nilai Klaim" value={formatCurrency(claim.claimAmount)} />
               <DetailField label="Nilai Dibayar" value={formatCurrency(claim.paidAmount)} />
@@ -352,7 +352,7 @@ function ClaimPaymentModal({ claim, onClose }) {
               <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{claim.claimNo} - {claim.claimant}</div>
             </div>
             <button type="button" onClick={onClose} aria-label="Tutup pembayaran klaim" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]">
-              <span aria-hidden="true">×</span>
+              <X className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -554,3 +554,4 @@ function ClaimHistoryModal({ row, onClose }) {
     />
   );
 }
+

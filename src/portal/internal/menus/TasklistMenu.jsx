@@ -30,8 +30,8 @@ const TASK_TABLE_COLUMNS = [
   { label: "Nomor Tasklist", key: "taskNo" },
   { label: "Produk", key: "product" },
   { label: "Perubahan", key: "changeSummary" },
-  { label: "Status", key: "currentPosition" },
   { label: "Tanggal Masuk", key: "dueDate" },
+  { label: "Status", key: "currentPosition" },
   { label: "Aksi", key: "actions", sortable: false },
 ];
 
@@ -555,8 +555,8 @@ function TaskTable({ rows, sortConfig, onSort, statusFilters, activeStatus, onSt
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                 <TaskChangesList changes={row.changes} compact limit={2} />
               </td>
-              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.currentPosition}</td>
               <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.dueDateLabel}</td>
+              <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.currentPosition}</td>
               <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                 <RowActionMenu
                   open={openActionId === row.id}
@@ -663,16 +663,16 @@ function TaskCards({ rows, onOpenHistory, onOpenReview, openActionId, setOpenAct
 
             <div className="grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
-                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status</div>
-                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.currentPosition}</div>
-              </div>
-              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Nomor Tasklist</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.taskNo}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tanggal Masuk</div>
                 <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.dueDateLabel}</div>
+              </div>
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
+                <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Status</div>
+                <div className="mt-1 text-[12px] font-normal leading-5 tracking-normal text-[#0C2454]">{row.currentPosition}</div>
               </div>
               <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-2">
                 <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Perubahan</div>

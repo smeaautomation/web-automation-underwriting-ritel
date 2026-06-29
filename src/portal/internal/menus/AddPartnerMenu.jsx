@@ -4,6 +4,7 @@ import {
   Building2,
   Bike,
   Car,
+  ChevronRight,
   CreditCard,
   Eye,
   GraduationCap,
@@ -117,8 +118,17 @@ const REKANAN_ROWS = [
   },
 ];
 
-const PRODUCT_PICKER_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
+const PRODUCT_PICKER_TITLES = PRODUCTS.map((product) => product.title);
+const ENABLED_REKANAN_PRODUCT_TITLES = ["Life Guard", "Trip Guard", "Edu Protect", "Travel Safe"];
 const ALL_FILTER_LABEL = "Semua";
+const PRODUCT_PICKER_CATEGORIES = [
+  { key: ALL_FILTER_LABEL, label: ALL_FILTER_LABEL, icon: CreditCard },
+  { key: "Properti", label: "Properti", icon: Building2 },
+  { key: "Mobil", label: "Mobil", icon: Car },
+  { key: "Motor", label: "Motor", icon: Bike },
+  { key: "Personal", label: "Personal", icon: User },
+  { key: "Lainnya", label: "Lainnya", icon: CreditCard },
+];
 const BRANCH_OPTIONS = ["Semua Cabang", "Digital Channel", "Head Office", "RO Bandung", "RO Jakarta", "RO Yogyakarta"];
 const PRODUCT_TEMPLATE_META = {
   "Life Guard": { icon: Shield, code: "705", template: "Polis Induk Kecelakaan Diri" },
@@ -153,6 +163,18 @@ function productSlug(title) {
 
 function productTitleFromSlug(slug) {
   return PRODUCT_PICKER_TITLES.find((title) => productSlug(title) === slug) || "";
+}
+
+function productPickerCategory(product) {
+  if (product.category === "Harta Benda") return "Properti";
+  if (/sepeda motor|motor/i.test(product.title)) return "Motor";
+  if (/mobil/i.test(product.title)) return "Mobil";
+  if (product.category === "Kecelakaan Diri") return "Personal";
+  return "Lainnya";
+}
+
+function matchesProductPickerCategory(product, categoryKey) {
+  return categoryKey === ALL_FILTER_LABEL || productPickerCategory(product) === categoryKey;
 }
 
 function readConfigParams() {
@@ -293,13 +315,18 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
   const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
   const pickerProducts = PRODUCT_PICKER_TITLES.map((title) => {
     const product = productByTitle(title);
-    return { ...product, pickerTitle: title, meta: PRODUCT_TEMPLATE_META[title] || { icon: Shield, code: "", template: "Template Rekanan" } };
+    return {
+      ...product,
+      pickerTitle: title,
+      pickerCategory: productPickerCategory(product),
+      disabled: !ENABLED_REKANAN_PRODUCT_TITLES.includes(title),
+      meta: PRODUCT_TEMPLATE_META[title] || { icon: categoryIcon(productPickerCategory(product)), code: "", template: "Template Rekanan" },
+    };
   });
-  const pickerCategories = [ALL_FILTER_LABEL, ...Array.from(new Set(pickerProducts.map((product) => product.category).filter(Boolean)))];
   const filteredPickerProducts = pickerProducts.filter((product) => {
     const keyword = productSearch.trim().toLowerCase();
-    const matchesCategory = productCategory === ALL_FILTER_LABEL || product.category === productCategory;
-    const searchable = [product.title, product.category, product.desc, product.meta.code, product.meta.template].join(" ").toLowerCase();
+    const matchesCategory = matchesProductPickerCategory(product, productCategory);
+    const searchable = [product.title, product.category, product.pickerCategory, product.desc].join(" ").toLowerCase();
     return matchesCategory && (!keyword || searchable.includes(keyword));
   });
 
@@ -445,58 +472,92 @@ export default function AddPartnerMenu({ staffRole = "Maker" }) {
       <RekananHistoryModal row={historyTarget} onClose={() => setHistoryTarget(null)} />
 
       {modalOpen ? (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-[#061B49]/40 p-3 md:place-items-center">
+        <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
           <button type="button" aria-label="Tutup pilih produk" onClick={() => setModalOpen(false)} className="absolute inset-0" />
-          <div className="relative max-h-[calc(100vh-48px)] w-full max-w-[760px] overflow-hidden rounded-xl border border-[#DCE5F2] bg-white shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-[#E6EDF7] px-4 py-4">
-              <div>
-                <div className="inline-flex items-center gap-2 text-[15px] font-bold text-[#061B49]"><BadgeCheck className="h-4 w-4 text-[#005FD7]" />Pilih Produk Rekanan</div>
-                <div className="mt-1 text-[12px] font-semibold text-[#65759B]">Pilih produk yang akan dikonfigurasi untuk rekanan ini. {PRODUCT_PICKER_TITLES.length} produk tersedia.</div>
+          <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[720px] flex-col overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+            <div className="border-b border-[#E3EAF2] px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[13px] font-normal leading-5 text-[#0C2454]">
+                    <BadgeCheck className="h-4 w-4 text-[#1B4F86]" />
+                    Pilih Produk Rekanan
+                  </div>
+                  <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">Pilih produk yang akan dikonfigurasi untuk rekanan ini. {PRODUCT_PICKER_TITLES.length} produk tersedia.</div>
+                </div>
+                <button type="button" onClick={() => setModalOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] transition-colors duration-200 hover:bg-[#F8FAFC]" aria-label="Tutup pilih produk">
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button type="button" onClick={() => setModalOpen(false)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#DCE5F2] bg-white text-[#526488] hover:bg-[#F3F8FF]" aria-label="Tutup pilih produk"><X className="h-4 w-4" /></button>
             </div>
-            <div className="grid max-h-[520px] gap-3 overflow-auto bg-[#F8FBFF] p-3">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-[#DCE5F2] bg-white px-3 transition focus-within:border-[#005FD7] focus-within:ring-2 focus-within:ring-blue-100">
-                <Search className="h-4 w-4 shrink-0 text-[#5F7A99]" aria-hidden="true" />
-                <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Cari produk" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13px] font-semibold text-[#0C2454] outline-none placeholder:text-[#7E93AA]" />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {pickerCategories.map((item) => (
-                  <button key={item} type="button" onClick={() => setProductCategory(item)} className={cls("h-8 rounded-full border px-3 text-[11px] font-bold transition", productCategory === item ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#DCE5F2] bg-white text-[#304B68] hover:bg-[#EEF5FA]")}>
-                    {item}
-                  </button>
-                ))}
+            <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
+              <div className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] p-3">
+                <div className="grid gap-3">
+                  <label className="flex h-11 items-center gap-2 rounded-xl border border-[#D9E1EA] bg-white px-3 transition focus-within:border-[#005FD7] focus-within:ring-2 focus-within:ring-blue-100">
+                    <span className="sr-only">Cari produk rekanan</span>
+                    <Search className="h-4 w-4 shrink-0 text-[#5F7A99]" aria-hidden="true" />
+                    <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Cari produk" className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13px] leading-5 text-[#0C2454] outline-none placeholder:text-[#7E93AA]" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {PRODUCT_PICKER_CATEGORIES.map((item) => {
+                      const Icon = item.icon;
+                      const active = productCategory === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => setProductCategory(item.key)}
+                          className={cls(
+                            "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[11px] font-semibold transition-colors duration-200",
+                            active ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#D9E1EA] bg-white text-[#304B68] hover:bg-[#F8FAFC]",
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5" aria-hidden="true" strokeWidth={2.2} />
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {filteredPickerProducts.length ? (
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {filteredPickerProducts.map((product) => {
+                        const ProductIcon = product.meta.icon;
+                        return (
+                          <button
+                            key={product.pickerTitle}
+                            type="button"
+                            onClick={() => openConfigPage(product.pickerTitle)}
+                            disabled={product.disabled}
+                            className={cls(
+                              "group flex min-h-[72px] items-center gap-3 rounded-xl border border-[#D9E1EA] bg-white px-4 py-3 text-left transition-colors duration-200",
+                              product.disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#BFD0E4] hover:bg-[#FCFDFE]",
+                            )}
+                          >
+                            <span className={cls("grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors duration-200", product.disabled ? "bg-[#F3F6FA] text-[#8FA3BA]" : "bg-[#EEF5FF] text-[#005FD7] group-hover:bg-[#E2EEFF]")}>
+                              <ProductIcon className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[14px] font-medium leading-5 text-[#0C2454]">{product.title}</span>
+                              <span className="mt-1 block truncate text-[11px] leading-4 text-[#5F7A99]">{product.pickerCategory}</span>
+                            </span>
+                            {product.disabled ? (
+                              <span className="shrink-0 rounded-lg border border-[#D9E1EA] bg-[#FBFCFE] px-2 py-1 text-[10px] font-medium text-[#5F7A99]">Belum tersedia</span>
+                            ) : (
+                              <span className="text-[#8FA3BA] transition-colors duration-200 group-hover:text-[#1B4F86]">
+                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-[#D9E1EA] bg-white px-4 py-8 text-center">
+                      <div className="text-[13px] font-semibold text-[#0C2454]">Produk tidak ditemukan.</div>
+                      <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">Coba kata kunci atau kategori lain.</div>
+                    </div>
+                  )}
+                </div>
               </div>
-              {filteredPickerProducts.length ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {filteredPickerProducts.map((product) => {
-                const ProductIcon = product.meta.icon;
-                return (
-                    <button key={product.pickerTitle} type="button" onClick={() => openConfigPage(product.pickerTitle)} className="group grid min-h-[150px] gap-3 rounded-xl border border-[#DCE5F2] bg-white p-3 text-left transition hover:border-[#005FD7] hover:shadow-[0_10px_24px_rgba(0,95,215,0.12)]">
-                      <span className="flex items-start gap-3">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#EEF5FF] text-[#005FD7] transition group-hover:bg-[#005FD7] group-hover:text-white">
-                        <ProductIcon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-black text-[#061B49]">{product.title}</span>
-                        <span className="mt-1 inline-flex rounded-full bg-[#EEF5FA] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#004B78]">{product.category}</span>
-                      </span>
-                    </span>
-                    <span className="text-[12px] font-medium leading-5 text-[#5F7A99]">{product.desc || "Konfigurasi produk rekanan."}</span>
-                    <span className="flex flex-wrap items-center gap-2">
-                      {product.meta.code ? <span className="rounded-md border border-[#DCE5F2] bg-[#F8FBFF] px-2 py-1 text-[10px] font-black text-[#526488]">COB {product.meta.code}</span> : null}
-                      <span className="rounded-md bg-[#F3F8FF] px-2 py-1 text-[10px] font-black text-[#005FD7] transition group-hover:bg-[#005FD7] group-hover:text-white">{product.meta.template}</span>
-                    </span>
-                  </button>
-                );
-                  })}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-[#DCE5F2] bg-white px-4 py-8 text-center">
-                  <div className="text-sm font-bold text-[#061B49]">Produk tidak ditemukan.</div>
-                  <div className="mt-1 text-[12px] font-medium text-[#65759B]">Coba kata kunci atau kategori lain.</div>
-                </div>
-              )}
             </div>
           </div>
         </div>
