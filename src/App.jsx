@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import JourneyRouter from "./app/JourneyRouter.jsx";
 import ProductionHome from "./app/ProductionHome.jsx";
+import PublicPolicyVerificationPage from "./app/PublicPolicyVerificationPage.jsx";
 import SsoLoginPage from "./app/SsoLoginPage.jsx";
 import { useOperatingRecords } from "./app/useOperatingRecords.js";
 import {
@@ -122,6 +123,20 @@ export default function App() {
           setSessionRole(session.sessionRole);
           setActiveJourney(session.sessionRole === "internal" ? "internal-workspace" : "");
           setShowSsoLogin(false);
+        }}
+      />
+    );
+  }
+
+  if (typeof window !== "undefined" && window.location.pathname.startsWith("/verify/")) {
+    const token = decodeURIComponent(window.location.pathname.replace(/^\/verify\//, "").split("/")[0] || "");
+    return (
+      <PublicPolicyVerificationPage
+        token={token}
+        onBack={() => {
+          clearSharedJourneyParams();
+          window.history.pushState({}, "", "/");
+          setActiveJourney("");
         }}
       />
     );
