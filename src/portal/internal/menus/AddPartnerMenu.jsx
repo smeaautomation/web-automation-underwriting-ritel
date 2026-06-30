@@ -235,10 +235,7 @@ function RekananHistoryModal({ row, onClose }) {
       subtitle={`${row.partnerName} - ${row.product}`}
       items={historyItems}
       summary={`${row.policyNo} - ${row.periodLabel}`}
-      badges={[
-        { label: row.status, tone: "border-amber-200 bg-amber-50 text-amber-800" },
-        { label: row.pic, tone: "border-[#D9E1EA] bg-white text-[#5F7A99]" },
-      ]}
+      badges={[row.pic]}
       ariaLabel="Tutup riwayat rekanan"
       onClose={onClose}
     />

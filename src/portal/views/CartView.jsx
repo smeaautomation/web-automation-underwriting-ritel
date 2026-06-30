@@ -1,21 +1,24 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, CreditCard, FileText, History } from "lucide-react";
 import { buildNextSortConfig, cls, findPolicy, formatRupiah, policyCategory, sortRowsByColumn } from "../portalUtils.js";
+import { buildPortalBillingItems, getBillingType } from "../portalWorkflow.js";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
 import { PageIntro, PortalListViewToggle, PortalSortableHeader, Toolbar, WorkPanel } from "../components/portalComponents.jsx";
 
 const CART_TABLE_COLUMNS = [
+  { label: "Jenis", key: "type" },
   { label: "Status", key: "status" },
   { label: "Judul", key: "title" },
   { label: "Produk", key: "product" },
   { label: "Nomor", key: "id" },
-  { label: "Jatuh Tempo", key: "dueDate" },
-  { label: "Jumlah/Tagihan", key: "amount" },
-  { label: "Metode/Tahap", key: "method" },
+  { label: "Batas Waktu", key: "dueDate" },
+  { label: "Nominal", key: "amount" },
+  { label: "Tindak Lanjut", key: "method" },
   { label: "Aksi", key: "actions", sortable: false },
 ];
 
 const CART_SORT_ACCESSORS = {
+  type: ({ item }) => getBillingType(item).label,
   status: ({ item }) => item.status,
   title: ({ item }) => item.title,
   product: ({ policy }) => policy.product,
@@ -56,6 +59,7 @@ function BillingActionButton({ children, icon: Icon, variant = "outline", onClic
 function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
   const paid = item.status === "Lunas";
   const actionNeeded = item.status === "Perlu Tindakan";
+  const billingType = getBillingType(item);
 
   return (
     <article className="relative overflow-visible rounded-2xl border border-[#D9E1EA] bg-white shadow-[0_6px_18px_rgba(4,30,66,0.035)]">
@@ -63,7 +67,7 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.85fr)_auto] lg:items-center">
           <div className="min-w-0">
             <div className="mb-2 flex items-start justify-between gap-3">
-              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">Keranjang</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8FA3BA]">{billingType.label}</div>
             </div>
             <div className="text-[13px] font-normal leading-5 text-[#0C2454]">{item.title}</div>
             <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{policy.product}</div>
@@ -71,11 +75,11 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[12px] xl:grid-cols-4">
-            <BillingSummaryTile label="Status Tagihan" value={paid ? "Sudah Dibayar" : item.status} />
-            <BillingSummaryTile label="Jatuh Tempo" value={item.dueDate} />
-            <BillingSummaryTile label={actionNeeded ? "Tagihan" : "Jumlah"} value={actionNeeded ? "Belum ada tagihan" : `Rp ${formatRupiah(item.amount)}`} />
+            <BillingSummaryTile label="Status" value={paid ? "Sudah Dibayar" : item.status} />
+            <BillingSummaryTile label="Batas Waktu" value={item.dueDate} />
+            <BillingSummaryTile label={billingType.amountLabel} value={billingType.amountValue} />
             <div>
-              <BillingSummaryTile label={actionNeeded ? "Tahap" : "Metode"} value={item.method || "-"} />
+              <BillingSummaryTile label={billingType.methodLabel} value={item.method || "-"} />
             </div>
           </div>
 
@@ -94,14 +98,16 @@ function BillingCard({ item, policy, expanded, onToggle, onOpenAction }) {
               <div className="absolute left-0 right-0 z-20 mt-2 rounded-xl border border-[#D9E1EA] bg-white p-2 shadow-xl lg:left-auto lg:right-0 lg:w-[230px]">
                 <div className="grid gap-1.5">
                   <BillingActionButton icon={paid || actionNeeded ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : actionNeeded ? "continue" : "pay", item, policy)}>
-                    {paid ? "Lihat Bukti Bayar" : actionNeeded ? "Lanjutkan" : "Bayar Tagihan"}
+                    {billingType.actionLabel}
                   </BillingActionButton>
                   <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>
-                    Detail Tagihan
+                    {actionNeeded ? "Detail Tindakan" : "Detail Tagihan"}
                   </BillingActionButton>
-                  <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>
-                    Lihat Invoice
-                  </BillingActionButton>
+                  {!actionNeeded ? (
+                    <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>
+                      Lihat Invoice
+                    </BillingActionButton>
+                  ) : null}
                   <BillingActionButton icon={History} onClick={() => onOpenAction("history", item, policy)}>
                     Lihat Riwayat
                   </BillingActionButton>
@@ -143,15 +149,17 @@ function BillingTable({ rows, sortConfig, onSort, expandedId, onToggle, onOpenAc
               const actionNeeded = item.status === "Perlu Tindakan";
               const paid = item.status === "Lunas";
               const actionsOpen = expandedId === item.id;
+              const billingType = getBillingType(item);
               return (
                 <React.Fragment key={item.id}>
                   <tr className="hover:bg-[#F8FAFC]">
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{billingType.shortLabel}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{paid ? "Sudah Dibayar" : item.status}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{item.title}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{policy.product}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{item.id}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{item.dueDate}</td>
-                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{actionNeeded ? "Belum ada tagihan" : `Rp ${formatRupiah(item.amount)}`}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-top text-[#041E42]">{billingType.amountValue}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top text-[#304B68]">{item.method || "-"}</td>
                     <td className="whitespace-nowrap px-4 py-4 align-top">
                       <button type="button" onClick={() => onToggle(item.id)} className="inline-flex h-10 min-w-[88px] items-center justify-center gap-1.5 rounded-lg border border-[#D9E1EA] bg-white px-3 text-[12px] font-medium text-[#004B78] shadow-sm transition hover:bg-[#F8FAFC]" aria-expanded={actionsOpen}>
@@ -164,13 +172,13 @@ function BillingTable({ rows, sortConfig, onSort, expandedId, onToggle, onOpenAc
                     <tr className="bg-[#FBFCFE]">
                       <td colSpan={CART_TABLE_COLUMNS.length} className="px-4 pb-4 pt-0">
                         <div className="rounded-xl bg-white p-3 shadow-[0_4px_12px_rgba(4,30,66,0.035)] ring-1 ring-[#E3EAF2]">
-                          <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">Aksi Tagihan</div>
+                          <div className="text-[11px] font-normal uppercase tracking-[0.14em] text-[#8FA3BA]">{actionNeeded ? "Aksi Tindakan" : "Aksi Tagihan"}</div>
                           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                             <BillingActionButton icon={paid || actionNeeded ? FileText : CreditCard} variant="primary" onClick={() => onOpenAction(paid ? "invoice" : actionNeeded ? "continue" : "pay", item, policy)}>
-                              {paid ? "Lihat Bukti Bayar" : actionNeeded ? "Lanjutkan" : "Bayar Tagihan"}
+                              {billingType.actionLabel}
                             </BillingActionButton>
-                            <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>Detail Tagihan</BillingActionButton>
-                            <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>Lihat Invoice</BillingActionButton>
+                            <BillingActionButton icon={FileText} onClick={() => onOpenAction("detail", item, policy)}>{actionNeeded ? "Detail Tindakan" : "Detail Tagihan"}</BillingActionButton>
+                            {!actionNeeded ? <BillingActionButton icon={FileText} onClick={() => onOpenAction("invoice", item, policy)}>Lihat Invoice</BillingActionButton> : null}
                             <BillingActionButton icon={History} onClick={() => onOpenAction("history", item, policy)}>Lihat Riwayat</BillingActionButton>
                           </div>
                         </div>
@@ -217,16 +225,19 @@ function BillingActionModal({ target, onClose }) {
   if (!target) return null;
   const { action, item, policy } = target;
   const actionNeeded = item.status === "Perlu Tindakan";
-  const title = action === "pay" ? "Bayar Tagihan" : action === "continue" ? "Lanjutkan Tindakan" : action === "invoice" ? "Invoice" : action === "history" ? "Riwayat Tagihan" : "Detail Tagihan";
+  const billingType = getBillingType(item);
+  const title = action === "pay" ? "Bayar Tagihan" : action === "continue" ? billingType.actionLabel : action === "invoice" ? (item.status === "Lunas" ? "Bukti Pembayaran" : "Invoice") : action === "history" ? "Riwayat Transaksi" : actionNeeded ? "Detail Tindakan" : "Detail Tagihan";
   const description = action === "pay"
     ? "Lanjutkan pembayaran untuk tagihan aktif ini. Setelah pembayaran berhasil, status akan tercatat pada transaksi polis."
     : action === "continue"
       ? (item.helper || "Lengkapi tindakan ini agar proses polis bisa dilanjutkan.")
     : action === "invoice"
-      ? "Invoice tagihan dapat digunakan sebagai referensi pembayaran dan arsip transaksi."
+      ? (item.status === "Lunas" ? "Bukti pembayaran ini digunakan sebagai arsip transaksi yang sudah tercatat." : "Invoice tagihan dapat digunakan sebagai referensi pembayaran dan arsip transaksi.")
       : action === "history"
-        ? "Riwayat ini menunjukkan perubahan status tagihan dan keterkaitannya dengan polis."
-        : "Rincian tagihan mengikuti data polis, metode pembayaran, dan catatan transaksi terkait.";
+        ? "Riwayat ini menunjukkan perubahan status transaksi dan keterkaitannya dengan polis."
+        : actionNeeded
+          ? "Rincian tindakan mengikuti data transaksi polis yang perlu dilengkapi sebelum proses berikutnya berjalan."
+          : "Rincian tagihan mengikuti data polis, metode pembayaran, dan catatan transaksi terkait.";
   const historyItems = action === "history" ? buildBillingHistory(item, policy) : [];
 
   return (
@@ -245,10 +256,18 @@ function BillingActionModal({ target, onClose }) {
         </div>
         <div className="px-4 py-4">
           <div className="rounded-xl border border-[#CFE3F5] bg-[#F7FBFF] px-3 py-3">
-            <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#7E91A8]">{actionNeeded ? "Status Tindakan" : "Total Tagihan"}</div>
-            <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">{actionNeeded ? item.status : `Rp ${formatRupiah(item.amount)}`}</div>
+            <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#7E91A8]">{actionNeeded ? "Tindakan Yang Diperlukan" : "Total Tagihan"}</div>
+            <div className="mt-1 text-[20px] font-normal leading-none text-[#0C2454]">{actionNeeded ? billingType.actionLabel : `Rp ${formatRupiah(item.amount)}`}</div>
             <div className="mt-2 text-[12px] font-normal leading-5 text-[#5F7A99]">{description}</div>
           </div>
+          {action !== "history" ? (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <BillingSummaryTile label="Produk" value={policy.product} />
+              <BillingSummaryTile label="Batas Waktu" value={item.dueDate} />
+              <BillingSummaryTile label="Nomor Transaksi" value={item.id} />
+              <BillingSummaryTile label="Nomor Polis" value={policy.policyNumber} />
+            </div>
+          ) : null}
           {historyItems.length ? (
             <div className="mt-3 space-y-2">
               {historyItems.map((entry) => (
@@ -265,11 +284,13 @@ function BillingActionModal({ target, onClose }) {
         </div>
         <div className="flex flex-col gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="h-9 rounded-lg border border-[#D9E1EA] px-4 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-white">
-            Batal
+            Tutup
           </button>
-          <button type="button" onClick={onClose} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]">
-            Mengerti
-          </button>
+          {action === "pay" || action === "continue" ? (
+            <button type="button" onClick={onClose} className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]">
+              {action === "pay" ? "Lanjut Bayar" : billingType.actionLabel}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>
@@ -284,103 +305,7 @@ export function CartView({ billingItems, policies }) {
   const [actionTarget, setActionTarget] = useState(null);
   const [viewMode, setViewMode] = useState("card");
   const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
-
-  const demoBillingItems = useMemo(() => {
-    const primaryPolicy = policies[0];
-    const vehiclePolicy = policies[1] || primaryPolicy;
-    const travelPolicy = policies[2] || primaryPolicy;
-    const renewalPolicy = policies.find((policy) => policy.id === "policy-renewal") || vehiclePolicy;
-    const printPolicy = policies.find((policy) => policy.id === "policy-print-confirm") || primaryPolicy;
-    const changePolicy = policies.find((policy) => policy.id === "policy-change-docs") || primaryPolicy;
-    const cancelPolicy = policies.find((policy) => policy.id === "policy-cancel-draft") || primaryPolicy;
-
-    if (!primaryPolicy) return billingItems;
-
-    return [
-      {
-        id: "ACT-DEMO-0001",
-        policyId: renewalPolicy.id,
-        title: "Review data perpanjangan polis",
-        status: "Perlu Tindakan",
-        amount: 0,
-        dueDate: "Sebelum tagihan dibuat",
-        method: "Review data",
-        actionType: "renewal-review",
-        helper:
-          "Tinjau data polis dan objek pertanggungan sebelum perpanjangan dibuat menjadi tagihan.",
-      },
-      {
-        id: "ACT-DEMO-0002",
-        policyId: printPolicy.id,
-        title: "Konfirmasi alamat cetak polis",
-        status: "Perlu Tindakan",
-        amount: 0,
-        dueDate: "Sebelum invoice dibuat",
-        method: "Konfirmasi alamat",
-        actionType: "print-address",
-        helper:
-          "Konfirmasi alamat pengiriman sebelum biaya cetak polis fisik dibuat menjadi invoice.",
-      },
-      {
-        id: "ACT-DEMO-0003",
-        policyId: changePolicy.id,
-        title: "Lengkapi data perubahan polis",
-        status: "Perlu Tindakan",
-        amount: 0,
-        dueDate: "Sebelum proses perubahan",
-        method: "Lengkapi data",
-        actionType: "endorsement-data",
-        helper:
-          "Tambahkan data perubahan yang masih kurang agar permintaan ubah polis bisa diproses.",
-      },
-      {
-        id: "ACT-DEMO-0004",
-        policyId: cancelPolicy.id,
-        title: "Konfirmasi pembatalan polis",
-        status: "Perlu Tindakan",
-        amount: 0,
-        dueDate: "Sebelum permintaan dikirim",
-        method: "Konfirmasi pembatalan",
-        actionType: "cancel-confirmation",
-        helper:
-          "Konfirmasi alasan pembatalan sebelum permintaan dikirim ke tim layanan.",
-      },
-      {
-        id: "INV-DEMO-0001",
-        policyId: primaryPolicy.id,
-        title: "Tagihan cetak polis fisik",
-        status: "Menunggu Pembayaran",
-        amount: 30000,
-        dueDate: "24 Jun 2026",
-        method: "Virtual Account",
-        helper:
-          "Biaya cetak polis fisik Rp30.000 sudah termasuk cetak dan pengiriman ke alamat yang dikonfirmasi user.",
-      },
-      {
-        id: "INV-DEMO-0002",
-        policyId: vehiclePolicy.id,
-        title: "Perpanjangan polis kendaraan",
-        status: "Menunggu Pembayaran",
-        amount: 3520000,
-        dueDate: "28 Jun 2026",
-        method: "Transfer Bank",
-        helper:
-          "Contoh tagihan perpanjangan yang masih menunggu pembayaran dari customer.",
-      },
-      {
-        id: "INV-DEMO-0003",
-        policyId: travelPolicy.id,
-        title: "Invoice perubahan polis",
-        status: "Lunas",
-        amount: 150000,
-        dueDate: "10 Jun 2026",
-        method: "Virtual Account",
-        helper:
-          "Contoh biaya administrasi perubahan polis yang sudah tercatat pembayarannya.",
-      },
-      ...billingItems,
-    ];
-  }, [billingItems, policies]);
+  const demoBillingItems = useMemo(() => buildPortalBillingItems({ billingItems, policies }), [billingItems, policies]);
 
   const actionItems = demoBillingItems.filter((item) => item.status === "Perlu Tindakan");
   const payableItems = demoBillingItems.filter((item) => item.status !== "Lunas" && item.status !== "Perlu Tindakan");
@@ -414,7 +339,7 @@ export function CartView({ billingItems, policies }) {
     <div className="space-y-3">
       <PageIntro
         title="Keranjang"
-        description="Bayar tagihan, lihat invoice, cek bukti bayar, dan pantau transaksi."
+        description="Selesaikan tagihan dan tindak lanjut transaksi polis anda."
       />
 
       <WorkPanel>

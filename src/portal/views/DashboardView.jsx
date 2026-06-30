@@ -11,6 +11,7 @@ import {
   Shield,
 } from "lucide-react";
 import { cls } from "../portalUtils.js";
+import { buildPortalBillingItems, buildPortalClaims, getBillingType } from "../portalWorkflow.js";
 import { PageIntro, SectionBox, WorkPanel } from "../components/portalComponents.jsx";
 
 export function DashboardMetric({ label, value, helper, tone = "default", icon = Shield }) {
@@ -47,12 +48,24 @@ export function DashboardMetric({ label, value, helper, tone = "default", icon =
 
 export function DashboardView({ policies, claims, billingItems, setActiveMenu }) {
   const activePolicies = policies.filter((policy) => policy.status === "Aktif");
-  const openClaims = claims.filter((claim) => !claim.settled);
-  const unpaidBills = billingItems.filter((item) => item.status !== "Lunas");
+  const portalBillingItems = buildPortalBillingItems({ billingItems, policies });
+  const portalClaims = buildPortalClaims({ claims, policies });
+  const openClaims = portalClaims.filter((claim) => !claim.settled);
+  const cartActions = portalBillingItems.filter((item) => item.status === "Perlu Tindakan");
+  const unpaidBills = portalBillingItems.filter((item) => item.status !== "Lunas" && item.status !== "Perlu Tindakan");
   const uploadClaims = openClaims.filter((claim) => claim.canUpload);
   const nearestPolicy = activePolicies[0];
-  const requiredActionCount = unpaidBills.length + uploadClaims.length;
-  const mainAction = unpaidBills[0]
+  const requiredActionCount = cartActions.length + unpaidBills.length + uploadClaims.length;
+  const firstCartAction = cartActions[0];
+  const mainAction = firstCartAction
+    ? {
+        title: getBillingType(firstCartAction).actionLabel,
+        helper: `${firstCartAction.title}. ${firstCartAction.helper}`,
+        tone: firstCartAction.tone || "warning",
+        actionLabel: "Buka Keranjang",
+        onClick: () => setActiveMenu("cart"),
+      }
+    : unpaidBills[0]
     ? {
         title: "Bayar tagihan aktif",
         helper: `${unpaidBills[0].title}. ${unpaidBills[0].helper}`,
@@ -76,6 +89,7 @@ export function DashboardView({ policies, claims, billingItems, setActiveMenu })
           onClick: () => setActiveMenu("policies"),
         };
   const activityItems = [
+    firstCartAction ? { label: "Tindakan", title: firstCartAction.title, helper: firstCartAction.helper } : null,
     unpaidBills[0] ? { label: "Tagihan", title: unpaidBills[0].title, helper: unpaidBills[0].helper } : null,
     openClaims[0] ? { label: "Klaim", title: openClaims[0].title, helper: openClaims[0].nextAction } : null,
     nearestPolicy ? { label: "Polis", title: nearestPolicy.product, helper: `Periode ${nearestPolicy.periodStart} - ${nearestPolicy.periodEnd}` } : null,
@@ -140,7 +154,7 @@ export function DashboardView({ policies, claims, billingItems, setActiveMenu })
                 <DashboardMetric label="Polis Aktif" value={activePolicies.length} helper="Perlindungan yang masih berjalan." tone="success" icon={Shield} />
                 <DashboardMetric label="Tagihan" value={unpaidBills.length} helper="Invoice yang perlu ditindaklanjuti." tone={unpaidBills.length ? "warning" : "success"} icon={CreditCard} />
                 <DashboardMetric label="Klaim Berjalan" value={openClaims.length} helper="Klaim yang masih diproses." tone={openClaims.length ? "warning" : "success"} icon={FileText} />
-                <DashboardMetric label="Perlu Tindakan" value={requiredActionCount} helper="Tagihan atau dokumen klaim." tone={requiredActionCount ? "warning" : "success"} icon={Bell} />
+                <DashboardMetric label="Perlu Tindakan" value={requiredActionCount} helper="Transaksi, tagihan, atau dokumen klaim." tone={requiredActionCount ? "warning" : "success"} icon={Bell} />
               </div>
             </SectionBox>
         </div>

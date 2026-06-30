@@ -777,7 +777,7 @@ export default function TransactionsMenu({ staffRole = "Maker" }) {
     <div className="space-y-3">
       <InternalListPageIntro
         title="Polis"
-        description="Daftar polis terbit yang terkait dengan akun anda, lengkap dengan status pembayaran dan riwayat transaksinya."
+        description="Daftar polis terbit yang terkait dengan akun anda, termasuk detail polis, dokumen, dan riwayatnya."
         action={<InternalPageActions roleView={roleView} simulationKey="transaksi-polis" onRoleChange={(role) => { setRoleView(role); setPage(1); }} />}
       />
 

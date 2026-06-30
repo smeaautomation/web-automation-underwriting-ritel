@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, defaultListViewMode, formatInternalDate, sortRowsByColumn, taskReadOnlyForRole, taskVisibleForRole } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
