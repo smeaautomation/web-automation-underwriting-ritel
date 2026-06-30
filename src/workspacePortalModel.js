@@ -17,7 +17,6 @@ export function getInternalPortalMenus() {
     { key: "tasks", label: "Task List" },
     { key: "claims", label: "Review Queue" },
     { key: "policies", label: "Semua Transaksi" },
-    { key: "settings", label: "Partner Config" },
   ];
 }
 

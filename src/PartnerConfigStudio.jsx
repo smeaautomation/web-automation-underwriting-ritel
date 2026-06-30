@@ -1,5 +1,5 @@
 ﻿
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Accessibility,
@@ -80,6 +80,13 @@ const PRODUCT_FAMILIES = [
     icon: Building2,
   },
   {
+    id: "edu-group",
+    label: "Edu Protect",
+    short: "Edu",
+    note: "Peserta pendidikan, sertifikat, dan polis induk",
+    icon: NotebookPen,
+  },
+  {
     id: "travel-group",
     label: "Travel Kumpulan",
     short: "Travel",
@@ -153,10 +160,10 @@ const PORTAL_PRODUCT_CARDS = [
     defaultPartner: "Partner Trip Guard",
   },
   {
-    family: "property-group",
+    family: "edu-group",
     title: "Edu Protect",
     category: "Kecelakaan Diri",
-    description: "Atur blanket asset, lokasi, nilai pertanggungan, dan pola endorsement partner.",
+    description: "Atur peserta pendidikan, polis induk, manfaat, dan realisasi sertifikat.",
     image: "https://images.unsplash.com/photo-1460317442991-0ec209397118?auto=format&fit=crop&w=900&q=80",
     defaultBlueprint: "Edu Protect Basic",
     defaultProduct: "Edu Protect",
@@ -404,6 +411,7 @@ const AUTO_ALIASES = {
 const FAMILY_REQUIRED_TARGETS = {
   "group-pa": ["participant_name", "partner_member_id", "birth_date", "effective_date", "certificate_no", "class_room"],
   "health-group": ["participant_name", "birth_date", "effective_date", "certificate_no", "plan_code"],
+  "edu-group": ["participant_name", "partner_member_id", "birth_date", "effective_date", "certificate_no", "class_room"],
   "property-group": ["location_code", "effective_date", "certificate_no", "sum_insured", "premium_amount"],
   "travel-group": ["participant_name", "birth_date", "effective_date", "certificate_no", "plan_code"],
 };
@@ -992,12 +1000,7 @@ function getPendingItems(config) {
   const items = [];
   const blueprint = config.data.blueprint;
   const master = config.data.master;
-  const mapping = config.data.mapping;
   const review = config.data.review;
-  const rules = getOperationalFieldRules(config);
-  const partnerFacing = getPartnerFacingFields(config);
-  const missingTargets = getMissingRequiredTargets(config);
-  const sample = parseSamplePayload(config);
 
   if (config.family === "group-pa") {
     if (!config.title) items.push("Nama konfigurasi belum diisi.");
@@ -1059,9 +1062,7 @@ function getReadiness(config) {
   const checks = [];
   const blueprint = config.data.blueprint;
   const master = config.data.master;
-  const mapping = config.data.mapping;
   const review = config.data.review;
-  const rules = getOperationalFieldRules(config);
 
   if (config.family === "group-pa") {
     checks.push(Boolean(config.title));
@@ -1153,13 +1154,6 @@ function fixDisplayText(value) {
     .replace(/Ã¢â‚¬Â¢/g, "-")
     .replace(/Ã¢â‚¬â€œ/g, "-")
     .replace(/Ã¢â‚¬Â°/g, "â€°");
-}
-
-function getRoleLabel(role) {
-  if (role === "Maker") return "ROM (Maker)";
-  if (role === "Checker") return "Admin UDW (Checker)";
-  if (role === "Approval") return "HO UDW (Approval)";
-  return "Pilih Peran";
 }
 
 function getAccountMeta(role) {
@@ -1297,6 +1291,21 @@ function blankSampleByFamily(family) {
         certificate_number: "DEA-001",
         tsi: "1500000000",
         premium: "125000",
+      },
+      null,
+      2
+    );
+  }
+  if (family === "edu-group") {
+    return JSON.stringify(
+      {
+        partner_policy_ref: "EDU-BATCH-001",
+        student_name: "Nadia Putri",
+        student_id: "EDU1001",
+        dob: "2011-05-12",
+        start_date: "2026-06-01",
+        cert_no: "EDU-0001",
+        class_room: "7B",
       },
       null,
       2
@@ -1835,6 +1844,112 @@ const SEED_CONFIGS = [
     ],
   },
   {
+    id: "cfg-edu-protect",
+    family: "edu-group",
+    title: "Edulink - Edu Protect",
+    partnerName: "PT Edukasi Link Nusantara",
+    productName: "Edu Protect",
+    version: "v1.0",
+    status: "Draft",
+    owner: "RO Edu Protect",
+    updatedAt: "22 Mei 2026, 09.30",
+    data: {
+      blueprint: {
+        agreementNo: "PKS-EDU-2026-003",
+        insuredCode: "EDU001",
+        partnerCode: "EDU",
+        acquisitionCode: "110 - PS Perusahaan",
+        phoneNumber: "081234567893",
+        ownerEmail: "ops@edulink.co.id",
+        correspondenceEmail: "ops@edulink.co.id",
+        insuredName: "PT EDUKASI LINK NUSANTARA",
+        npwp: "02.345.678.9-012.000",
+        address: "Jl. Pendidikan Raya No. 12, Jakarta Selatan",
+        qqTambahan: "",
+        startDate: "2026-06-01",
+        endDate: "2027-05-31",
+        channels: ["partner-portal"],
+        integrationMode: "CSV Upload",
+        syncTarget: "STAR Core Registry",
+        starCheckMode: "AUTO_CHECK",
+        ifExists: "ENDORSEMENT",
+        ifMissing: "CREATE_NEW",
+        endpoint: "/partner/edulink/edu-protect/upload",
+        primaryKey: "partner_policy_ref",
+        notes: "Partner mengirim data siswa peserta program pendidikan untuk realisasi polis induk.",
+      },
+      master: {
+        productFamily: "Edu Protect",
+        productCode: "EDU",
+        productName: "Edu Protect",
+        masterPolicyNo: "PKS-EDU-2026-003",
+        plan: "Student Basic",
+        sumInsured: "25000000",
+        baseRate: "0.12",
+        adminFee: "5000",
+        clausePackage: ["Klausula Usia", "Klausula Pembayaran Premi", "Data Realisasi Dapat Diunggah Massal"],
+        benefitSummary: "Perlindungan kecelakaan diri untuk peserta pendidikan dengan realisasi berbasis data siswa.",
+        coverageType: "Edu Protect - Student PA",
+        deductible: "",
+        wordingType: "PSAKDI",
+        printDocumentType: "Sertifikat",
+        discountPercent: "0",
+        commissionPercent: "15",
+        stampDuty: "Sesuai STAR",
+      },
+      mapping: {
+        sourceKind: "CSV",
+        samplePayload: JSON.stringify(
+          {
+            partner_policy_ref: "EDU-BATCH-001",
+            student_name: "Nadia Putri",
+            student_id: "EDU1001",
+            dob: "2011-05-12",
+            start_date: "2026-06-01",
+            cert_no: "EDU-0001",
+            class_room: "7B",
+          },
+          null,
+          2
+        ),
+        rows: [
+          createMappingRow("partner_policy_ref", "partner_policy_ref", "EDU-BATCH-001", "trim|upper"),
+          createMappingRow("student_name", "participant_name", "Nadia Putri", "trim|title"),
+          createMappingRow("student_id", "partner_member_id", "EDU1001", "trim|upper"),
+          createMappingRow("dob", "birth_date", "2011-05-12", "trim"),
+          createMappingRow("start_date", "effective_date", "2026-06-01", "trim"),
+          createMappingRow("cert_no", "certificate_no", "EDU-0001", "trim|upper"),
+          createMappingRow("class_room", "class_room", "7B", "trim|upper"),
+        ],
+      },
+      realisasi: {
+        notes: "Partner wajib mengirim referensi batch, nama siswa, ID siswa, tanggal lahir, tanggal efektif, nomor sertifikat, dan kelas.",
+        fields: {
+          participant_name: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          partner_member_id: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          birth_date: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          effective_date: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          certificate_no: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+          class_room: { active: true, required: true, source: "Partner", editable: "Locked", defaultValue: "" },
+        },
+      },
+      review: {
+        makerNote: "Draft konfigurasi Edu Protect siap dicek checker.",
+        checkerNote: "",
+        approvalNote: "",
+        checklist: {
+          mappingReviewed: true,
+          documentBound: true,
+          partnerUat: false,
+          syncReady: false,
+        },
+      },
+    },
+    audit: [
+      { at: "22 Mei 2026, 09.30", actor: "RO", action: "Draft konfigurasi Edu Protect dibuat dari template peserta pendidikan." },
+    ],
+  },
+  {
     id: "cfg-gns-property",
     family: "property-group",
     title: "Garasi Niaga â€¢ Dealer Blanket",
@@ -1933,30 +2048,44 @@ applyTravelSafeStarterConfig(SEED_CONFIGS.find((item) => item.id === "cfg-momo-t
 
 function PartnerConfigStudio({
   initialRole = "Maker",
+  initialSelectedId = null,
+  initialSelectedFamily = "",
+  initialPortalView = null,
+  initialStepIndex = null,
+  initialStatusOverride = null,
+  readOnly = false,
+  persistState = true,
+  syncUrl = true,
   role: controlledRole = null,
   onRoleChange = null,
   onExit = null,
   onOpenWorkspace = null,
   onOpenQueue = null,
   onOpenPartnerConfig = null,
+  onWorkflowStatusChange = null,
   sessionName = "Taqwim (Internal)",
   sessionRoleLabel = "Internal",
 }) {
-  const cached = safeReadStorage();
-  const urlState = safeReadUrlState();
+  const isEmbeddedPartnerStudio = !syncUrl;
+  const cached = persistState ? safeReadStorage() : null;
+  const urlState = syncUrl ? safeReadUrlState() : {};
 
-  const [configs, setConfigs] = useState(cached?.configs || SEED_CONFIGS);
-  const [familyFilter, setFamilyFilter] = useState(urlState.familyFilter || cached?.familyFilter || "all");
-  const [scopeFilter, setScopeFilter] = useState(urlState.scopeFilter || cached?.scopeFilter || "all");
-  const [statusFilter, setStatusFilter] = useState(urlState.statusFilter || cached?.statusFilter || "Semua");
-  const [search, setSearch] = useState(urlState.search || cached?.search || "");
-  const [selectedId, setSelectedId] = useState(urlState.selectedId || cached?.selectedId || null);
-  const [stepIndex, setStepIndex] = useState(urlState.stepIndex ?? cached?.stepIndex ?? 0);
+  const [configs, setConfigs] = useState(() => {
+    const baseConfigs = cached?.configs || SEED_CONFIGS;
+    if (!initialStatusOverride || !initialSelectedId) return baseConfigs;
+    return baseConfigs.map((item) => (item.id === initialSelectedId ? { ...item, status: initialStatusOverride } : item));
+  });
+  const [familyFilter] = useState(urlState.familyFilter || cached?.familyFilter || "all");
+  const [scopeFilter] = useState(urlState.scopeFilter || cached?.scopeFilter || "all");
+  const [statusFilter] = useState(urlState.statusFilter || cached?.statusFilter || "Semua");
+  const [search] = useState(urlState.search || cached?.search || "");
+  const [selectedId, setSelectedId] = useState(initialSelectedId || urlState.selectedId || cached?.selectedId || null);
+  const [stepIndex, setStepIndex] = useState(initialStepIndex ?? urlState.stepIndex ?? cached?.stepIndex ?? 0);
   const [roleState, setRoleState] = useState(cached?.role || initialRole);
   const [portalView, setPortalView] = useState(
-    urlState.portalView || (cached?.portalView === "studio" && (urlState.selectedId || cached?.selectedId) ? "studio" : "catalog")
+    initialPortalView || urlState.portalView || (cached?.portalView === "studio" && (urlState.selectedId || cached?.selectedId) ? "studio" : "catalog")
   );
-  const [selectedFamily, setSelectedFamily] = useState(urlState.selectedFamily || cached?.selectedFamily || "");
+  const [selectedFamily, setSelectedFamily] = useState(initialSelectedFamily || urlState.selectedFamily || cached?.selectedFamily || "");
   const [catalogSearch, setCatalogSearch] = useState(urlState.catalogSearch || cached?.catalogSearch || "");
   const [toast, setToast] = useState("");
   const [headerAccountMenuOpen, setHeaderAccountMenuOpen] = useState(false);
@@ -1964,7 +2093,6 @@ function PartnerConfigStudio({
   const [travelSafeExpandedCategory, setTravelSafeExpandedCategory] = useState("cat_trv");
   const [partnerClauseExpanded, setPartnerClauseExpanded] = useState("wording:PSAKDI");
   const [lifeGuardClauseSearch, setLifeGuardClauseSearch] = useState("");
-  const [lifeGuardSidebarCollapsed, setLifeGuardSidebarCollapsed] = useState(false);
   const [lifeGuardPendingAction, setLifeGuardPendingAction] = useState("");
   const role = controlledRole || roleState;
 
@@ -1988,6 +2116,13 @@ function PartnerConfigStudio({
           onClick: () => {
             setHeaderAccountMenuOpen(false);
             if (typeof onOpenWorkspace === "function") onOpenWorkspace();
+          },
+        },
+        {
+          label: "Antrean Internal",
+          onClick: () => {
+            setHeaderAccountMenuOpen(false);
+            if (typeof onOpenQueue === "function") onOpenQueue();
           },
         },
         {
@@ -2050,7 +2185,19 @@ function PartnerConfigStudio({
     if (controlledRole == null) setRoleState(nextRole);
   }
 
+  const updateSelected = useCallback((mutator) => {
+    setConfigs((prev) =>
+      prev.map((item) => {
+        if (item.id !== selectedId) return item;
+        const next = mutator(JSON.parse(JSON.stringify(item)));
+        next.updatedAt = nowLabel();
+        return next;
+      })
+    );
+  }, [selectedId]);
+
   useEffect(() => {
+    if (!persistState) return;
     if (typeof window === "undefined") return;
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -2068,9 +2215,10 @@ function PartnerConfigStudio({
         catalogSearch,
       })
     );
-  }, [configs, familyFilter, scopeFilter, statusFilter, search, selectedId, stepIndex, role, portalView, selectedFamily, catalogSearch]);
+  }, [catalogSearch, configs, familyFilter, persistState, portalView, role, scopeFilter, search, selectedFamily, selectedId, statusFilter, stepIndex]);
 
   useEffect(() => {
+    if (!syncUrl) return;
     writeUrlState({
       familyFilter,
       scopeFilter,
@@ -2082,7 +2230,7 @@ function PartnerConfigStudio({
       selectedFamily,
       catalogSearch,
     });
-  }, [familyFilter, scopeFilter, statusFilter, search, selectedId, stepIndex, portalView, selectedFamily, catalogSearch]);
+  }, [catalogSearch, familyFilter, portalView, scopeFilter, search, selectedFamily, selectedId, statusFilter, stepIndex, syncUrl]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -2109,7 +2257,7 @@ function PartnerConfigStudio({
       };
       return draft;
     });
-  }, [selectedConfig]);
+  }, [selectedConfig, updateSelected]);
 
   const filteredConfigs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -2126,14 +2274,6 @@ function PartnerConfigStudio({
       return familyOk && scopeOk && statusOk && searchOk;
     });
   }, [configs, familyFilter, scopeFilter, statusFilter, search]);
-
-  const dashboard = useMemo(() => {
-    const activeCount = configs.filter((item) => item.status === "Active").length;
-    const readyCount = configs.filter((item) => getPendingItems(item).length === 0).length;
-    const mappedFields = configs.reduce((sum, item) => sum + getMappingCoverage(item), 0);
-    const partnerFacing = configs.reduce((sum, item) => sum + getPartnerFacingFields(item).length, 0);
-    return { activeCount, readyCount, mappedFields, partnerFacing };
-  }, [configs]);
 
   const stepState = useMemo(() => {
     if (!selectedConfig) return [];
@@ -2257,17 +2397,6 @@ function PartnerConfigStudio({
     return Math.max(stepIndex, Math.min(unlocked, STEP_LIST.length - 1));
   }, [selectedConfig, stepIndex, stepState]);
 
-  function updateSelected(mutator) {
-    setConfigs((prev) =>
-      prev.map((item) => {
-        if (item.id !== selectedId) return item;
-        const next = mutator(JSON.parse(JSON.stringify(item)));
-        next.updatedAt = nowLabel();
-        return next;
-      })
-    );
-  }
-
   function patchRoot(changes) {
     updateSelected((draft) => ({ ...draft, ...changes }));
   }
@@ -2287,15 +2416,6 @@ function PartnerConfigStudio({
       draft.audit = [{ at: nowLabel(), actor, action, note }, ...(draft.audit || [])];
       return draft;
     });
-  }
-
-  function toggleChannel(id) {
-    if (!selectedConfig) return;
-    const channels = selectedConfig.data.blueprint.channels || [];
-    const next = channels.includes(id)
-      ? channels.filter((value) => value !== id)
-      : [...channels, id];
-    patchSection("blueprint", { channels: next });
   }
 
   function toggleClause(label) {
@@ -2596,6 +2716,7 @@ function PartnerConfigStudio({
   }
 
   function moveNext() {
+    if (readOnly) return;
     if (!selectedConfig) return;
     if (stepIndex < STEP_LIST.length - 1) {
       setStepIndex((prev) => prev + 1);
@@ -2608,6 +2729,7 @@ function PartnerConfigStudio({
         draft.version = bumpVersion(draft.version, "minor");
         return draft;
       });
+      onWorkflowStatusChange?.("Checker", selectedConfig);
       appendAudit("Dikirim ke checker.", "ROM");
       setToast("Masuk antrian Checker");
       return;
@@ -2619,6 +2741,7 @@ function PartnerConfigStudio({
         draft.version = bumpVersion(draft.version, "patch");
         return draft;
       });
+      onWorkflowStatusChange?.("Approval", selectedConfig);
       appendAudit("Dikirim ke approval.", "UDW");
       setToast("Masuk antrian Approval");
       return;
@@ -2629,6 +2752,7 @@ function PartnerConfigStudio({
       draft.version = bumpVersion(draft.version, "major");
       return draft;
     });
+    onWorkflowStatusChange?.("Active", selectedConfig);
     appendAudit("Konfigurasi diaktifkan dan siap sync ke STAR/core.", "HO");
     setToast("Configuration Active");
   }
@@ -2644,12 +2768,14 @@ function PartnerConfigStudio({
   }
 
   function sendBackOneStage() {
+    if (readOnly) return;
     if (!selectedConfig) return;
     if (role === "Checker") {
       updateSelected((draft) => {
         draft.status = "Draft";
         return draft;
       });
+      onWorkflowStatusChange?.("Draft", selectedConfig);
       appendAudit("Dikembalikan ke maker untuk revisi.", "UDW");
       setToast("Dikembalikan ke Maker");
       return;
@@ -2659,6 +2785,7 @@ function PartnerConfigStudio({
         draft.status = "Checker";
         return draft;
       });
+      onWorkflowStatusChange?.("Checker", selectedConfig);
       appendAudit("Dikembalikan ke checker untuk revisi.", "HO");
       setToast("Dikembalikan ke Checker");
     }
@@ -2681,6 +2808,7 @@ function PartnerConfigStudio({
   }
 
   function resetLifeGuardWorkflow() {
+    if (readOnly) return;
     if (!selectedConfig || !["group-pa", "travel-group"].includes(selectedConfig.family)) return;
     updateSelected((draft) => {
       draft.status = "Draft";
@@ -2692,6 +2820,7 @@ function PartnerConfigStudio({
       };
       return draft;
     });
+    onWorkflowStatusChange?.("Draft", selectedConfig);
     updateRole("Maker");
     setStepIndex(0);
     setLifeGuardPendingAction("");
@@ -2700,11 +2829,13 @@ function PartnerConfigStudio({
   }
 
   function editLifeGuardFromSuccess() {
+    if (readOnly) return;
     if (!selectedConfig || !["group-pa", "travel-group"].includes(selectedConfig.family)) return;
     updateSelected((draft) => {
       draft.status = "Checker";
       return draft;
     });
+    onWorkflowStatusChange?.("Checker", selectedConfig);
     updateRole("Checker");
     setStepIndex(0);
     appendAudit("Pengeditan ulang konfigurasi aktif.", "UDW", "Beralih ke mode edit untuk peninjauan ulang konfigurasi aktif.");
@@ -2747,6 +2878,7 @@ function PartnerConfigStudio({
   }
 
   function openLifeGuardAction(action) {
+    if (readOnly) return;
     setLifeGuardPendingAction(action);
   }
 
@@ -3477,110 +3609,141 @@ function PartnerConfigStudio({
       }
     }
 
+    const genericClassicLabelClass = "mb-2 flex items-center text-[10px] font-extrabold uppercase tracking-[0.05em] text-slate-600";
+    const genericClassicPanelClass = "mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
+
     if (STEP_LIST[stepIndex].id === "general") {
       return (
         <div className="space-y-4">
-          <SectionCard
-            title="Informasi Umum"
-            subtitle="Informasi Umum menjadi pintu masuk utama sebelum masuk ke pengaturan obyek, wording, klausul, dan ringkasan."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField label="Nama Konfigurasi" required>
-                <TextInput
-                  value={selectedConfig.title}
-                  onChange={(value) => patchRoot({ title: value })}
-                  placeholder="Contoh: Momotrip - Anak Sekolah"
-                />
-              </FormField>
-              <FormField label="Nama Partner" required>
-                <TextInput
-                  value={selectedConfig.partnerName}
-                  onChange={(value) => patchRoot({ partnerName: value })}
-                  placeholder="Nama partner"
-                />
-              </FormField>
-              <FormField label="Nomor PKS / Kerjasama" required>
-                <TextInput
-                  value={blueprint.agreementNo}
-                  onChange={(value) => patchSection("blueprint", { agreementNo: value })}
-                  placeholder="Contoh: PKS-MOMO-2026-001"
-                />
-              </FormField>
-              <FormField label="Kode Tertanggung" required>
-                <TextInput
-                  value={blueprint.insuredCode}
-                  onChange={(value) => patchSection("blueprint", { insuredCode: onlyDigits(value) })}
-                  placeholder="Contoh: 009281"
-                />
-              </FormField>
-              <FormField label="Kode Partner">
-                <TextInput
-                  value={blueprint.partnerCode}
-                  onChange={(value) => patchSection("blueprint", { partnerCode: value.toUpperCase() })}
-                  placeholder="Contoh: MOMO"
-                />
-              </FormField>
-              <FormField label="Email Owner Proses" required>
-                <TextInput
-                  type="email"
-                  value={blueprint.ownerEmail}
-                  onChange={(value) => patchSection("blueprint", { ownerEmail: value })}
-                  placeholder="nama@jasindo.co.id"
-                />
-              </FormField>
-              <FormField label="Mulai Kerjasama">
-                <TextInput
-                  type="date"
-                  value={blueprint.startDate}
-                  onChange={(value) => patchSection("blueprint", { startDate: value })}
-                />
-              </FormField>
-              <FormField label="Akhir Kerjasama">
-                <TextInput
-                  type="date"
-                  value={blueprint.endDate}
-                  onChange={(value) => patchSection("blueprint", { endDate: value })}
-                />
-              </FormField>
-              <FormField label="Kode Akuisisi">
-                <SelectInput
-                  value={blueprint.acquisitionCode}
-                  onChange={(value) => patchSection("blueprint", { acquisitionCode: value })}
-                  options={[
-                    "110 - PS Perusahaan",
-                    "200 - Agent",
-                    "300 - Broker",
-                    "240 - Perbankan",
-                    "250 - Pembiayaan",
-                  ]}
-                />
-              </FormField>
-              <FormField label="Family Produk">
-                <SelectInput
-                  value={selectedConfig.family}
-                  onChange={(value) => {
-                    patchRoot({
-                      family: value,
-                    });
-                    patchSection("master", { productFamily: getFamilyMeta(value).label });
-                  }}
-                  options={PRODUCT_FAMILIES.filter((item) => item.id !== "all").map((item) => item.id)}
-                  renderLabel={(value) => getFamilyMeta(value).label}
-                />
-              </FormField>
-            </div>
+          <div className={genericClassicPanelClass}>
+            <div className="p-8">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-6 text-slate-700 md:grid-cols-2">
+                <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4 md:col-span-2">
+                  <label className="mb-2 flex items-center text-[10px] font-extrabold uppercase tracking-[0.05em] text-blue-700">
+                    Kode Tertanggung <span className="ml-1 text-red-500">*</span>
+                  </label>
+                  <TextInput
+                    value={blueprint.insuredCode}
+                    onChange={(value) => patchSection("blueprint", { insuredCode: onlyDigits(value) })}
+                    placeholder="Contoh: 009281"
+                    className="border-[#BFDBFE] text-base font-black text-[#0A4D82]"
+                  />
+                </div>
 
-            <div className="mt-4">
-              <FormField label="Catatan Konfigurasi">
-                <TextAreaInput
-                  value={blueprint.notes}
-                  onChange={(value) => patchSection("blueprint", { notes: value })}
-                  placeholder="Catat konteks kerjasama, SLA operasional, atau hal yang ingin diingat oleh bisnis owner."
-                />
-              </FormField>
-            </div>
-          </SectionCard>
+                <div>
+                  <label className={genericClassicLabelClass}>Nama Konfigurasi <span className="ml-1 text-red-500">*</span></label>
+                  <TextInput
+                    value={selectedConfig.title}
+                    onChange={(value) => patchRoot({ title: value })}
+                    placeholder="Contoh: Momotrip - Anak Sekolah"
+                    className="font-bold"
+                  />
+                </div>
+                <div>
+                  <label className={genericClassicLabelClass}>Nama Partner <span className="ml-1 text-red-500">*</span></label>
+                  <TextInput
+                    value={selectedConfig.partnerName}
+                    onChange={(value) => patchRoot({ partnerName: value })}
+                    placeholder="Nama partner"
+                    className="font-bold uppercase"
+                  />
+                </div>
 
+                <div>
+                  <label className={genericClassicLabelClass}>Nomor PKS / Kerjasama <span className="ml-1 text-red-500">*</span></label>
+                  <TextInput
+                    value={blueprint.agreementNo}
+                    onChange={(value) => patchSection("blueprint", { agreementNo: value })}
+                    placeholder="Contoh: PKS-MOMO-2026-001"
+                    className="font-bold uppercase"
+                  />
+                </div>
+                <div>
+                  <label className={genericClassicLabelClass}>Kode Partner</label>
+                  <TextInput
+                    value={blueprint.partnerCode}
+                    onChange={(value) => patchSection("blueprint", { partnerCode: value.toUpperCase() })}
+                    placeholder="Contoh: MOMO"
+                    className="font-bold uppercase"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={genericClassicLabelClass}>Email Owner Proses <span className="ml-1 text-red-500">*</span></label>
+                  <TextInput
+                    type="email"
+                    value={blueprint.ownerEmail}
+                    onChange={(value) => patchSection("blueprint", { ownerEmail: value })}
+                    placeholder="nama@jasindo.co.id"
+                    className="max-w-[520px] lowercase"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-8 border-t border-slate-50 pt-6 md:col-span-2 md:grid-cols-2">
+                  <div>
+                    <label className={genericClassicLabelClass}>Kode Akuisisi</label>
+                    <SelectInput
+                      value={blueprint.acquisitionCode}
+                      onChange={(value) => patchSection("blueprint", { acquisitionCode: value })}
+                      options={[
+                        "110 - PS Perusahaan",
+                        "200 - Agent",
+                        "300 - Broker",
+                        "240 - Perbankan",
+                        "250 - Pembiayaan",
+                      ]}
+                      className="font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Family Produk</label>
+                    <SelectInput
+                      value={selectedConfig.family}
+                      onChange={(value) => {
+                        patchRoot({
+                          family: value,
+                        });
+                        patchSection("master", { productFamily: getFamilyMeta(value).label });
+                      }}
+                      options={PRODUCT_FAMILIES.filter((item) => item.id !== "all").map((item) => item.id)}
+                      renderLabel={(value) => getFamilyMeta(value).label}
+                      className="font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-50 pt-6 md:col-span-2">
+                  <label className={genericClassicLabelClass}>Jangka Waktu Kerjasama</label>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <TextInput
+                      type="date"
+                      value={blueprint.startDate}
+                      onChange={(value) => patchSection("blueprint", { startDate: value })}
+                      className="w-48 font-bold"
+                    />
+                    <span className="text-[10px] font-bold uppercase text-slate-400">s/d</span>
+                    <TextInput
+                      type="date"
+                      value={blueprint.endDate}
+                      onChange={(value) => patchSection("blueprint", { endDate: value })}
+                      className="w-48 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-50 pt-6 md:col-span-2">
+                  <label className={genericClassicLabelClass}>Catatan Konfigurasi</label>
+                  <TextAreaInput
+                    value={blueprint.notes}
+                    onChange={(value) => patchSection("blueprint", { notes: value })}
+                    placeholder="Catat konteks kerjasama, SLA operasional, atau hal yang ingin diingat oleh bisnis owner."
+                    rows={4}
+                    className="min-h-[96px]"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       );
     }
@@ -3588,158 +3751,171 @@ function PartnerConfigStudio({
     if (STEP_LIST[stepIndex].id === "object") {
       return (
         <div className="space-y-4">
-          <SectionCard
-            title="Obyek Pertanggungan"
-            subtitle="Step ini menyamakan gaya pengisian coverage, limit, rate, dan parameter underwriting inti."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField label="Kode Produk" required>
-                <TextInput
-                  value={master.productCode}
-                  onChange={(value) => patchSection("master", { productCode: value.toUpperCase() })}
-                  placeholder="Contoh: 705"
-                />
-              </FormField>
-              <FormField label="Nama Produk Induk" required>
-                <TextInput
-                  value={master.productName}
-                  onChange={(value) => {
-                    patchSection("master", { productName: value });
-                    patchRoot({ productName: value });
-                  }}
-                  placeholder="Contoh: 705 Anak Sekolah"
-                />
-              </FormField>
-              <FormField label="Nomor Polis Induk / PKS" required>
-                <TextInput
-                  value={master.masterPolicyNo}
-                  onChange={(value) => patchSection("master", { masterPolicyNo: value })}
-                  placeholder="Contoh: P-MOMO-2026-001"
-                />
-              </FormField>
-              <FormField label="Plan" required>
-                <TextInput
-                  value={master.plan}
-                  onChange={(value) => patchSection("master", { plan: value })}
-                  placeholder="Contoh: Silver"
-                />
-              </FormField>
-              <FormField label="Nilai Pertanggungan" required>
-                <CurrencyInput
-                  value={master.sumInsured}
-                  onChange={(value) => patchSection("master", { sumInsured: value })}
-                />
-              </FormField>
-              <FormField label="Rate Dasar (â€°)" required>
-                <TextInput
-                  value={master.baseRate}
-                  onChange={(value) => patchSection("master", { baseRate: value })}
-                  placeholder="Contoh: 0.124"
-                />
-              </FormField>
-              <FormField label="Biaya Admin">
-                <CurrencyInput
-                  value={master.adminFee}
-                  onChange={(value) => patchSection("master", { adminFee: value })}
-                />
-              </FormField>
-              <FormField label="Owner / Squad">
-                <TextInput
-                  value={selectedConfig.owner}
-                  onChange={(value) => patchRoot({ owner: value })}
-                  placeholder="Contoh: ROM Jakarta 1"
-                />
-              </FormField>
-              <div className="md:col-span-2">
-                <FormField label="Ringkasan Manfaat" required>
+          <div className={genericClassicPanelClass}>
+            <div className="p-8 text-slate-700">
+              <div className="mx-auto max-w-4xl space-y-6">
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <label className={genericClassicLabelClass}>Kode Produk <span className="ml-1 text-red-500">*</span></label>
+                    <TextInput
+                      value={master.productCode}
+                      onChange={(value) => patchSection("master", { productCode: value.toUpperCase() })}
+                      placeholder="Contoh: 705"
+                      className="font-bold uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Nama Produk Induk <span className="ml-1 text-red-500">*</span></label>
+                    <TextInput
+                      value={master.productName}
+                      onChange={(value) => {
+                        patchSection("master", { productName: value });
+                        patchRoot({ productName: value });
+                      }}
+                      placeholder="Contoh: 705 Anak Sekolah"
+                      className="font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Nomor Polis Induk / PKS <span className="ml-1 text-red-500">*</span></label>
+                    <TextInput
+                      value={master.masterPolicyNo}
+                      onChange={(value) => patchSection("master", { masterPolicyNo: value })}
+                      placeholder="Contoh: P-MOMO-2026-001"
+                      className="font-bold uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Plan <span className="ml-1 text-red-500">*</span></label>
+                    <TextInput
+                      value={master.plan}
+                      onChange={(value) => patchSection("master", { plan: value })}
+                      placeholder="Contoh: Silver"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-6 border-t border-slate-50 pt-6 md:grid-cols-2">
+                  <div>
+                    <label className={genericClassicLabelClass}>Nilai Pertanggungan <span className="ml-1 text-red-500">*</span></label>
+                    <CurrencyInput
+                      value={master.sumInsured}
+                      onChange={(value) => patchSection("master", { sumInsured: value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Rate Dasar (per mille) <span className="ml-1 text-red-500">*</span></label>
+                    <TextInput
+                      value={master.baseRate}
+                      onChange={(value) => patchSection("master", { baseRate: value })}
+                      placeholder="Contoh: 0.124"
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Biaya Admin</label>
+                    <CurrencyInput
+                      value={master.adminFee}
+                      onChange={(value) => patchSection("master", { adminFee: value })}
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Owner / Squad</label>
+                    <TextInput
+                      value={selectedConfig.owner}
+                      onChange={(value) => patchRoot({ owner: value })}
+                      placeholder="Contoh: ROM Jakarta 1"
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-50 pt-6">
+                  <label className={genericClassicLabelClass}>Ringkasan Manfaat <span className="ml-1 text-red-500">*</span></label>
                   <TextAreaInput
                     value={master.benefitSummary}
                     onChange={(value) => patchSection("master", { benefitSummary: value })}
                     placeholder="Jelaskan manfaat inti yang akan selalu mengikuti realisasi dari master policy ini."
-                  />
-                </FormField>
-              </div>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            title="Parameter Underwriting"
-            subtitle="Tambahan parameter underwriting ditempatkan satu step dengan obyek pertanggungan agar alurnya terasa seperti simulator asli."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField label="Batasan Usia Peserta">
-                <div className="grid grid-cols-[1fr_24px_1fr] items-center gap-2">
-                  <TextInput
-                    value={master.ageMin || ""}
-                    onChange={(value) => patchSection("master", { ageMin: onlyDigits(value) })}
-                    placeholder="Min"
-                  />
-                  <div className="text-center text-sm font-bold text-slate-400">-</div>
-                  <TextInput
-                    value={master.ageMax || ""}
-                    onChange={(value) => patchSection("master", { ageMax: onlyDigits(value) })}
-                    placeholder="Max"
+                    rows={4}
                   />
                 </div>
-              </FormField>
-              <FormField label="Kelas Risiko">
-                <SelectInput
-                  value={master.riskClass || "Kelas III"}
-                  onChange={(value) => patchSection("master", { riskClass: value })}
-                  options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]}
-                />
-              </FormField>
-              <FormField label="Risk Exposure">
-                <SelectInput
-                  value={master.riskExposure || "Tersebar"}
-                  onChange={(value) => patchSection("master", { riskExposure: value })}
-                  options={["Tersebar", "Terlokalisir"]}
-                />
-              </FormField>
-              <FormField label="Risiko Sendiri (Deductible)">
-                <TextInput
-                  value={master.deductible || ""}
-                  onChange={(value) => patchSection("master", { deductible: value })}
-                  placeholder="Kosongkan bila tidak ada"
-                />
-              </FormField>
+
+                <div className="grid gap-6 border-t border-slate-50 pt-6 md:grid-cols-2">
+                  <div>
+                    <label className={genericClassicLabelClass}>Batasan Usia Peserta</label>
+                    <div className="grid grid-cols-[1fr_24px_1fr] items-center gap-2">
+                      <TextInput
+                        value={master.ageMin || ""}
+                        onChange={(value) => patchSection("master", { ageMin: onlyDigits(value) })}
+                        placeholder="Min"
+                      />
+                      <div className="text-center text-sm font-bold text-slate-400">-</div>
+                      <TextInput
+                        value={master.ageMax || ""}
+                        onChange={(value) => patchSection("master", { ageMax: onlyDigits(value) })}
+                        placeholder="Max"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Kelas Risiko</label>
+                    <SelectInput
+                      value={master.riskClass || "Kelas III"}
+                      onChange={(value) => patchSection("master", { riskClass: value })}
+                      options={["Kelas I", "Kelas II", "Kelas III", "Kelas IV", "Single Rate"]}
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Risk Exposure</label>
+                    <SelectInput
+                      value={master.riskExposure || "Tersebar"}
+                      onChange={(value) => patchSection("master", { riskExposure: value })}
+                      options={["Tersebar", "Terlokalisir"]}
+                    />
+                  </div>
+                  <div>
+                    <label className={genericClassicLabelClass}>Risiko Sendiri (Deductible)</label>
+                    <TextInput
+                      value={master.deductible || ""}
+                      onChange={(value) => patchSection("master", { deductible: value })}
+                      placeholder="Kosongkan bila tidak ada"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          </SectionCard>
+          </div>
         </div>
       );
     }
 
     if (STEP_LIST[stepIndex].id === "clause") {
       return (
-        <div className="space-y-4">
-          <SectionCard
-            title="Wording & Klausul"
-            subtitle="Klik setiap baris untuk melihat penjelasan detailnya."
-          >
-            <div>
-              <div className="mb-4 text-[14px] font-medium text-slate-950">Wording</div>
-              <SelectInput
-                value={master.wordingType || "PSAKDI"}
-                onChange={(value) => patchSection("master", { wordingType: value })}
-                options={WORDING_OPTIONS}
-                renderLabel={renderWordingLabel}
-              />
-              <div className="mt-2 text-[12px] leading-5 text-slate-500">
-                {WORDING_OPTION_META[master.wordingType || "PSAKDI"]}
+        <div className={genericClassicPanelClass}>
+          <div className="p-5 md:p-8">
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label className={genericClassicLabelClass}>Wording</label>
+                <SelectInput
+                  value={master.wordingType || "PSAKDI"}
+                  onChange={(value) => patchSection("master", { wordingType: value })}
+                  options={WORDING_OPTIONS}
+                  renderLabel={renderWordingLabel}
+                />
+                <div className="mt-2 text-[12px] leading-5 text-slate-500">
+                  {WORDING_OPTION_META[master.wordingType || "PSAKDI"]}
+                </div>
               </div>
-              <div className="mt-4">
-                <FormField label="Jenis cetakan polis">
+              <div>
+                <label className={genericClassicLabelClass}>Jenis Cetakan Polis</label>
                   <SelectInput
                     value={master.printDocumentType || "Ikhtisar"}
                     onChange={(value) => patchSection("master", { printDocumentType: value })}
                     options={PRINT_DOCUMENT_OPTIONS}
                   />
-                </FormField>
               </div>
             </div>
 
-            <div className="mt-6">
-              <div className="mb-4 text-[14px] font-medium text-slate-950">Klausula</div>
+            <div className="mt-7 border-t border-slate-100 pt-6">
+              <label className={genericClassicLabelClass}>Klausula</label>
               <div className="space-y-2">
               {CLAUSE_LIBRARY.map((clause) => {
                 const active = master.clausePackage.includes(clause);
@@ -3759,17 +3935,16 @@ function PartnerConfigStudio({
               </div>
             </div>
 
-            <div className="mt-6">
-              <PartnerClauseNoteCard title="Klausula Tambahan">
+            <div className="mt-7 border-t border-slate-100 pt-6">
+              <label className={genericClassicLabelClass}>Klausula Tambahan</label>
                 <TextAreaInput
                   rows={6}
                   value={master.additionalClauses || ""}
                   onChange={(value) => patchSection("master", { additionalClauses: value })}
                   placeholder="Masukkan klausul tambahan, subjectivity, atau catatan wording khusus."
                 />
-              </PartnerClauseNoteCard>
             </div>
-            <div className="mt-6">
+            <div className="mt-6 border-t border-slate-100 pt-6">
               <button
                 type="button"
                 onClick={triggerPolicyPrintTest}
@@ -3778,7 +3953,7 @@ function PartnerConfigStudio({
                 Test Print Polis
               </button>
             </div>
-          </SectionCard>
+          </div>
         </div>
       );
     }
@@ -3786,15 +3961,13 @@ function PartnerConfigStudio({
     if (STEP_LIST[stepIndex].id === "summary") {
       return (
         <div className="space-y-4">
-          <SectionCard
-            title="Source Contract"
-            subtitle="Masukkan sample payload dari partner. Dari sini bisnis owner bisa generate mapping tanpa nunggu TI."
-            action={
+          <div className={genericClassicPanelClass}>
+            <div className="p-5 md:p-8">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={autoGenerateRows}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   <Upload className="h-4 w-4" />
                   Generate Rows
@@ -3808,43 +3981,45 @@ function PartnerConfigStudio({
                   Auto-map
                 </button>
               </div>
-            }
-          >
-            <div className="grid gap-4 md:grid-cols-3">
-              <FormField label="Format Source">
+
+              <div className="mt-6 grid gap-5 md:grid-cols-3">
+                <div>
+                  <label className={genericClassicLabelClass}>Format Source</label>
                 <SelectInput
                   value={mapping.sourceKind}
                   onChange={(value) => patchSection("mapping", { sourceKind: value })}
                   options={["CSV", "Excel", "JSON"]}
                 />
-              </FormField>
-              <FormField label="Primary Key">
+                </div>
+                <div>
+                  <label className={genericClassicLabelClass}>Primary Key</label>
                 <TextInput
                   value={blueprint.primaryKey}
                   onChange={(value) => patchSection("blueprint", { primaryKey: value })}
                   placeholder="partner_policy_ref"
                 />
-              </FormField>
-              <FormField label="Endpoint / Route">
+                </div>
+                <div>
+                  <label className={genericClassicLabelClass}>Endpoint / Route</label>
                 <TextInput
                   value={blueprint.endpoint}
                   onChange={(value) => patchSection("blueprint", { endpoint: value })}
                   placeholder="/api/v1/partner/example"
                 />
-              </FormField>
-            </div>
+                </div>
+              </div>
 
-            <div className="mt-4">
-              <FormField label="Sample Payload (JSON)">
+              <div className="mt-7 border-t border-slate-100 pt-6">
+                <label className={genericClassicLabelClass}>Sample Payload (JSON)</label>
                 <TextAreaInput
                   rows={12}
                   value={mapping.samplePayload}
                   onChange={(value) => patchSection("mapping", { samplePayload: value })}
                   placeholder='{"partner_policy_ref":"ABC-001","name":"Budi"}'
                 />
-              </FormField>
+              </div>
             </div>
-          </SectionCard>
+          </div>
 
           <SectionCard
             title="Mapping Table"
@@ -4063,9 +4238,9 @@ function PartnerConfigStudio({
               <div className="mt-5">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="text-sm font-bold text-slate-900">Yang Masih Perlu Dilengkapi</div>
-                  {pendingItems.length > 0 ? (
+                  {reviewPendingItems.length > 0 ? (
                   <div className="mt-3 space-y-3">
-                    {pendingItems.map((item) => (
+                    {reviewPendingItems.map((item) => (
                       <div key={item} className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">
                         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                         <div className="text-sm font-medium text-amber-900">{fixDisplayText(item)}</div>
@@ -4239,8 +4414,6 @@ function PartnerConfigStudio({
       );
     }
 
-    const pendingItems = getPendingItems(selectedConfig);
-
     return (
       <div className="space-y-4">
         <SectionCard
@@ -4394,7 +4567,7 @@ function PartnerConfigStudio({
     const currencyCode = lifeGuardComputed.currencyCode;
     const totalDaysLabel = getLifeGuardTotalDays(blueprint.startDate, blueprint.endDate);
     const ageInvalid = Number(master.ageMin || 0) > Number(master.ageMax || 0);
-    const canEdit = (role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker");
+    const canEdit = !readOnly && ((role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker"));
     const noteField = getLifeGuardReviewField(role);
     const noteValue = review?.[noteField] || "";
     const selectedClauses = getLifeGuardSelectedClauseList(master);
@@ -4561,17 +4734,19 @@ function PartnerConfigStudio({
       return null;
     };
 
-    return (
+  return (
       <div className="min-h-screen bg-[#f4f7fa] text-slate-800">
-        <AppProductHeader
-          sessionName={sessionName}
-          sessionRoleLabel={sessionRoleLabel}
-          accountInitials={accountMeta.initials}
-          onHome={exitToShell}
-          accountMenuOpen={headerAccountMenuOpen}
-          onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
-          accountMenuItems={accountMenuItems}
-        />
+        {isEmbeddedPartnerStudio ? null : (
+          <AppProductHeader
+            sessionName={sessionName}
+            sessionRoleLabel={sessionRoleLabel}
+            accountInitials={accountMeta.initials}
+            onHome={exitToShell}
+            accountMenuOpen={headerAccountMenuOpen}
+            onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
+            accountMenuItems={accountMenuItems}
+          />
+        )}
 
         <main className="relative">
           {toast ? (
@@ -4582,46 +4757,31 @@ function PartnerConfigStudio({
             </div>
           ) : null}
 
-          {!showSuccess ? (
-            <header className="relative overflow-hidden bg-[#0A4D82] pb-7 md:pb-8">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.20),transparent_28%),radial-gradient(circle_at_80%_25%,rgba(255,255,255,0.14),transparent_24%),radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.12),transparent_24%)]" />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0A4D82]/60 to-[#0A4D82]/75" />
-              <div className="relative mx-auto max-w-[1800px] px-4 pt-4 md:px-6 md:pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
+          <div className="mx-auto max-w-6xl px-4 py-5 md:px-6">
+            {!showSuccess ? (
+              <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div className="space-y-3">
                     <button
                       type="button"
                       onClick={backToCatalog}
-                      className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A4D82]"
+                      className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       Kembali ke Daftar Konfigurasi
                     </button>
+                    <div>
+                      <h1 className="text-[24px] font-bold tracking-tight text-slate-900 md:text-[28px]">
+                        {fixDisplayText(studioHeroTitle)}
+                      </h1>
+                      <p className="mt-1 max-w-3xl text-[13px] leading-6 text-slate-600 md:text-[14px]">
+                        {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="mt-4 text-center text-white md:mt-5">
-                  <div className="inline-flex rounded-full bg-white/10 px-3.5 py-1 text-[12px] font-medium text-white/90 md:px-4 md:py-1.5 md:text-sm">
-                    Selamat datang kembali, {accountMeta.name}
-                  </div>
-                  <h1 className="mt-3 text-[28px] font-bold tracking-tight md:mt-4 md:text-[40px]">
-                    {fixDisplayText(studioHeroTitle)}
-                  </h1>
-                  <p className="mx-auto mt-1.5 max-w-3xl text-[13px] leading-6 text-white/90 md:mt-2 md:text-[17px] md:leading-7">
-                    {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
-                  </p>
-                </div>
-
-                <StudioJourneySteps
-                  stepIndex={stepIndex}
-                  stepState={stepState}
-                  maxUnlockedStep={maxUnlockedStep}
-                  onSelect={(nextStep) => setStepIndex(nextStep)}
-                />
-
-                <div className="mt-4 flex justify-center">
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <div className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/95 p-1.5 shadow-lg shadow-black/10 backdrop-blur">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
                       <div className="flex items-center px-2">
                         <span className="mr-2 whitespace-nowrap text-[9px] font-black uppercase text-slate-400">Ganti Peran:</span>
                         <select
@@ -4651,11 +4811,16 @@ function PartnerConfigStudio({
                     </div>
                   </div>
                 </div>
-              </div>
-            </header>
-          ) : null}
 
-          <div className="mx-auto max-w-6xl px-4 py-5 md:px-6">
+                <StudioJourneySteps
+                  stepIndex={stepIndex}
+                  stepState={stepState}
+                  maxUnlockedStep={maxUnlockedStep}
+                  onSelect={(nextStep) => setStepIndex(nextStep)}
+                />
+              </div>
+            ) : null}
+
             <div className="pb-40">
                 {showSuccess ? (
                   <div className="animate-fade-in py-20 text-center">
@@ -5426,7 +5591,7 @@ function PartnerConfigStudio({
     const roleMeta = getLifeGuardRoleMeta(role);
     const travelComputed = getTravelSafeComputed(master);
     const totalDaysLabel = getLifeGuardTotalDays(blueprint.startDate, blueprint.endDate);
-    const canEdit = (role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker");
+    const canEdit = !readOnly && ((role === "Maker" && selectedConfig.status === "Draft") || (role === "Checker" && selectedConfig.status === "Checker"));
     const noteField = getLifeGuardReviewField(role);
     const noteValue = review?.[noteField] || "";
     const referenceCode = getLifeGuardReferenceCode(selectedConfig);
@@ -5496,7 +5661,6 @@ function PartnerConfigStudio({
     const formInputClass =
       "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
     const formInputDisabledClass = "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500";
-    const classicLabelClass = "text-[11px] font-bold uppercase text-[#004d7a]";
     const toggleChecklist = (key, value) =>
       patchSection("review", {
         checklist: { ...review.checklist, [key]: value },
@@ -5592,17 +5756,19 @@ function PartnerConfigStudio({
       return null;
     };
 
-    return (
-      <div className="min-h-screen bg-[#f4f7fa] text-slate-800">
-        <AppProductHeader
-          sessionName={sessionName}
-          sessionRoleLabel={sessionRoleLabel}
-          accountInitials={accountMeta.initials}
-          onHome={exitToShell}
-          accountMenuOpen={headerAccountMenuOpen}
-          onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
-          accountMenuItems={accountMenuItems}
-        />
+  return (
+    <div className="min-h-screen bg-[#f4f7fa] text-slate-800">
+        {isEmbeddedPartnerStudio ? null : (
+          <AppProductHeader
+            sessionName={sessionName}
+            sessionRoleLabel={sessionRoleLabel}
+            accountInitials={accountMeta.initials}
+            onHome={exitToShell}
+            accountMenuOpen={headerAccountMenuOpen}
+            onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
+            accountMenuItems={accountMenuItems}
+          />
+        )}
 
         <main className="relative">
           {toast ? (
@@ -5613,46 +5779,31 @@ function PartnerConfigStudio({
             </div>
           ) : null}
 
-          {!showSuccess ? (
-            <header className="relative overflow-hidden bg-[#0A4D82] pb-7 md:pb-8">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.20),transparent_28%),radial-gradient(circle_at_80%_25%,rgba(255,255,255,0.14),transparent_24%),radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.12),transparent_24%)]" />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0A4D82]/60 to-[#0A4D82]/75" />
-              <div className="relative mx-auto max-w-[1800px] px-4 pt-4 md:px-6 md:pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
+          <div className="mx-auto max-w-6xl px-4 py-5 md:px-6">
+            {!showSuccess ? (
+              <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div className="space-y-3">
                     <button
                       type="button"
                       onClick={backToCatalog}
-                      className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A4D82]"
+                      className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       Kembali ke Daftar Konfigurasi
                     </button>
+                    <div>
+                      <h1 className="text-[24px] font-bold tracking-tight text-slate-900 md:text-[28px]">
+                        {fixDisplayText(studioHeroTitle)}
+                      </h1>
+                      <p className="mt-1 max-w-3xl text-[13px] leading-6 text-slate-600 md:text-[14px]">
+                        {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="mt-4 text-center text-white md:mt-5">
-                  <div className="inline-flex rounded-full bg-white/10 px-3.5 py-1 text-[12px] font-medium text-white/90 md:px-4 md:py-1.5 md:text-sm">
-                    Selamat datang kembali, {accountMeta.name}
-                  </div>
-                  <h1 className="mt-3 text-[28px] font-bold tracking-tight md:mt-4 md:text-[40px]">
-                    {fixDisplayText(studioHeroTitle)}
-                  </h1>
-                  <p className="mx-auto mt-1.5 max-w-3xl text-[13px] leading-6 text-white/90 md:mt-2 md:text-[17px] md:leading-7">
-                    {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
-                  </p>
-                </div>
-
-                <StudioJourneySteps
-                  stepIndex={stepIndex}
-                  stepState={stepState}
-                  maxUnlockedStep={maxUnlockedStep}
-                  onSelect={(nextStep) => setStepIndex(nextStep)}
-                />
-
-                <div className="mt-4 flex justify-center">
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <div className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/95 p-1.5 shadow-lg shadow-black/10 backdrop-blur">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
                       <div className="flex items-center px-2">
                         <span className="mr-2 whitespace-nowrap text-[9px] font-black uppercase text-slate-400">Ganti Peran:</span>
                         <select
@@ -5682,11 +5833,16 @@ function PartnerConfigStudio({
                     </div>
                   </div>
                 </div>
-              </div>
-            </header>
-          ) : null}
 
-          <div className="mx-auto max-w-6xl px-4 py-5 md:px-6">
+                <StudioJourneySteps
+                  stepIndex={stepIndex}
+                  stepState={stepState}
+                  maxUnlockedStep={maxUnlockedStep}
+                  onSelect={(nextStep) => setStepIndex(nextStep)}
+                />
+              </div>
+            ) : null}
+
             <div className="pb-40">
               {showSuccess ? (
                 <div className="animate-fade-in py-20 text-center">
@@ -6377,24 +6533,24 @@ function PartnerConfigStudio({
       : role === "Checker"
       ? "Kirim ke Approval"
       : "Aktifkan";
-  const summaryPrimaryDisabled = selectedConfig ? getPendingItems(selectedConfig).length > 0 : true;
-
   if (!role || portalView === "login") {
     return (
       <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
-        <header className="bg-[#0A4D82] shadow-sm">
-          <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0F5F9C_62%,#1B78B6_100%)]">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 md:px-6">
-              <div className="flex items-center gap-3 text-white">
-                <div className="rounded-[10px] bg-white px-3 py-2 text-xs font-black uppercase tracking-[0.18em] text-[#0A4D82]">JP</div>
-                <div>
-                  <div className="text-[18px] font-black tracking-tight">Jasindo Partner Portal</div>
-                  <div className="text-xs text-white/70">Login role dulu, baru masuk ke kartu produk seperti web automation</div>
+        {isEmbeddedPartnerStudio ? null : (
+          <header className="bg-[#0A4D82] shadow-sm">
+            <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0F5F9C_62%,#1B78B6_100%)]">
+              <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 md:px-6">
+                <div className="flex items-center gap-3 text-white">
+                  <div className="rounded-[10px] bg-white px-3 py-2 text-xs font-black uppercase tracking-[0.18em] text-[#0A4D82]">JP</div>
+                  <div>
+                    <div className="text-[18px] font-black tracking-tight">Jasindo Partner Portal</div>
+                    <div className="text-xs text-white/70">Login role dulu, baru masuk ke kartu produk seperti web automation</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </header>
+          </header>
+        )}
 
         <main className="mx-auto max-w-7xl px-4 py-10 md:px-6">
           <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
@@ -6471,15 +6627,17 @@ function PartnerConfigStudio({
   if (portalView === "catalog") {
     return (
       <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
-        <AppProductHeader
-          sessionName={sessionName}
-          sessionRoleLabel={sessionRoleLabel}
-          accountInitials={accountMeta.initials}
-          onHome={exitToShell}
-          accountMenuOpen={headerAccountMenuOpen}
-          onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
-          accountMenuItems={accountMenuItems}
-        />
+        {isEmbeddedPartnerStudio ? null : (
+          <AppProductHeader
+            sessionName={sessionName}
+            sessionRoleLabel={sessionRoleLabel}
+            accountInitials={accountMeta.initials}
+            onHome={exitToShell}
+            accountMenuOpen={headerAccountMenuOpen}
+            onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
+            accountMenuItems={accountMenuItems}
+          />
+        )}
 
         <div className="mx-auto max-w-[1800px] px-4 py-4 md:px-6 md:py-6">
           <div className="mt-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 md:mt-6 md:p-6">
@@ -6540,142 +6698,17 @@ function PartnerConfigStudio({
       <div>
         {!selectedConfig ? (
           <div className="pb-10">
-            <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0A4D82] shadow-sm">
-              <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0F5F9C_62%,#1B78B6_100%)]">
-                <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-7">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="max-w-3xl">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-white/88">
-                      <Layers3 className="h-3.5 w-3.5" />
-                      Konfigurasi Produk Partner
-                    </div>
-                    <h1 className="mt-3 text-[28px] font-black tracking-tight text-white md:text-[40px]">
-                      Kelola konfigurasi produk partner dengan pola kerja web automation
-                    </h1>
-                    <p className="mt-2 text-sm leading-6 text-white/78 md:text-base">
-                      Mulai dari produk yang dipilih, lalu lanjutkan pengisian Informasi Umum, Obyek Pertanggungan,
-                      Wording & Klausul, dan Ringkasan dalam pola yang konsisten dengan web automation underwriting ritel.
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-3 py-2 text-white">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">View as</span>
-                      <select
-                        value={role}
-                        onChange={(event) => updateRole(event.target.value)}
-                        className="h-8 rounded-[8px] bg-transparent pr-6 text-sm font-medium text-white outline-none"
-                      >
-                      {ROLE_OPTIONS.map((item) => (
-                        <option key={item} value={item} className="text-slate-900">
-                          {getRoleLabel(item)}
-                        </option>
-                      ))}
-                      </select>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={createConfig}
-                      className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-[#F5A623] px-5 text-sm font-bold text-white shadow-sm hover:brightness-105"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Konfigurasi Baru
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  <QuickFact icon={Database} label="Field mapped" value={`${dashboard.mappedFields} target`} />
-                  <QuickFact icon={CheckCircle2} label="Siap diproses" value={`${dashboard.readyCount} konfigurasi`} />
-                  <QuickFact icon={Workflow} label="Active configs" value={`${dashboard.activeCount} active`} />
-                  <QuickFact icon={FileSpreadsheet} label="Partner-facing fields" value={`${dashboard.partnerFacing} field`} />
-                </div>
-
-                <div className="mt-6 rounded-[22px] border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-                <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Cari partner, konfigurasi, nomor PKS, atau produk"
-                      className="h-12 w-full rounded-[10px] border border-[#D5DDE6] bg-white pl-11 pr-4 text-sm outline-none transition focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
-                    />
-                  </div>
-
-                  <div className="flex gap-2 overflow-x-auto">
-                    {CHANNEL_OPTIONS.map((item) => {
-                      const Icon = item.icon;
-                      const active = scopeFilter === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setScopeFilter(active ? "all" : item.id)}
-                          className={cls(
-                            "inline-flex h-12 items-center gap-2 rounded-[10px] border px-4 text-sm font-medium whitespace-nowrap transition",
-                            active
-                              ? "border-[#0A4D82] bg-[#0A4D82] text-white"
-                              : "border-[#D9E1EA] bg-[#F7FAFD] text-slate-700 hover:bg-white"
-                          )}
-                        >
-                          <Icon className="h-4 w-4" />
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <select
-                    value={statusFilter}
-                    onChange={(event) => setStatusFilter(event.target.value)}
-                    className="h-12 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium outline-none focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10 focus-visible:ring-4 focus-visible:ring-[#0A4D82]/12 focus-visible:ring-offset-2"
-                  >
-                    {STATUS_FILTERS.map((item) => (
-                      <option key={item} value={item}>
-                        Status: {item}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                </div>
-
-                <div className="mt-5 rounded-[22px] border border-white/15 bg-white/10 p-3 backdrop-blur-md">
-                  <div className="flex min-w-max gap-2 overflow-x-auto pb-1">
-                    {PRODUCT_FAMILIES.map((item) => {
-                      const Icon = item.icon;
-                      const active = familyFilter === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setFamilyFilter(item.id)}
-                          className={cls(
-                            "rounded-[14px] border px-4 py-3 text-left transition",
-                            active
-                              ? "border-[#0A4D82] bg-[#0A4D82] text-white"
-                              : "border-[#D9E1EA] bg-white text-slate-700 hover:bg-[#F8FBFE]"
-                          )}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={cls("flex h-10 w-10 items-center justify-center rounded-[12px]", active ? "bg-white/15" : "bg-[#F5F6F7] text-[#0A4D82]")}>
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <div className="text-sm font-medium">{item.label}</div>
-                              <div className={cls("mt-0.5 text-xs", active ? "text-white/75" : "text-slate-500")}>
-                                {item.note}
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-              </div>
-            </header>
+            {isEmbeddedPartnerStudio ? null : (
+              <AppProductHeader
+                sessionName={sessionName}
+                sessionRoleLabel={sessionRoleLabel}
+                accountInitials={accountMeta.initials}
+                onHome={exitToShell}
+                accountMenuOpen={headerAccountMenuOpen}
+                onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
+                accountMenuItems={accountMenuItems}
+              />
+            )}
 
             <main className="mx-auto max-w-7xl px-4 py-5 md:px-6">
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -6696,82 +6729,60 @@ function PartnerConfigStudio({
           </div>
         ) : (
           <div className="pb-52 lg:pb-8">
-            <AppProductHeader
-              sessionName={sessionName}
-              sessionRoleLabel={sessionRoleLabel}
-              accountInitials={accountMeta.initials}
-              onHome={exitToShell}
-              accountMenuOpen={headerAccountMenuOpen}
-              onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
-              accountMenuItems={accountMenuItems}
-            />
+            {isEmbeddedPartnerStudio ? null : (
+              <AppProductHeader
+                sessionName={sessionName}
+                sessionRoleLabel={sessionRoleLabel}
+                accountInitials={accountMeta.initials}
+                onHome={exitToShell}
+                accountMenuOpen={headerAccountMenuOpen}
+                onToggleAccountMenu={() => setHeaderAccountMenuOpen((current) => !current)}
+                accountMenuItems={accountMenuItems}
+              />
+            )}
 
-            <header className="relative overflow-hidden bg-[#0A4D82] pb-7 md:pb-8">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.20),transparent_28%),radial-gradient(circle_at_80%_25%,rgba(255,255,255,0.14),transparent_24%),radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.12),transparent_24%)]" />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0A4D82]/60 to-[#0A4D82]/75" />
-              <div className="relative mx-auto max-w-[1800px] px-4 pt-4 md:px-6 md:pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={backToCatalog}
-                      className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A4D82]"
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                      Kembali ke Daftar Konfigurasi
-                    </button>
+            <main className="mx-auto max-w-4xl px-4 py-5 md:px-6">
+              <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={backToCatalog}
+                    className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Kembali ke Daftar Konfigurasi
+                  </button>
+                  <div>
+                    <h1 className="text-[24px] font-bold tracking-tight text-slate-900 md:text-[28px]">
+                      {fixDisplayText(studioHeroTitle)}
+                    </h1>
+                    <p className="mt-1 max-w-3xl text-[13px] leading-6 text-slate-600 md:text-[14px]">
+                      {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
+                    </p>
                   </div>
-
                 </div>
 
-                <div className="mt-4 text-center text-white md:mt-5">
-                  <div className="inline-flex rounded-full bg-white/10 px-3.5 py-1 text-[12px] font-medium text-white/90 md:px-4 md:py-1.5 md:text-sm">
-                    Selamat datang kembali, {accountMeta.name}
-                  </div>
-                  <h1 className="mt-3 text-[28px] font-bold tracking-tight md:mt-4 md:text-[40px]">
-                    {fixDisplayText(studioHeroTitle)}
-                  </h1>
-                  <p className="mx-auto mt-1.5 max-w-3xl text-[13px] leading-6 text-white/90 md:mt-2 md:text-[17px] md:leading-7">
-                    {fixDisplayText(selectedCardMeta?.description || "Pengaturan partner disesuaikan per produk dan dikelola langsung dari portal internal.")}
-                  </p>
-                </div>
-
-                <div className="mx-auto mt-5 max-w-4xl rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-6 md:p-5">
-                  <div className="rounded-2xl border border-[#D8E1EA] bg-[#F4F7FA] px-3 py-3 md:px-5 md:py-5">
-                    <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-row md:gap-5 md:overflow-visible md:px-0 md:pb-0">
-                      {STEP_LIST.map((step, index) => {
-                        const Icon = step.icon;
-                        const active = stepIndex === index;
-                        const done = stepIndex > index || Boolean(stepState[index]?.done && !active);
-                        const subtitle = active ? "Dalam proses" : done ? "Selesai" : "Bisa dibuka";
-                        const canOpen = true;
-                        return (
-                          <React.Fragment key={step.id}>
-                            {index > 0 ? <div className="pointer-events-none hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (canOpen) setStepIndex(index);
-                              }}
-                              className="relative z-10 block w-[140px] shrink-0 snap-start rounded-xl px-1 py-1 md:w-auto md:flex-1 md:shrink md:snap-none cursor-pointer"
-                            >
-                              <StudioStepNode
-                                title={step.label}
-                                subtitle={subtitle}
-                                active={active}
-                                icon={<Icon className="h-4 w-4" />}
-                              />
-                            </button>
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
+                <div className="mt-4 overflow-x-auto rounded-t-2xl border-b border-slate-200 bg-white shadow-sm">
+                  <div className="flex min-w-max">
+                    {STEP_LIST.map((step, index) => (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => setStepIndex(index)}
+                        className={cls(
+                          "whitespace-nowrap border-b-[3px] px-7 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.05em] transition",
+                          stepIndex === index
+                            ? "border-[#004d7a] bg-[rgba(0,77,122,0.03)] text-[#004d7a]"
+                            : "border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                        )}
+                      >
+                        {index + 1}. {step.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
-            </header>
 
-            <main className="mx-auto max-w-4xl px-4 py-5 md:px-6">
               <div className="min-w-0">
                 <div>{renderStep()}</div>
               </div>
@@ -6784,7 +6795,11 @@ function PartnerConfigStudio({
                     <button
                       type="button"
                       onClick={moveNext}
-                      className="flex h-[48px] w-full items-center justify-center rounded-[8px] bg-[#F5A623] text-sm font-bold uppercase tracking-wide text-white shadow-sm hover:brightness-105"
+                      disabled={readOnly}
+                      className={cls(
+                        "flex h-[48px] w-full items-center justify-center rounded-[8px] text-sm font-bold uppercase tracking-wide text-white shadow-sm",
+                        readOnly ? "cursor-not-allowed bg-[#93A8C0]" : "bg-[#F5A623] hover:brightness-105"
+                      )}
                     >
                       {primaryLabel}
                     </button>
@@ -6801,7 +6816,11 @@ function PartnerConfigStudio({
                       <button
                         type="button"
                         onClick={sendBackOneStage}
-                        className="flex h-11 w-full items-center justify-center rounded-[8px] border border-[#D5DDE6] bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        disabled={readOnly}
+                        className={cls(
+                          "flex h-11 w-full items-center justify-center rounded-[8px] border border-[#D5DDE6] bg-white text-sm font-medium text-slate-700",
+                          readOnly ? "cursor-not-allowed opacity-50" : "hover:bg-slate-50"
+                        )}
                       >
                         Kembalikan
                       </button>
@@ -7489,8 +7508,9 @@ function PartnerClauseAccordionRow({
   onSelect,
   expanded,
   onToggle,
-  icon: Icon = FileCode2,
+  icon,
 }) {
+  const Icon = icon || FileCode2;
   return (
     <div className="rounded-[14px] border border-[#C9D5E3] bg-[#F8FBFE]">
       <div className="flex items-center gap-2.5 px-3 py-2.5">
