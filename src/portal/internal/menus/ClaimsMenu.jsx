@@ -8,7 +8,7 @@ import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, claimStatusGroup, defaultListViewMode, formatInternalDate, productCategory, sortRowsByColumn } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
 
-export const CLAIM_ROWS = [
+const CLAIM_ROWS = [
   { claimNo: "CLM-2026-000901", policyNo: "204.705.100.26.00008/555/000", policyStart: "01/05/2026", policyEnd: "30/04/2027", claimant: "Budi Santoso", product: "Life Guard", objectName: "Perlindungan kecelakaan diri individu", branch: "RO Jakarta", lossDate: "12/05/2026", reportDate: "13/05/2026", claimAmount: 50000000, paidAmount: 50000000, status: "Settle", stage: "Dibayar", handler: "Siti Rahma", sla: "Selesai" },
   { claimNo: "CLM-2026-000902", policyNo: "204.297.100.26.00014/555/000", policyStart: "01/05/2026", policyEnd: "30/04/2027", claimant: "PT Sinar Pertiwi", product: "Asuransi Property All Risk", objectName: "Gudang operasional Bandung", branch: "RO Bandung", lossDate: "14/05/2026", reportDate: "15/05/2026", claimAmount: 825000000, paidAmount: 0, status: "Outstanding", stage: "Survey Risiko", handler: "Raka Pradana", sla: "2 hari" },
   { claimNo: "CLM-2026-000903", policyNo: "204.201.100.26.00012/555/000", policyStart: "01/05/2026", policyEnd: "30/04/2027", claimant: "PT Maju Jaya Abadi", product: "Asuransi Kebakaran", objectName: "Ruko operasional Bekasi", branch: "RO Bekasi", lossDate: "16/05/2026", reportDate: "17/05/2026", claimAmount: 350000000, paidAmount: 0, status: "Outstanding", stage: "Verifikasi Dokumen", handler: "Maya Putri", sla: "Hari ini" },

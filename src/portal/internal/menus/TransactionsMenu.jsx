@@ -15,7 +15,7 @@ const POLICY_STATUS_FILTERS = [
   { key: "ended", label: "Berakhir" },
 ];
 
-export const POLICY_ROWS = [
+const POLICY_ROWS = [
   { participant: "Budi Santoso", product: "Life Guard", objectName: "Perlindungan kecelakaan diri individu", branch: "Head Office", premium: "Rp 1.250.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000123", sequence: "00008" },
   { participant: "Siti Nurhaliza", product: "Edu Protect", objectName: "Perlindungan siswa SDN 01 Menteng", branch: "Bandung", premium: "Rp 950.000", paymentStatus: "Lunas", issuedAt: "01/05/2026", coverageEnd: "30/04/2027", invoice: "INV-2026-000122", sequence: "00007" },
   { participant: "Ilham Pratama", product: "Trip Guard", objectName: "Perjalanan domestik keluarga", branch: "Surabaya", premium: "Rp 675.000", paymentStatus: "Menunggu Pembayaran", issuedAt: "-", coverageEnd: "-", invoice: "INV-2026-000121", sequence: "00006" },
@@ -390,7 +390,7 @@ function DetailCard({ title, children, className }) {
   return <section className={cls("rounded-lg border border-[#DCE5F2] bg-white p-5 shadow-[0_8px_22px_rgba(12,36,84,0.05)]", className)}>{title ? <h2 className="mb-4 text-[16px] font-normal text-[#061B49]">{title}</h2> : null}{children}</section>;
 }
 
-export function policyStatusGroup(row) {
+function policyStatusGroup(row) {
   return row?.policyStatus === "Aktif" ? "active" : "ended";
 }
 

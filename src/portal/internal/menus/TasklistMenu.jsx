@@ -44,7 +44,7 @@ const TASK_SORT_ACCESSORS = {
   dueDate: (row) => Date.parse(row.dueDate) || row.dueDate,
 };
 
-export const RAW_TASK_ROWS = [
+const RAW_TASK_ROWS = [
   {
     id: "TASK-605-001",
     customer: "Rina Maharani",
@@ -347,7 +347,7 @@ function buildTaskHistory(row, index) {
   ];
 }
 
-export const TASK_ROWS = RAW_TASK_ROWS.map((row, index) => ({
+const TASK_ROWS = RAW_TASK_ROWS.map((row, index) => ({
   ...row,
   currentPosition: row.currentPosition || row.owner,
   changes: normalizeTaskChanges(row),
