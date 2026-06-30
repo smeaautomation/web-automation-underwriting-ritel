@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Boxes, Edit3, Eye, FileText, History, Plus, ShieldCheck, SlidersHorizontal, UserCog, X } from "lucide-react";
 
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, ListFilterPanel, ListHistoryModal, ListPaginationFooter, RowActionMenu } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
 import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, formatInternalDateText, masterStatusGroup } from "../internalListSemantics.js";
 import { cls } from "../menuUtils.js";
@@ -108,9 +108,7 @@ function MasterTable({ columns, rows, mapRow, openActionKey, setOpenActionKey, o
               <tr key={`${columns[0]}-${rowIndex}`} className={INTERNAL_LIST_TABLE_STYLES.row}>
                 {mapRow(row).map((cell, cellIndex) => (
                   <td key={`${rowIndex}-${cellIndex}`} className={INTERNAL_LIST_TABLE_STYLES.cell}>
-                    {cellIndex === mapRow(row).length - 1 && ["Aktif", "Review"].includes(cell) ? (
-                      <StatusPill>{cell}</StatusPill>
-                    ) : formatInternalDateText(cell)}
+                    {formatInternalDateText(cell)}
                   </td>
                 ))}
                 <td className={INTERNAL_LIST_TABLE_STYLES.cell}>

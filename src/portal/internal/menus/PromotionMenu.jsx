@@ -3,9 +3,9 @@ import { Building2, Car, ChevronDown, CreditCard, Eye, FileText, History, Pencil
 
 import { PRODUCTS, PROMOS } from "../menuData.js";
 import { InternalPageActions } from "../InternalPageActions.jsx";
-import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, StatusPill } from "../internalListComponents.jsx";
+import { InternalListPageIntro, InternalTableShell, ListFilterPanel, ListHistoryModal, ListPaginationFooter, ListViewToggle, RowActionMenu, SortableColumnHeader } from "../internalListComponents.jsx";
 import { normalizeInternalRole } from "../internalRoleTools.js";
-import { INTERNAL_LIST_TABLE_STYLES, buildStatusFilters, defaultListViewMode, formatInternalDateText, promotionStatusGroup } from "../internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, buildNextSortConfig, buildStatusFilters, defaultListViewMode, formatInternalDateText, promotionStatusGroup, sortRowsByColumn } from "../internalListSemantics.js";
 import { StaffField } from "../menuShared.jsx";
 import { cls } from "../menuUtils.js";
 
@@ -18,6 +18,23 @@ const PERIOD_PRESETS = [
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const BRANCH_OPTIONS = ["Semua Cabang", "Digital Channel", "Head Office", "RO Bandung", "RO Jakarta", "RO Surabaya"];
 const PROMO_BRANCHES = ["Digital Channel", "RO Jakarta", "RO Bandung", "Head Office", "RO Surabaya"];
+const PROMO_TABLE_COLUMNS = [
+  { label: "Kode Promo", key: "code" },
+  { label: "Produk", key: "products" },
+  { label: "Diskon", key: "discount" },
+  { label: "Kuota", key: "quota" },
+  { label: "Periode", key: "periodLabel" },
+  { label: "Status", key: "status" },
+  { label: "Aksi", key: "actions", sortable: false },
+];
+const PROMO_SORT_ACCESSORS = {
+  code: (promo) => promo.code,
+  products: (promo) => promo.products,
+  discount: (promo) => Number(String(promo.discount).replace(/[^\d.]/g, "")) || 0,
+  quota: (promo) => Number(promo.quota) || 0,
+  periodLabel: (promo) => promo.periodLabel,
+  status: (promo) => promo.status,
+};
 
 function dateInputValue(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -83,10 +100,7 @@ function PromoHistoryModal({ promo, onClose }) {
       subtitle={`${promo.code} - ${promo.products}`}
       items={historyItems}
       summary={`${promo.discount} - ${promo.periodLabel}`}
-      badges={[
-        { label: promo.status, tone: promo.status === "Aktif" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-[#D9E1EA] bg-white text-[#5F7A99]" },
-        { label: promo.category, tone: "border-[#CFE3F5] bg-[#F7FBFF] text-[#1B4F86]" },
-      ]}
+      badges={[promo.category]}
       ariaLabel="Tutup riwayat promosi"
       onClose={onClose}
     />
@@ -105,6 +119,7 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
   const [category, setCategory] = useState("Semua");
   const [branchFilter, setBranchFilter] = useState("Semua Cabang");
   const [viewMode, setViewMode] = useState(() => defaultListViewMode(window.innerWidth, window.matchMedia?.("(max-width: 767px)")?.matches));
+  const [sortConfig, setSortConfig] = useState({ key: "periodLabel", direction: "desc" });
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState("");
@@ -180,7 +195,12 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
       && [promo.code, promo.products, promo.discount, String(promo.quota), promo.branch, promo.period, promo.periodLabel].some((value) => value.toLowerCase().includes(keyword));
   });
   const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage));
-  const visibleRows = rows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const sortedRows = sortRowsByColumn(rows, sortConfig, PROMO_SORT_ACCESSORS);
+  const visibleRows = sortedRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const handleSort = (key) => {
+    setSortConfig((current) => buildNextSortConfig(current, key));
+    setPage(1);
+  };
   const modalTitle = modalMode === "create" ? "Tambah Kode Promo" : modalMode === "detail" ? `Detail ${editingPromo?.code || ""}` : `Edit ${editingPromo?.code || ""}`;
 
   return (
@@ -215,6 +235,8 @@ export default function PromotionMenu({ staffRole = "Maker" }) {
         {viewMode === "table" ? (
           <PromoTable
             rows={visibleRows}
+            sortConfig={sortConfig}
+            onSort={handleSort}
             openActionCode={openActionCode}
             setOpenActionCode={setOpenActionCode}
             openPromoModal={openPromoModal}
@@ -248,7 +270,7 @@ function promoActions(promo, openPromoModal, setHistoryPromo, togglePromoStatus)
   ];
 }
 
-function PromoTable({ rows, openActionCode, setOpenActionCode, openPromoModal, setHistoryPromo, togglePromoStatus }) {
+function PromoTable({ rows, sortConfig, onSort, openActionCode, setOpenActionCode, openPromoModal, setHistoryPromo, togglePromoStatus }) {
   return (
     <div className="overflow-auto">
       <table className={cls(INTERNAL_LIST_TABLE_STYLES.table, "min-w-[1000px] table-fixed font-normal")}>
@@ -262,7 +284,13 @@ function PromoTable({ rows, openActionCode, setOpenActionCode, openPromoModal, s
           <col className="w-[120px]" />
         </colgroup>
         <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
-          <tr>{["Kode Promo", "Produk", "Diskon", "Kuota", "Periode", "Status", "Aksi"].map((item) => <th key={item} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>{item}</th>)}</tr>
+          <tr>
+            {PROMO_TABLE_COLUMNS.map((column) => (
+              <th key={column.key} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>
+                {column.sortable === false ? <span className="inline-flex px-1.5 py-1 font-normal">{column.label}</span> : <SortableColumnHeader label={column.label} columnKey={column.key} sortConfig={sortConfig} onSort={onSort} />}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody className={INTERNAL_LIST_TABLE_STYLES.body}>
           {rows.map((promo) => (

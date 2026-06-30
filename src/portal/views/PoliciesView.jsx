@@ -59,6 +59,52 @@ function getPolicyPeriod(policy) {
   return `${policy.periodStart} - ${policy.periodEnd}`;
 }
 
+function PolicyPdfActionModal({ policy, type, onClose }) {
+  if (!policy) return null;
+  const isDownload = type === "download";
+  const Icon = isDownload ? Download : ExternalLink;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="border-b border-[#E3EAF2] px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[13px] font-normal leading-5 text-[#0C2454]">
+                <Icon className={`h-4 w-4 ${isDownload ? "text-[#0F766E]" : "text-[#1B4F86]"}`} />
+                {isDownload ? "Unduh Polis" : "Lihat Polis"}
+              </div>
+              <div className="mt-1 truncate text-[12px] leading-5 text-[#5F7A99]">{policy.policyNumber}</div>
+            </div>
+            <button type="button" onClick={onClose} className="h-8 shrink-0 rounded-lg border border-[#D9E1EA] px-3 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-[#F8FAFC]">
+              Tutup
+            </button>
+          </div>
+        </div>
+        <div className="px-4 py-4">
+          <p className="rounded-xl border border-[#E3EAF2] bg-[#FBFCFE] px-3 py-3 text-[12px] font-normal leading-5 text-[#304B68]">
+            {isDownload
+              ? "Fungsi ini digunakan untuk mengunduh polis dalam bentuk file PDF."
+              : "Fungsi ini digunakan untuk melihat file PDF polis sebelum diunduh atau dicetak."}
+          </p>
+          <div className="mt-3 grid gap-2 text-[12px] sm:grid-cols-2">
+            <div className="rounded-xl border border-[#E3EAF2] bg-white px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Tertanggung</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{getPolicyInsuredName(policy)}</div>
+            </div>
+            <div className="rounded-xl border border-[#E3EAF2] bg-white px-3 py-2">
+              <div className="text-[10px] font-normal uppercase tracking-[0.12em] text-[#9AAAC0]">Produk</div>
+              <div className="mt-1 text-[12px] font-normal leading-5 text-[#0C2454]">{policy.product}</div>
+            </div>
+          </div>
+        </div>
+        <div className="flex justify-end border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3">
+          <button type="button" onClick={onClose} className="h-9 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-normal text-[#304B68] transition-colors hover:bg-[#F8FAFC]">Tutup</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PolicyActionButton({ children, icon: Icon, variant = "outline", onClick, disabled = false }) {
   const variantClass =
     variant === "primary"
@@ -253,7 +299,7 @@ function PolicyWalletTable({ rows, sortConfig, onSort, openActionPolicyId, onTog
   );
 }
 
-export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
+export function PolicyPrintRequestModal({ policy, onClose, onSubmit, submitLabel = "Lanjutkan" }) {
   const [form, setForm] = useState({
     recipient: "Dita",
     phone: "0812-1797-0000",
@@ -317,7 +363,7 @@ export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
             onClick={() => onSubmit(form)}
             className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]"
           >
-            Lanjutkan
+            {submitLabel}
           </button>
         </div>
       </div>
@@ -325,7 +371,7 @@ export function PolicyPrintRequestModal({ policy, onClose, onSubmit }) {
   );
 }
 
-export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }) {
+export function PoliciesView({ policies, claims, setSelectedPolicyId, onNavigate, onGoHome }) {
   const [search, setSearch] = useState("");
   const [activeStatusFilter, setActiveStatusFilter] = useState("all");
   const [activeCategoryFilter, setActiveCategoryFilter] = useState("all");
@@ -381,6 +427,7 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
   const [claimPolicyTarget, setClaimPolicyTarget] = useState(null);
   const [endorsePolicyTarget, setEndorsePolicyTarget] = useState(null);
   const [auditTrailTarget, setAuditTrailTarget] = useState(null);
+  const [pdfActionTarget, setPdfActionTarget] = useState(null);
   const [openActionPolicyId, setOpenActionPolicyId] = useState("");
   const [viewMode, setViewMode] = useState("card");
   const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
@@ -447,9 +494,12 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
 
   const openPolicy = (policy) => {
     setSelectedPolicyId(policy.id);
+    setPdfActionTarget({ policy, type: "view" });
   };
 
-  const downloadPolicy = () => {
+  const downloadPolicy = (policy) => {
+    setSelectedPolicyId(policy.id);
+    setPdfActionTarget({ policy, type: "download" });
   };
 
   const endorsePolicy = (policy) => {
@@ -545,6 +595,7 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
         <PolicyPrintRequestModal
           policy={printPolicy}
           onClose={() => setPrintPolicy(null)}
+          submitLabel="Buka Keranjang"
           onSubmit={(form) => {
             setPrintRequests((prev) => [
               {
@@ -558,9 +609,15 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
               ...prev,
             ]);
             setPrintPolicy(null);
+            onNavigate?.("cart");
           }}
         />
       ) : null}
+      <PolicyPdfActionModal
+        policy={pdfActionTarget?.policy}
+        type={pdfActionTarget?.type}
+        onClose={() => setPdfActionTarget(null)}
+      />
       {claimPolicyTarget ? (
         <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
           <div className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
@@ -591,10 +648,11 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
                     },
                   }));
                   setClaimPolicyTarget(null);
+                  onNavigate?.("claims");
                 }}
                 className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]"
               >
-                Lanjutkan
+                {claimPolicyTarget.policyClaim ? "Buka Klaim" : "Ajukan Klaim"}
               </button>
             </div>
           </div>
@@ -625,10 +683,11 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
                     },
                   }));
                   setEndorsePolicyTarget(null);
+                  onNavigate?.("cart");
                 }}
                 className="h-9 rounded-lg bg-[#004B78] px-4 text-[12px] font-normal text-white transition-colors hover:bg-[#003F65]"
               >
-                Buat Draft
+                Buka Keranjang
               </button>
             </div>
           </div>
@@ -718,10 +777,11 @@ export function PoliciesView({ policies, claims, setSelectedPolicyId, onGoHome }
                     },
                   }));
                   setCancelPolicyTarget(null);
+                  onNavigate?.("cart");
                 }}
                 className="h-9 rounded-md bg-red-600 px-4 text-[12px] font-bold text-white hover:bg-red-700"
               >
-                Ya, Buat Draft Pembatalan
+                Buka Keranjang
               </button>
             </div>
           </div>

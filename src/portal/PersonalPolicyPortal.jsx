@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_BILLING_ITEMS, DEFAULT_CLAIMS, DEFAULT_OFFICIAL_CONTACTS, DEFAULT_POLICIES } from "./portalData.js";
 import { normalizePortalMenu, readPortalMenu, replacePortalMenu, writePortalMenu } from "./portalNavigation.js";
+import { buildPortalBillingItems, buildPortalClaims } from "./portalWorkflow.js";
 import { TopBar, Sidebar, MobileTabs, PageShell } from "./components/portalComponents.jsx";
 import { DashboardView } from "./views/DashboardView.jsx";
 import { PoliciesView } from "./views/PoliciesView.jsx";
@@ -25,6 +26,8 @@ export default function PersonalPolicyPortal({
   const contacts = incomingContacts?.length ? incomingContacts : DEFAULT_OFFICIAL_CONTACTS;
   const [activeMenu, setActiveMenu] = useState(() => readPortalMenu(defaultTab));
   const [selectedPolicyId, setSelectedPolicyId] = useState("");
+  const portalBillingItems = useMemo(() => buildPortalBillingItems({ billingItems, policies }), [billingItems, policies]);
+  const portalClaims = useMemo(() => buildPortalClaims({ claims, policies }), [claims, policies]);
   const handleMenuChange = useCallback((nextMenu) => {
     const normalizedMenu = normalizePortalMenu(nextMenu);
     setActiveMenu(normalizedMenu);
@@ -34,10 +37,10 @@ export default function PersonalPolicyPortal({
   const sidebarBadges = useMemo(() => {
     return {
       policies: policies.length,
-      claims: claims.length + 3,
-      cart: billingItems.length + 3,
+      claims: portalClaims.length,
+      cart: portalBillingItems.filter((item) => item.status !== "Lunas").length,
     };
-  }, [billingItems, claims, policies]);
+  }, [policies, portalBillingItems, portalClaims]);
 
   useEffect(() => {
     replacePortalMenu(readPortalMenu(defaultTab));
@@ -59,6 +62,7 @@ export default function PersonalPolicyPortal({
         billingItems={billingItems}
         selectedPolicyId={selectedPolicyId}
         setSelectedPolicyId={setSelectedPolicyId}
+        onNavigate={handleMenuChange}
         onGoHome={onGoHome}
       />
     );

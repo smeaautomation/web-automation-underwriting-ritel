@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, FileText, History, Plus, WalletCards } from "lucide-react";
 import { buildNextSortConfig, cls, findPolicy, policyCategory, sortRowsByColumn } from "../portalUtils.js";
+import { buildPortalClaims } from "../portalWorkflow.js";
 import { PageIntro, PortalListViewToggle, PortalSortableHeader, Toolbar, WorkPanel } from "../components/portalComponents.jsx";
 import { PolicyCategoryFilters } from "../components/PolicyCategoryFilters.jsx";
 
@@ -281,77 +282,7 @@ export function ClaimsView({ claims, policies }) {
   const [actionTarget, setActionTarget] = useState(null);
   const [viewMode, setViewMode] = useState("card");
   const [sortConfig, setSortConfig] = useState({ key: "status", direction: "asc" });
-  const demoClaims = useMemo(() => {
-    const firstPolicy = policies[0];
-    const secondPolicy = policies[1] || firstPolicy;
-    const thirdPolicy = policies[2] || firstPolicy;
-    if (!firstPolicy) return claims;
-
-    return [
-      {
-        id: "CLM-DEMO-0001",
-        policyId: firstPolicy.id,
-        title: "Klaim Kebakaran Bangunan",
-        status: "Butuh Dokumen",
-        tone: "warning",
-        lossDate: "20 Jun 2026",
-        reportedDate: "21 Jun 2026",
-        amount: "Rp 85.000.000",
-        assignedTo: "Tim Klaim Properti",
-        canUpload: true,
-        settled: false,
-        nextAction: "Upload estimasi perbaikan, foto kerusakan, dan kronologi kejadian.",
-        nextUpdate: "Update berikutnya: 24 Jun 2026, 16:00 WIB",
-        requiredDocs: ["Foto kerusakan", "Kronologi kejadian", "Estimasi perbaikan", "Identitas pelapor"],
-        history: [
-          { date: "21 Jun 2026, 09:15 WIB", title: "Klaim dibuat", description: "Customer mengajukan klaim dari menu Polis." },
-          { date: "21 Jun 2026, 10:05 WIB", title: "Verifikasi awal", description: "Tim klaim melakukan pengecekan awal terhadap polis dan periode perlindungan." },
-          { date: "22 Jun 2026, 14:20 WIB", title: "Dokumen tambahan diminta", description: "Customer diminta melengkapi foto kerusakan dan estimasi perbaikan." },
-        ],
-      },
-      {
-        id: "CLM-DEMO-0002",
-        policyId: secondPolicy.id,
-        title: "Klaim Kerusakan Kendaraan",
-        status: "Dalam Review",
-        tone: "info",
-        lossDate: "18 Jun 2026",
-        reportedDate: "18 Jun 2026",
-        amount: "Rp 12.500.000",
-        assignedTo: "Bengkel Rekanan",
-        canUpload: false,
-        settled: false,
-        nextAction: "Menunggu hasil survey dari rekanan.",
-        nextUpdate: "Update berikutnya: 25 Jun 2026, 10:00 WIB",
-        requiredDocs: [],
-        history: [
-          { date: "18 Jun 2026, 13:00 WIB", title: "Klaim dilaporkan", description: "Laporan klaim kendaraan diterima." },
-          { date: "19 Jun 2026, 09:30 WIB", title: "Survey dijadwalkan", description: "Survey kendaraan dijadwalkan bersama bengkel rekanan." },
-        ],
-      },
-      {
-        id: "CLM-DEMO-0003",
-        policyId: thirdPolicy.id,
-        title: "Klaim Perjalanan",
-        status: "Selesai",
-        tone: "success",
-        lossDate: "03 Jun 2026",
-        reportedDate: "04 Jun 2026",
-        amount: "Rp 2.750.000",
-        assignedTo: "Tim Klaim Travel",
-        canUpload: false,
-        settled: true,
-        nextAction: "Klaim selesai dan bukti penyelesaian tersedia.",
-        nextUpdate: "Selesai pada 10 Jun 2026, 15:30 WIB",
-        requiredDocs: [],
-        history: [
-          { date: "04 Jun 2026, 08:40 WIB", title: "Klaim dibuat", description: "Klaim perjalanan diterima." },
-          { date: "10 Jun 2026, 15:30 WIB", title: "Klaim selesai", description: "Pembayaran klaim tercatat selesai." },
-        ],
-      },
-      ...claims,
-    ];
-  }, [claims, policies]);
+  const demoClaims = useMemo(() => buildPortalClaims({ claims, policies }), [claims, policies]);
 
   const openClaims = demoClaims.filter((claim) => !claim.settled);
   const settledClaims = demoClaims.filter((claim) => claim.settled);
