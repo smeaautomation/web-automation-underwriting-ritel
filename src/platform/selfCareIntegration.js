@@ -1,7 +1,8 @@
 const DEFAULT_PORTAL_CONTACTS = [
-  { label: "Contact Center", value: "1500-073", helper: "24 jam", href: "tel:1500073", icon: "phone" },
-  { label: "Layanan pelanggan", value: "care@jasindo.co.id", helper: "Email resmi", href: "mailto:care@jasindo.co.id", icon: "mail" },
-  { label: "Telepon kantor", value: "(021) 3924737", helper: "Graha Jasindo", href: "tel:+62213924737", icon: "headphones" },
+  { label: "Contact Center", value: "1500-073", helper: "24 Jam", href: "tel:1500073", icon: "phone" },
+  { label: "Layanan Pelanggan", value: "contactcenter@asuransi.jasindo.co.id", helper: "Email resmi", href: "mailto:contactcenter@asuransi.jasindo.co.id", icon: "mail" },
+  { label: "Office Call", value: "(021) 3924737", helper: "Graha Jasindo", href: "tel:+62213924737", icon: "phoneCall" },
+  { label: "Kantor Pusat", value: "Graha Jasindo", helper: "Menteng Raya No. 21, Jakarta Pusat", href: "https://maps.app.goo.gl/VN1CcdYWVF8MeXoc6", icon: "mapPin" },
 ];
 
 export const SELF_CARE_ROUTES = {

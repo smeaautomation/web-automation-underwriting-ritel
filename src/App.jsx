@@ -30,6 +30,7 @@ function readSsoSession() {
 export default function App() {
   const initialNavigationState = useMemo(() => resolveInitialNavigationState(), []);
   const initialSsoSession = useMemo(() => readSsoSession(), []);
+  const [currentPath, setCurrentPath] = useState(() => (typeof window !== "undefined" ? window.location.pathname : "/"));
   const [activeJourney, setActiveJourney] = useState(initialNavigationState.activeJourney);
   const [sessionRole, setSessionRole] = useState(initialSsoSession?.sessionRole || initialNavigationState.sessionRole);
   const [ssoSession, setSsoSession] = useState(initialSsoSession);
@@ -58,6 +59,14 @@ export default function App() {
     updateOperatingRecord,
     getActiveRecord,
   } = useOperatingRecords(activeSessionName);
+  useEffect(() => {
+    const win = typeof window !== "undefined" ? window : null;
+    if (!win) return;
+    const handlePopState = () => setCurrentPath(win.location.pathname);
+    win.addEventListener("popstate", handlePopState);
+    return () => win.removeEventListener("popstate", handlePopState);
+  }, []);
+
   useEffect(() => {
     const win = typeof window !== "undefined" ? window : null;
     if (!win) return;
@@ -128,14 +137,15 @@ export default function App() {
     );
   }
 
-  if (typeof window !== "undefined" && window.location.pathname.startsWith("/verify/")) {
-    const token = decodeURIComponent(window.location.pathname.replace(/^\/verify\//, "").split("/")[0] || "");
+  if (currentPath.startsWith("/verify/")) {
+    const token = decodeURIComponent(currentPath.replace(/^\/verify\//, "").split("/")[0] || "");
     return (
       <PublicPolicyVerificationPage
         token={token}
         onBack={() => {
           clearSharedJourneyParams();
           window.history.pushState({}, "", "/");
+          setCurrentPath("/");
           setActiveJourney("");
         }}
       />

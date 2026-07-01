@@ -1,4 +1,4 @@
-import { Headphones, Mail, Phone } from "lucide-react";
+import { Mail, MapPin, Phone, PhoneCall } from "lucide-react";
 
 export const POLICY_FILTERS = {
   status: [
@@ -266,7 +266,8 @@ export const DEFAULT_PRINT_REQUESTS = [
 ];
 
 export const DEFAULT_OFFICIAL_CONTACTS = [
-  { label: "Contact Center", value: "1500-073", helper: "24 jam", href: "tel:1500073", icon: Phone },
-  { label: "Layanan pelanggan", value: "care@jasindo.co.id", helper: "Email resmi", href: "mailto:care@jasindo.co.id", icon: Mail },
-  { label: "Telepon kantor", value: "(021) 3924737", helper: "Graha Jasindo", href: "tel:+62213924737", icon: Headphones },
+  { label: "Contact Center", value: "1500-073", helper: "24 Jam", href: "tel:1500073", icon: Phone },
+  { label: "Layanan Pelanggan", value: "contactcenter@asuransi.jasindo.co.id", helper: "Email resmi", href: "mailto:contactcenter@asuransi.jasindo.co.id", icon: Mail },
+  { label: "Office Call", value: "(021) 3924737", helper: "Graha Jasindo", href: "tel:+62213924737", icon: PhoneCall },
+  { label: "Kantor Pusat", value: "Graha Jasindo", helper: "Menteng Raya No. 21, Jakarta Pusat", href: "https://maps.app.goo.gl/VN1CcdYWVF8MeXoc6", icon: MapPin },
 ];
