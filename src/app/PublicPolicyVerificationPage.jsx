@@ -173,9 +173,9 @@ function ReadingGuidePanel() {
 
 function OfficialContactPanel() {
   const contacts = [
-    { label: "Contact Center - 24 jam", value: "1500-073", href: "tel:1500073", icon: Phone },
-    { label: "Layanan pelanggan - Email resmi", value: "care@jasindo.co.id", href: "mailto:care@jasindo.co.id", icon: Mail },
-    { label: "Telepon kantor - Graha Jasindo", value: "(021) 3924737", href: "tel:+62213924737", icon: Building2 },
+    { label: "Contact Center - 24 Jam", value: "1500-073", href: "tel:1500073", icon: Phone },
+    { label: "Layanan Pelanggan - Email resmi", value: "contactcenter@asuransi.jasindo.co.id", href: "mailto:contactcenter@asuransi.jasindo.co.id", icon: Mail },
+    { label: "Office Call - Graha Jasindo", value: "(021) 3924737", href: "tel:+62213924737", icon: Building2 },
   ];
 
   return (

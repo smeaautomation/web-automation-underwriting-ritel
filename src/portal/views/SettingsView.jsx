@@ -1,7 +1,114 @@
 import React, { useState } from "react";
-import { Bell, CheckCircle2, Lock, Mail, MapPin, Phone, Shield, User } from "lucide-react";
-import { getInitials } from "../portalUtils.js";
-import { WorkPanel, PageIntro, SectionBox, SmallActionCard, InfoBox } from "../components/portalComponents.jsx";
+import { Bell, CheckCircle2, ClipboardEdit, History, Lock, Mail, MapPin, Phone, ShieldCheck, UserRound, X } from "lucide-react";
+import { WorkPanel, PageIntro } from "../components/portalComponents.jsx";
+
+const DATA_UPDATE_URL = "https://jasindo.co.id/layanan_nasabah/pengkinian-data-nasabah";
+
+function cls(...classes) {
+  return classes.filter(Boolean).join(" ");
+}
+
+function SettingSection({ title, icon: Icon, children, action }) {
+  return (
+    <section className="rounded-lg bg-white p-3">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2 text-[13px] font-bold text-[#041E42]">
+          <Icon className="h-4 w-4 shrink-0 text-[#004B78]" />
+          <span className="truncate">{title}</span>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InfoRow({ label, value, helper, icon: Icon }) {
+  return (
+    <div className="flex min-h-[64px] min-w-0 items-start gap-3 rounded-lg border border-[#D9E1EA] bg-white px-3 py-2.5">
+      {Icon ? (
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#EEF5FA] text-[#004B78]">
+          <Icon className="h-4 w-4" />
+        </span>
+      ) : null}
+      <div className="min-w-0">
+        <div className="break-words text-[12px] font-bold leading-5 text-[#041E42]">{value || "-"}</div>
+        <div className="text-[11px] leading-4 text-[#5F7A99]">{label}{helper ? ` - ${helper}` : ""}</div>
+      </div>
+    </div>
+  );
+}
+
+function ToggleRow({ title, helper, checked, onChange }) {
+  return (
+    <label className="flex min-h-[58px] items-center justify-between gap-3 border-b border-[#E1E8F0] py-2.5 last:border-b-0">
+      <span className="min-w-0">
+        <span className="block text-[12px] font-bold leading-5 text-[#041E42]">{title}</span>
+        <span className="mt-0.5 block text-[11px] leading-4 text-[#5F7A99]">{helper}</span>
+      </span>
+      <span className={cls("relative h-5 w-9 shrink-0 rounded-full transition", checked ? "bg-[#004B78]" : "bg-[#D9E1EA]")}>
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+        <span className={cls("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition", checked ? "left-4" : "left-0.5")} />
+      </span>
+    </label>
+  );
+}
+
+function SecurityAction({ icon: Icon, title, helper, tone = "default", onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cls(
+        "flex min-h-[62px] w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition hover:border-[#004B78]/60 hover:bg-[#F8FAFC]",
+        tone === "brand" ? "border-[#B8D7EF] bg-[#F1F8FE]" : "border-[#D9E1EA] bg-white",
+      )}
+    >
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#EEF5FA] text-[#004B78]">
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[12px] font-bold leading-5 text-[#041E42]">{title}</span>
+        <span className="mt-0.5 block text-[11px] leading-4 text-[#5F7A99]">{helper}</span>
+      </span>
+    </button>
+  );
+}
+
+function SecurityModal({ item, onClose }) {
+  if (!item) return null;
+  const Icon = item.icon;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-[#041E42]/35 p-3 md:place-items-center">
+      <div className="w-full max-w-[460px] rounded-xl border border-[#D9E1EA] bg-white p-4 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#EEF5FA] text-[#004B78]">
+              <Icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[15px] font-bold leading-5 text-[#041E42]">{item.title}</div>
+              <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{item.description}</div>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[#D9E1EA] text-[#5F7A99] hover:bg-[#F8FAFC]" aria-label="Tutup">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2 text-[12px] leading-5 text-[#304B68]">
+          {item.note}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <button type="button" onClick={onClose} className="inline-flex h-9 items-center justify-center rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003F65]">
+            Mengerti
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function FieldInput({ label, value, onChange, type = "text", placeholder }) {
   return (
@@ -33,123 +140,103 @@ export function TextAreaInput({ label, value, onChange, placeholder }) {
   );
 }
 
-export function ToggleRow({ title, helper, checked, onChange }) {
-  return (
-    <label className="flex items-center justify-between gap-4 rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] px-3 py-2.5">
-      <span>
-        <span className="block text-[12px] font-bold text-[#041E42]">{title}</span>
-        <span className="mt-0.5 block text-[11px] leading-4 text-[#5F7A99]">{helper}</span>
-      </span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 rounded border-[#D9E1EA] text-[#004B78]"
-      />
-    </label>
-  );
-}
-
 export function SettingsView({ sessionName }) {
-  const [profile, setProfile] = useState({
-    name: sessionName,
-    phone: "0812-1797-0000",
-    email: "portal@asuransijasindo.co.id",
-    identityNumber: "3174********0001",
-    birthDate: "1990-08-17",
-    address: "Jl. Jenderal Sudirman Kav. 1, Jakarta Pusat",
-    correspondenceAddress: "Sama dengan alamat utama",
-    emergencyName: "Kontak Keluarga",
-    emergencyPhone: "0813-0000-1797",
-  });
+  const [securityModal, setSecurityModal] = useState(null);
   const [preferences, setPreferences] = useState({
     whatsapp: true,
     email: true,
     sms: false,
     renewal: true,
     claim: true,
-    marketing: false,
   });
 
-  const updateProfile = (key) => (value) => setProfile((prev) => ({ ...prev, [key]: value }));
+  const profile = {
+    name: sessionName,
+    email: "ridho02789@asuransijasindo.co.id",
+    phone: "0812-1797-0000",
+    identityNumber: "3174********0001",
+    status: "Terverifikasi",
+    address: "Jl. Jenderal Sudirman Kav. 1, Jakarta Pusat",
+    correspondenceAddress: "Sama dengan alamat utama",
+  };
+
   const updatePreference = (key) => (value) => setPreferences((prev) => ({ ...prev, [key]: value }));
+  const securityActions = [
+    {
+      icon: Lock,
+      title: "Ubah kata sandi",
+      helper: "Perbarui password akun portal.",
+      description: "Fungsi ini digunakan untuk mengganti kata sandi akun portal Anda.",
+      note: "Pada versi produksi, pengguna akan diarahkan ke proses verifikasi sebelum kata sandi baru disimpan.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Verifikasi dua langkah",
+      helper: "Aktif untuk akses dan perubahan data sensitif.",
+      description: "Fungsi ini digunakan untuk mengatur verifikasi tambahan saat login atau mengubah data penting.",
+      note: "Saat ini verifikasi dua langkah ditampilkan sebagai simulasi status aktif untuk menjaga keamanan akun.",
+      tone: "brand",
+    },
+    {
+      icon: History,
+      title: "Riwayat perangkat",
+      helper: "Lihat perangkat terakhir yang mengakses akun.",
+      description: "Fungsi ini digunakan untuk melihat daftar perangkat dan waktu akses terakhir ke akun Anda.",
+      note: "Riwayat perangkat akan membantu pengguna mengenali akses yang tidak biasa pada akun portal.",
+    },
+  ];
 
   return (
-    <WorkPanel>
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <PageIntro
-          title="Setelan akun dan data tertanggung"
-          description="Perbarui data kontak, alamat, preferensi notifikasi, dan informasi darurat agar polis, klaim, serta pengingat pembayaran tetap sampai ke kanal yang benar."
-          action={
-            <button type="button" className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003F65]">
-              <CheckCircle2 className="h-4 w-4" />
-              Simpan Perubahan
-            </button>
-          }
-        />
-        <div className="rounded-xl border border-[#B8D7EF] bg-[#F1F8FE] p-4">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-lg bg-[#004B78] text-[14px] font-bold text-white">{getInitials(profile.name)}</span>
-            <div className="min-w-0">
-              <div className="truncate text-[14px] font-bold text-[#041E42]">{profile.name}</div>
-              <div className="truncate text-[12px] text-[#5F7A99]">{profile.email}</div>
-            </div>
+    <div className="space-y-3">
+      <PageIntro
+        title="Setelan"
+        description="Kelola kontak, notifikasi, keamanan akun, dan preferensi layanan Anda."
+        action={
+          <a href={DATA_UPDATE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003F65]">
+            <ClipboardEdit className="h-4 w-4" />
+            Ajukan Perubahan Data
+          </a>
+        }
+      />
+
+      <WorkPanel>
+        <SettingSection title="Data Akun" icon={UserRound}>
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            <InfoRow label="Nama" value={profile.name} icon={UserRound} />
+            <InfoRow label="Status Akun" value={profile.status} helper="Data utama sudah diverifikasi." icon={CheckCircle2} />
+            <InfoRow label="Nomor Identitas" value={profile.identityNumber} helper="Ditampilkan sebagian untuk keamanan." icon={ShieldCheck} />
+            <InfoRow label="Nomor Handphone" value={profile.phone} helper="Dipakai untuk OTP dan update penting." icon={Phone} />
+            <InfoRow label="Email" value={profile.email} helper="Dipakai untuk login, e-polis, invoice, dan klaim." icon={Mail} />
+            <InfoRow label="Alamat Korespondensi" value={profile.correspondenceAddress} icon={MapPin} />
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <InfoBox label="Status" value="Terverifikasi" />
-            <InfoBox label="Verifikasi" value="Aktif" />
-          </div>
-        </div>
-      </div>
+        </SettingSection>
+      </WorkPanel>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-3">
-          <SectionBox title="Data Kontak" icon={User}>
-            <div className="grid gap-3 md:grid-cols-2">
-              <FieldInput label="Nama Pemegang Polis" value={profile.name} onChange={updateProfile("name")} />
-              <FieldInput label="Nomor Identitas" value={profile.identityNumber} onChange={updateProfile("identityNumber")} />
-              <FieldInput label="Nomor Handphone" value={profile.phone} onChange={updateProfile("phone")} />
-              <FieldInput label="Email" type="email" value={profile.email} onChange={updateProfile("email")} />
-              <FieldInput label="Tanggal Lahir" type="date" value={profile.birthDate} onChange={updateProfile("birthDate")} />
-            </div>
-          </SectionBox>
-
-          <SectionBox title="Alamat" icon={MapPin}>
-            <div className="grid gap-3 md:grid-cols-2">
-              <TextAreaInput label="Alamat Utama" value={profile.address} onChange={updateProfile("address")} />
-              <TextAreaInput label="Alamat Korespondensi" value={profile.correspondenceAddress} onChange={updateProfile("correspondenceAddress")} />
-            </div>
-          </SectionBox>
-
-          <SectionBox title="Kontak Darurat" icon={Phone}>
-            <div className="grid gap-3 md:grid-cols-2">
-              <FieldInput label="Nama Kontak" value={profile.emergencyName} onChange={updateProfile("emergencyName")} />
-              <FieldInput label="Nomor Handphone" value={profile.emergencyPhone} onChange={updateProfile("emergencyPhone")} />
-            </div>
-          </SectionBox>
-        </div>
-
-        <div className="space-y-3">
-          <SectionBox title="Preferensi Notifikasi" icon={Bell}>
-            <div className="space-y-2">
+      <div className="grid gap-3 xl:grid-cols-2">
+        <WorkPanel>
+          <SettingSection title="Notifikasi" icon={Bell}>
+            <div className="rounded-lg border border-[#D9E1EA] bg-white px-3">
               <ToggleRow title="WhatsApp" helper="Pengingat polis, klaim, dan pembayaran." checked={preferences.whatsapp} onChange={updatePreference("whatsapp")} />
-              <ToggleRow title="Email" helper="Dokumen, e-polis, dan ringkasan transaksi." checked={preferences.email} onChange={updatePreference("email")} />
-              <ToggleRow title="SMS" helper="Fallback untuk kode dan informasi penting." checked={preferences.sms} onChange={updatePreference("sms")} />
-              <ToggleRow title="Pengingat perpanjangan" helper="Pengingat sebelum polis berakhir." checked={preferences.renewal} onChange={updatePreference("renewal")} />
-              <ToggleRow title="Notifikasi klaim" helper="Notifikasi ketika status klaim berubah." checked={preferences.claim} onChange={updatePreference("claim")} />
-              <ToggleRow title="Info promosi" helper="Penawaran produk relevan dari Jasindo." checked={preferences.marketing} onChange={updatePreference("marketing")} />
+              <ToggleRow title="Email" helper="Dokumen, e-polis, invoice, dan ringkasan transaksi." checked={preferences.email} onChange={updatePreference("email")} />
+              <ToggleRow title="SMS" helper="Cadangan untuk kode dan informasi penting." checked={preferences.sms} onChange={updatePreference("sms")} />
+              <ToggleRow title="Pengingat polis" helper="Pemberitahuan sebelum polis berakhir." checked={preferences.renewal} onChange={updatePreference("renewal")} />
+              <ToggleRow title="Update klaim" helper="Notifikasi ketika status klaim berubah." checked={preferences.claim} onChange={updatePreference("claim")} />
             </div>
-          </SectionBox>
+          </SettingSection>
+        </WorkPanel>
 
-          <SectionBox title="Keamanan Akun" icon={Lock}>
-            <div className="space-y-2">
-              <SmallActionCard icon={Lock} title="Ubah kata sandi" helper="Perbarui password akun portal." />
-              <SmallActionCard icon={Shield} title="Verifikasi dua langkah" helper="Aktif untuk akses dan perubahan data sensitif." tone="brand" />
-              <SmallActionCard icon={Mail} title="Riwayat perangkat" helper="Lihat perangkat terakhir yang mengakses akun." />
+        <WorkPanel>
+          <SettingSection title="Keamanan" icon={Lock}>
+            <div className="grid gap-2">
+              {securityActions.map((item) => (
+                <SecurityAction key={item.title} icon={item.icon} title={item.title} helper={item.helper} tone={item.tone} onClick={() => setSecurityModal(item)} />
+              ))}
             </div>
-          </SectionBox>
-        </div>
+          </SettingSection>
+        </WorkPanel>
       </div>
-    </WorkPanel>
+
+      <SecurityModal item={securityModal} onClose={() => setSecurityModal(null)} />
+    </div>
   );
 }

@@ -52,7 +52,7 @@ export default function PersonalPolicyPortal({
   const content = useMemo(() => {
     if (activeMenu === "dashboard") return <DashboardView policies={policies} claims={claims} billingItems={billingItems} setActiveMenu={handleMenuChange} />;
     if (activeMenu === "claims") return <ClaimsView claims={claims} policies={policies} />;
-    if (activeMenu === "help") return <HelpView contacts={contacts} />;
+    if (activeMenu === "help") return <HelpView contacts={contacts} onNavigate={handleMenuChange} />;
     if (activeMenu === "cart") return <CartView billingItems={billingItems} policies={policies} />;
     if (activeMenu === "settings") return <SettingsView sessionName={sessionName} />;
     return (
