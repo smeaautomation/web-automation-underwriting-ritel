@@ -346,6 +346,33 @@ function TermsGroupAccordion({ title, items, subtitle, icon }) {
   );
 }
 
+function InlineExclusionsDisclosure({ items = [] }) {
+  const [expanded, setExpanded] = React.useState(false);
+  if (!items.length) return null;
+
+  return (
+    <>
+      <button type="button" onClick={() => setExpanded((current) => !current)} className="inline-flex items-center gap-1 font-semibold text-[#0A4D82] hover:text-[#0D5B98]">
+        {expanded ? "Sembunyikan ringkasan pengecualian." : "Lihat ringkasan pengecualian."}
+        <ChevronDown className={cls("h-3.5 w-3.5 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="mt-2 rounded-[10px] border border-[#D6E0EA] bg-white p-3">
+          <div className="mb-2 text-[12px] leading-5 text-slate-500">Ringkasan pengecualian utama. Ketentuan lengkap mengikuti wording polis yang berlaku.</div>
+          <div className="space-y-1.5 border-t border-[#E3EAF2] pt-2.5">
+            {items.map((item) => (
+              <div key={item} className="flex items-start gap-2 text-[12.5px] leading-5 text-slate-700">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A4D82]" />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function SpecialWarrantiesAccordion({ productKey = "property-safe", stockAmount = 0, occupancyCode = "", selectedGuarantees = {} }) {
   const terms = buildPropertyTerms({ productKey, stockAmount, occupancyCode, selectedGuarantees });
   const totalTerms = terms.clauses.length + terms.warranties.length;
@@ -542,7 +569,7 @@ function PolicyGuaranteeRows({ selectedGuarantees, expandedRows, policyTotals, e
               <div className="border-t border-[#D6E0EA] px-3.5 py-3">
                 <div className="text-[13px] leading-6 text-slate-700">{item.detail}</div>
                 <div className="mt-2 text-[12px] leading-6 text-slate-600">
-                  <span className="font-semibold text-slate-700">Risiko sendiri saat klaim: </span>
+                  <span className="font-semibold text-slate-700">Risiko sendiri: </span>
                   {item.key === "earthquake" ? `2,5% dari Rp ${formatRupiah(policyTotals.totalValue)}` : item.deductible}
                 </div>
               </div>
@@ -582,9 +609,11 @@ function PolicyPrimaryCoverageCard({ productConfig, policyTotals, properties = [
         </button>
         {expanded ? (
           <div className="border-t border-[#D6E0EA] bg-white px-3.5 py-3">
-            <div className="text-[13px] leading-6 text-slate-700">{productConfig.primaryCoverageDescription}</div>
+            <div className="text-[13px] leading-6 text-slate-700">
+              {productConfig.primaryCoverageDescription} <InlineExclusionsDisclosure items={productConfig.importantExclusions} />
+            </div>
             <div className="mt-2 text-[12px] leading-6 text-slate-600">
-              <span className="font-semibold text-slate-700">Risiko sendiri saat klaim: </span>
+              <span className="font-semibold text-slate-700">Risiko sendiri: </span>
               {deductibleText}
             </div>
             {breakdown.items.length ? (
@@ -907,6 +936,7 @@ export default function MultiPropertyFlow({
   const policySelectedGuarantees = useMemo(() => ({ ...DEFAULT_SELECTED_GUARANTEES, ...(policyForm.selectedGuarantees || {}) }), [policyForm.selectedGuarantees]);
   const policyExpandedGuarantees = useMemo(() => ({ ...DEFAULT_EXPANDED_GUARANTEES, ...(policyForm.expandedGuarantees || {}) }), [policyForm.expandedGuarantees]);
   const policyTotals = useMemo(() => calculateMultiPropertyPolicy(properties, extensionOptions, policySelectedGuarantees), [extensionOptions, policySelectedGuarantees, properties]);
+  const requiresDataConfirmation = !isInternalMode && Boolean(policyForm.requiresDataConfirmation || policyForm.preparedByInternal || policyForm.sharedOfferSnapshot || policyForm.referralCode);
   const stepOnePendingItems = useMemo(
     () =>
       getMultiPropertyStepOnePendingItems({
@@ -934,7 +964,8 @@ export default function MultiPropertyFlow({
   const canAdvanceStepOne = canQuote && policyForm.quoted;
   const dataConfirmed = Boolean(policyForm.dataConfirmed);
   const canAdvanceStepTwo = stepTwoPendingItems.length === 0;
-  const canCustomerProceedToPayment = canAdvanceStepTwo && dataConfirmed;
+  const hasRequiredDataConfirmation = !requiresDataConfirmation || dataConfirmed;
+  const canCustomerProceedToPayment = canAdvanceStepTwo && hasRequiredDataConfirmation;
   const dataConfirmationSignatureRef = React.useRef("");
   const dataConfirmationSignature = useMemo(
     () => JSON.stringify({
@@ -1019,9 +1050,9 @@ export default function MultiPropertyFlow({
   }, [policyForm.customerType, properties, showStepTwoFieldErrors]);
   const transactionFee = policyForm.paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[policyForm.paymentMethod] || 0 : 0;
   const totalPayment = policyTotals.totalPremium + transactionFee;
-  const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
+  const canPay = Boolean(hasRequiredDataConfirmation && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
   const paymentPendingItems = [];
-  if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
+  if (requiresDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!policyForm.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
   if (!policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const selectedExtensionItems = extensionOptions
@@ -1121,7 +1152,7 @@ export default function MultiPropertyFlow({
       <div className="mx-auto mt-6 max-w-4xl px-4 md:px-6">
         <div className="space-y-5">
           <SectionCard
-            title="Data Lanjutan"
+            title="Data Diri"
             subtitle={isInternalMode
               ? "Lengkapi dan verifikasi fakta material, data properti, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
               : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
@@ -1151,7 +1182,7 @@ export default function MultiPropertyFlow({
           </SectionCard>
           <NoticePanel text={policyForm.notice} />
           <PendingItems items={stepTwoPendingItems} />
-          {!isInternalMode ? (
+          {!isInternalMode && requiresDataConfirmation ? (
             <button
               type="button"
               onClick={() => updatePolicy({ dataConfirmed: !dataConfirmed })}
@@ -1197,7 +1228,7 @@ export default function MultiPropertyFlow({
     return (
       <div className="mx-auto mt-6 max-w-[860px] px-4 md:px-6">
         <div className="space-y-5">
-          {!dataConfirmed ? (
+          {requiresDataConfirmation && !dataConfirmed ? (
             <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
               <button
                 type="button"
@@ -1515,7 +1546,8 @@ export default function MultiPropertyFlow({
             <div className="mt-3 border-t border-slate-100 pt-2.5">
               <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rincian</div>
               <div className="mt-2 divide-y divide-slate-100">
-                <SummaryRow label="Premi" value={`Rp ${formatRupiah(policyTotals.basePremium + policyTotals.extensionPremium)}`} strong />
+                <SummaryRow label="Premi" value={`Rp ${formatRupiah(policyTotals.basePremium)}`} strong />
+                {policyTotals.extensionPremium > 0 ? <SummaryRow label="Premi Perluasan" value={`Rp ${formatRupiah(policyTotals.extensionPremium)}`} strong /> : null}
                 <SummaryRow label="Biaya Meterai" value={`Rp ${formatRupiah(policyTotals.stampDuty)}`} strong />
               </div>
             </div>
@@ -1556,7 +1588,7 @@ export default function MultiPropertyFlow({
                 }}
                 className={cls("inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canAdvanceStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
               >
-                Isi Data Lanjutan
+                Isi Data
               </button>
             </>
           )}

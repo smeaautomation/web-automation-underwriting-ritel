@@ -603,7 +603,7 @@ function SectionCard({ title, subtitle, children, action, headerAlign = "left", 
     <section
       className={cls(
         isEsppaTitle
-          ? "border-0 bg-transparent px-4 pb-7 pt-2 shadow-none"
+          ? "border-0 bg-transparent px-0 pb-7 pt-1 shadow-none"
           : isEsppaNotice
             ? "rounded-[6px] border border-[#E6D4AE] bg-[#FFF7E6] px-4 py-4 shadow-none"
           : isEsppaSection
@@ -647,7 +647,7 @@ function SectionCard({ title, subtitle, children, action, headerAlign = "left", 
             <div
               className={cls(
                 isEsppaTitle
-                  ? "mx-auto mt-3 max-w-[880px] text-[14px] leading-[1.65] text-[#47627D] md:mt-3.5 md:text-[16px]"
+                  ? "mx-auto mt-3 max-w-[880px] text-[14px] font-normal leading-[1.65] text-[#47627D] md:mt-3.5 md:text-[16px]"
                   : heroHeader
                   ? "mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]"
                   : isEsppaNotice
@@ -767,7 +767,7 @@ function PropertyActionGroup({ onAddProperty }) {
       className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-[#C8D6E5] bg-white px-4 text-sm font-semibold text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE]"
     >
       <Plus className="h-4 w-4" />
-      Properti
+      Tambah Properti
     </button>
   );
 }
@@ -780,7 +780,7 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
         const propertyTotal = (property.objectRows || []).reduce((sum, row) => sum + parseNumber(row.amount), 0);
         const isSingleProperty = properties.length === 1;
         return (
-          <div key={property.id} className="overflow-hidden rounded-[12px] border border-[#C8D6E5] bg-white">
+          <div key={property.id} className={isSingleProperty ? "" : "overflow-hidden rounded-[12px] border border-[#C8D6E5] bg-white"}>
             {!isSingleProperty ? (
               <div className="flex items-center justify-between gap-3 border-b border-[#DDE6F0] bg-[#F8FBFE] px-4 py-3">
                 <button type="button" onClick={() => onToggleProperty(property.id)} className="flex min-w-0 items-center gap-2 text-left text-[15px] font-bold text-[#0A4D82]">
@@ -801,7 +801,7 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
             ) : null}
             {property.detailsOpen ? (
               <>
-                <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
+                <div className={isSingleProperty ? "" : "p-4"}><div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
                     <FieldLabel label="Penggunaan Properti yang Diasuransikan" required icon={<Building2 className="h-4 w-4" />} />
                     <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih jenis bangunan" />
@@ -1066,7 +1066,7 @@ function PropertyGuaranteeDetailCard({ title, icon, premium, detail, deductible,
                 <span>{String(deductible || "")}</span>
               ) : (
                 <>
-                  <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
+                  <span className="font-medium text-slate-700">Risiko sendiri: </span>
                   <span>{String(deductible || "")}</span>
                 </>
               )}
@@ -1159,7 +1159,7 @@ function OfferSummaryKeyValue({ label, value, emphasize = false }) {
 }
 
 function deductibleIsDirectText(value) {
-  return ["tanpa biaya sendiri", "tidak dikenakan risiko sendiri", "tidak ada risiko sendiri"].some((token) =>
+  return ["tanpa biaya sendiri", "tanpa risiko sendiri", "tidak dikenakan risiko sendiri", "tidak ada risiko sendiri"].some((token) =>
     String(value || "").trim().toLowerCase().startsWith(token)
   );
 }
@@ -1215,7 +1215,7 @@ function PreviewPropertyGuaranteeOption({ title, icon, premium, checked, expande
                 <span>{String(deductible || "")}</span>
               ) : (
                 <>
-                  <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
+                  <span className="font-medium text-slate-700">Risiko sendiri: </span>
                   <span>{String(deductible || "")}</span>
                 </>
               )}
@@ -1430,7 +1430,7 @@ function ConsentModal({ open, agreed, onClose, onAgree }) {
   );
 }
 
-function AccordionRiskRow({ title, icon, premium, detail, deductible, checked, onToggleChecked, expanded, onToggleExpand, alwaysIncluded = false, extra }) {
+function AccordionRiskRow({ title, icon, premium, detail, detailSuffix, deductible, checked, onToggleChecked, expanded, onToggleExpand, alwaysIncluded = false, extra }) {
   const Icon = icon;
   const canToggleChecked = typeof onToggleChecked === "function";
   return (
@@ -1445,8 +1445,35 @@ function AccordionRiskRow({ title, icon, premium, detail, deductible, checked, o
           <ChevronDown className={cls("h-4 w-4 shrink-0 text-slate-500 transition", expanded && "rotate-180")} />
         </button>
       </div>
-      {expanded ? <div className="border-t border-[#D6E0EA] px-3.5 py-3"><div className="text-[13px] leading-6 text-slate-700" style={{ textAlign: "justify" }}>{detail}</div><div className="mt-2 text-[12px] leading-6 text-slate-600" style={{ textAlign: "justify" }}>{deductibleIsDirectText(deductible) ? <span>{deductible}</span> : <><span className="font-semibold text-slate-700">Biaya sendiri saat klaim: </span><span>{deductible}</span></>}</div>{extra ? <div className="mt-3">{extra}</div> : null}</div> : null}
+      {expanded ? <div className="border-t border-[#D6E0EA] px-3.5 py-3"><div className="text-[13px] leading-6 text-slate-700" style={{ textAlign: "justify" }}>{detail}{detailSuffix ? <> {detailSuffix}</> : null}</div><div className="mt-2 text-[12px] leading-6 text-slate-600" style={{ textAlign: "justify" }}>{deductibleIsDirectText(deductible) ? <span>{deductible}</span> : <><span className="font-semibold text-slate-700">Risiko sendiri: </span><span>{deductible}</span></>}</div>{extra ? <div className="mt-3">{extra}</div> : null}</div> : null}
     </div>
+  );
+}
+
+function InlineExclusionsDisclosure({ items = [] }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!items.length) return null;
+
+  return (
+    <>
+      <button type="button" onClick={() => setExpanded((current) => !current)} className="inline-flex items-center gap-1 font-semibold text-[#0A4D82] hover:text-[#0D5B98]">
+        {expanded ? "Sembunyikan ringkasan pengecualian." : "Lihat ringkasan pengecualian."}
+        <ChevronDown className={cls("h-3.5 w-3.5 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="mt-2 rounded-[10px] border border-[#D6E0EA] bg-white p-3">
+          <div className="mb-2 text-[12px] leading-5 text-slate-500">Ringkasan pengecualian utama. Ketentuan lengkap mengikuti wording polis yang berlaku.</div>
+          <div className="space-y-1.5 border-t border-[#E3EAF2] pt-2.5">
+          {items.map((item) => (
+            <div key={item} className="flex items-start gap-2 text-[12.5px] leading-5 text-slate-700">
+              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A4D82]" />
+              <span>{item}</span>
+            </div>
+          ))}
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -2123,11 +2150,14 @@ function ExternalPaymentPage({
   totalValue,
   estimatedTotal,
   basePremium,
+  extensionPremium = 0,
+  stampDuty = 0,
   paymentMethod,
   onSelectMethod,
   onBack,
   onEditExtensions,
   dataConfirmed = false,
+  requiresDataConfirmation = true,
   onConfirmData = () => {},
   policyConsentApproved,
   onOpenConsent,
@@ -2170,9 +2200,10 @@ function ExternalPaymentPage({
   const coverageValue = `Rp ${formatRupiah(totalValue)}`;
   const transactionFee = paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[paymentMethod] || 0 : 0;
   const totalPayment = estimatedTotal + transactionFee;
-  const canConfirmPayment = dataConfirmed && Boolean(paymentMethod) && policyConsentApproved && canProceedPayment && !isExpired && !paymentStatus;
+  const hasRequiredDataConfirmation = !requiresDataConfirmation || dataConfirmed;
+  const canConfirmPayment = hasRequiredDataConfirmation && Boolean(paymentMethod) && policyConsentApproved && canProceedPayment && !isExpired && !paymentStatus;
   const paymentPendingItems = [];
-  if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
+  if (requiresDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
   if (!policyConsentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const terms = buildPropertyTerms({
@@ -2208,7 +2239,7 @@ function ExternalPaymentPage({
             </div>
           </div>
 
-          {!dataConfirmed ? (
+          {requiresDataConfirmation && !dataConfirmed ? (
             <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
               <div className="mb-3 flex items-center gap-2 text-[18px] font-bold text-slate-900">
                 <Check className="h-4 w-4" />
@@ -2383,6 +2414,28 @@ function ExternalPaymentPage({
               <ChevronDown className="h-4 w-4" />
             </button>
             <div className="mt-4 rounded-[6px] bg-white/12 p-4">
+              <div className="space-y-2 border-b border-white/15 pb-3 text-[13px]">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-white/75">Premi</span>
+                  <span className="font-bold text-white">IDR {formatRupiah(basePremium)}</span>
+                </div>
+                {extensionPremium > 0 ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-white/75">Premi Perluasan</span>
+                    <span className="font-bold text-white">IDR {formatRupiah(extensionPremium)}</span>
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-white/75">Biaya Meterai</span>
+                  <span className="font-bold text-white">IDR {formatRupiah(stampDuty)}</span>
+                </div>
+                {transactionFee > 0 ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-white/75">Biaya Transaksi</span>
+                    <span className="font-bold text-white">IDR {formatRupiah(transactionFee)}</span>
+                  </div>
+                ) : null}
+              </div>
               <div className="text-[13px] font-semibold text-white/85">Total Pembayaran</div>
               <div className="mt-2 text-[19px] font-bold text-white">IDR {formatRupiah(totalPayment)}</div>
             </div>
@@ -2865,6 +2918,7 @@ export default function PropertyStepOneFrontendCompact({
   const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === form.constructionClass);
   const currentExternalTarget = "offer-indicative";
   const isSharedOfferUrl = Boolean(readShareContextFromUrl().view);
+  const requiresSharedOfferDataConfirmation = Boolean(sharedOfferSnapshot);
   const allowCustomerLookup = isInternalMode;
   const referralCode = createReferralCode(sessionName, transactionAuthority.transactionId);
   const shareSnapshot = encodeShareSnapshot({
@@ -3334,6 +3388,7 @@ export default function PropertyStepOneFrontendCompact({
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
           dataConfirmed={propertyDataConfirmed}
+          requiresDataConfirmation={requiresSharedOfferDataConfirmation}
           onConfirmData={() => setPropertyDataConfirmed(true)}
           policyConsentApproved={policyConsentApproved}
           onOpenConsent={() => setShowConsentModal(true)}
@@ -3381,21 +3436,21 @@ export default function PropertyStepOneFrontendCompact({
         validUntil={externalDataOfferMeta.validUntil}
         statusLabel={externalDataOfferMeta.statusLabel}
         contentDescription="Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."
-        guidanceText="Konfirmasi data SPAU elektronik diperlukan sebelum melanjutkan ke pembayaran."
+        guidanceText={requiresSharedOfferDataConfirmation ? "Konfirmasi data SPAU elektronik diperlukan sebelum melanjutkan ke pembayaran." : "Data sudah lengkap dan siap dilanjutkan ke pembayaran."}
         summaryRows={[
           { label: activeVariant.primaryCoveragePremiumLabel, value: `Rp ${formatRupiah(basePremiumNumber)}` },
           ...(additionalPremiumNumber > 0 ? [{ label: "Premi Perluasan", value: `Rp ${formatRupiah(additionalPremiumNumber)}` }] : []),
           { label: "Biaya Meterai", value: `Rp ${formatRupiah(stampDutyNumber)}` },
         ]}
         pendingItems={underwritingPendingItems}
-        canContinue={canAdvanceUnderwriting && propertyDataConfirmed}
+        canContinue={canAdvanceUnderwriting && (!requiresSharedOfferDataConfirmation || propertyDataConfirmed)}
         continueLabel="Lanjut ke Pembayaran"
         onContinue={() => {
           pushFlowState({ step: 2, view: "payment" });
           setExternalView("payment");
         }}
         dataConfirmationChecked={propertyDataConfirmed}
-        onToggleDataConfirmation={() => setPropertyDataConfirmed((current) => !current)}
+        onToggleDataConfirmation={requiresSharedOfferDataConfirmation ? () => setPropertyDataConfirmed((current) => !current) : null}
         onBack={() => goBackInHistory(() => setExternalView("offer-indicative"))}
         showSidebar={false}
         stepOneTitle="Tinjau Penawaran"
@@ -3475,7 +3530,7 @@ export default function PropertyStepOneFrontendCompact({
                 <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                     <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
                     <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                    <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                     {!isInternalMode ? (
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                     ) : null}
@@ -3495,7 +3550,7 @@ export default function PropertyStepOneFrontendCompact({
                       <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                         <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
                         <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                        <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                        <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                         <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
                       </div>
                     </div>
@@ -3509,7 +3564,7 @@ export default function PropertyStepOneFrontendCompact({
                   />
 
                   <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
-                    <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
                         <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
                         <TextInput
@@ -3538,7 +3593,7 @@ export default function PropertyStepOneFrontendCompact({
                         <FieldLabel label="Alamat Email" required icon={<User className="h-4 w-4" />} />
                         <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="Masukkan alamat email" type="email" invalid={Boolean(emailFieldError)} />
                       </div>
-                    </div></div>
+                    </div>
                   </SectionCard>
 
                   <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={!isInternalMode ? <PropertyActionGroup onAddProperty={addPropertyCard} /> : null}>
@@ -3669,26 +3724,9 @@ export default function PropertyStepOneFrontendCompact({
                           <div>
                             <div className="text-[15px] font-semibold tracking-tight text-slate-900">{activeVariant.insuredRisksSectionTitle}</div>
                             <div className="mt-3">
-                              <AccordionRiskRow title={activeVariant.primaryCoverageTitle} icon={PrimaryCoverageIcon} premium={shouldShowQuotedPricing ? "Rp " + formatRupiah(basePremiumNumber) : "-"} detail={activeVariant.primaryCoverageDescription} deductible={form.constructionClass === "Kelas 1" ? activeVariant.primaryCoverageDeductibleClassOne : activeVariant.primaryCoverageDeductibleOther} alwaysIncluded={true} expanded={expandedRows.fire} onToggleExpand={() => setExpandedRows((prev) => ({ ...prev, fire: !prev.fire }))} />
+                              <AccordionRiskRow title={activeVariant.primaryCoverageTitle} icon={PrimaryCoverageIcon} premium={shouldShowQuotedPricing ? "Rp " + formatRupiah(basePremiumNumber) : "-"} detail={activeVariant.primaryCoverageDescription} detailSuffix={<InlineExclusionsDisclosure items={activeVariant.importantExclusions} />} deductible={form.constructionClass === "Kelas 1" ? activeVariant.primaryCoverageDeductibleClassOne : activeVariant.primaryCoverageDeductibleOther} alwaysIncluded={true} expanded={expandedRows.fire} onToggleExpand={() => setExpandedRows((prev) => ({ ...prev, fire: !prev.fire }))} />
                             </div>
                           </div>
-                          {activeVariant.importantExclusions.length ? (
-                            <div>
-                              <div className="text-[15px] font-semibold tracking-tight text-slate-900">{activeVariant.exclusionsSectionTitle}</div>
-                              <div className="mt-1 text-sm leading-6 text-slate-500">{activeVariant.exclusionsSectionSubtitle}</div>
-                              <div className="mt-3 rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
-                                <button type="button" onClick={() => setExpandedRows((prev) => ({ ...prev, exclusions: !prev.exclusions }))} className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left">
-                                  <div className="text-[15px] font-semibold text-[#0A4D82]">Ringkasan pengecualian utama</div>
-                                  <ChevronDown className={cls("h-4 w-4 shrink-0 text-slate-500 transition", expandedRows.exclusions && "rotate-180")} />
-                                </button>
-                                {expandedRows.exclusions ? (
-                                  <div className="border-t border-[#D6E0EA] px-3.5 py-3">
-                                    <div className="space-y-2">{activeVariant.importantExclusions.map((item) => <div key={item} className="flex items-start gap-2 text-[13px] leading-5 text-slate-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /><span>{item}</span></div>)}</div>
-                                  </div>
-                                ) : null}
-                              </div>
-                            </div>
-                          ) : null}
                           <div>
                             <div className="text-[15px] font-semibold tracking-tight text-slate-900">Perluasan Jaminan</div>
                             <div className="mt-3 space-y-2.5">{activeGuarantees.map((item) => { const checked = selectedGuarantees[item.key]; const premiumValue = Math.round(totalValue * item.rate); const deductibleValue = item.key === "earthquake" ? "2,5% dari Rp " + formatRupiah(totalValue) : item.deductible; return <AccordionRiskRow key={item.key} title={item.title} icon={item.icon} premium={shouldShowQuotedPricing ? "Rp " + formatRupiah(premiumValue) : "-"} detail={item.detail} deductible={deductibleValue} checked={checked} onToggleChecked={() => setSelectedGuarantees((prev) => ({ ...prev, [item.key]: !prev[item.key] }))} expanded={expandedRows[item.key]} onToggleExpand={() => setExpandedRows((prev) => ({ ...prev, [item.key]: !prev[item.key] }))} extra={item.key === "earthquake" && checked && isFloorRelevant(effectivePropertyType, form.occupancy) ? <div ref={floorFieldRef} className="max-w-sm rounded-xl border border-amber-200 bg-white p-3"><FieldLabel label="Jumlah lantai bangunan yang diasuransikan" required helpText="Diisi hanya bila objek bertingkat dan gempa bumi dipilih." /><TextInput value={floorCount} onChange={(value) => setFloorCount(onlyDigits(value))} placeholder="Masukkan jumlah lantai" icon={<Building2 className="h-4 w-4" />} /></div> : null} />; })}</div>
@@ -3701,8 +3739,14 @@ export default function PropertyStepOneFrontendCompact({
                             <div className="space-y-3 text-[14px]">
                               <div className="flex items-center justify-between gap-4">
                                 <span className="text-white/85">Premi</span>
-                                <span className="font-bold text-white">IDR {formatRupiah(basePremiumNumber + additionalPremiumNumber)}</span>
+                                <span className="font-bold text-white">IDR {formatRupiah(basePremiumNumber)}</span>
                               </div>
+                              {additionalPremiumNumber > 0 ? (
+                                <div className="flex items-center justify-between gap-4">
+                                  <span className="text-white/85">Premi Perluasan</span>
+                                  <span className="font-bold text-white">IDR {formatRupiah(additionalPremiumNumber)}</span>
+                                </div>
+                              ) : null}
                               <div className="flex items-center justify-between gap-4">
                                 <span className="text-white/85">Biaya Materai</span>
                                 <span className="font-bold text-white">IDR {formatRupiah(stampDutyNumber)}</span>
@@ -3736,8 +3780,14 @@ export default function PropertyStepOneFrontendCompact({
                               <div className="mt-2 divide-y divide-slate-100">
                                 <div className="flex items-start justify-between gap-4 py-3 text-sm">
                                   <div className="text-slate-500">Premi</div>
-                                  <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(basePremiumNumber + additionalPremiumNumber)}</div>
+                                  <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(basePremiumNumber)}</div>
                                 </div>
+                                {additionalPremiumNumber > 0 ? (
+                                  <div className="flex items-start justify-between gap-4 py-3 text-sm">
+                                    <div className="text-slate-500">Premi Perluasan</div>
+                                    <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(additionalPremiumNumber)}</div>
+                                  </div>
+                                ) : null}
                                 <div className="flex items-start justify-between gap-4 py-3 text-sm">
                                   <div className="text-slate-500">Biaya Meterai</div>
                                   <div className="text-right font-semibold text-slate-900">Rp {formatRupiah(stampDutyNumber)}</div>
@@ -3770,7 +3820,7 @@ export default function PropertyStepOneFrontendCompact({
                         onClick={() => { setQuoted(true); pushFlowState({ step: 2, view: externalView }); setInternalStep(2); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                         className={cls("inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canAdvanceInternalStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
                       >
-                        Isi Data Lanjutan
+                        Isi Data
                       </button>
                     </div>
                   ) : null}
@@ -3810,7 +3860,7 @@ export default function PropertyStepOneFrontendCompact({
                       }}
                       className={cls("flex h-[46px] w-full items-center justify-center rounded-[12px] text-sm font-bold uppercase tracking-wide text-white shadow-sm", canAdvanceInternalStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
                     >
-                      Isi Data Lanjutan
+                      Isi Data
                     </button>
                   </div>
                   <SummarySidebarAlert items={stepOnePendingItems} />
@@ -3839,6 +3889,26 @@ export default function PropertyStepOneFrontendCompact({
                 />
 
                 <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} />
+                {!isInternalMode && requiresSharedOfferDataConfirmation ? (
+                  <button
+                    type="button"
+                    onClick={() => setPropertyDataConfirmed((current) => !current)}
+                    className={cls(
+                      "mt-6 flex w-full items-start gap-3 rounded-[6px] border px-4 py-4 text-left transition",
+                      propertyDataConfirmed ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D5DDE6] bg-white hover:border-[#0A4D82] hover:bg-[#F8FBFE]",
+                    )}
+                  >
+                    <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", propertyDataConfirmed ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#C8D4E0] bg-white text-transparent")}>
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                      <span className="mt-1 block text-[13px] leading-6 text-slate-600">
+                        Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
+                      </span>
+                    </span>
+                  </button>
+                ) : null}
                 <div className={cls(!isInternalMode ? "mt-6 rounded-[6px] bg-[#004B78] p-5 text-white" : "rounded-2xl border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5")}>
                 {!isInternalMode ? (
                   <div className="mb-4 border-b border-white/20 pb-3">
@@ -3857,29 +3927,9 @@ export default function PropertyStepOneFrontendCompact({
                 {!isInternalMode ? (
                     <div className="mb-4 space-y-2.5">
                       <SummaryRow label={activeVariant.primaryCoveragePremiumLabel} value={"IDR " + formatRupiah(basePremiumNumber)} />
-                      {showDataLanjutanSummaryBreakdown ? <SummaryRow label="Premi Perluasan" value={"IDR " + formatRupiah(additionalPremiumNumber)} /> : null}
+                      {additionalPremiumNumber > 0 ? <SummaryRow label="Premi Perluasan" value={"IDR " + formatRupiah(additionalPremiumNumber)} /> : null}
                       <SummaryRow label="Biaya Meterai" value={"IDR " + formatRupiah(stampDutyNumber)} />
                     </div>
-                ) : null}
-                {!isInternalMode ? (
-                    <button
-                      type="button"
-                      onClick={() => setPropertyDataConfirmed((current) => !current)}
-                      className={cls(
-                        "mb-4 flex w-full items-start gap-3 rounded-[6px] border px-4 py-4 text-left transition",
-                        propertyDataConfirmed ? "border-[#F5A623] bg-white/10" : "border-white/20 bg-white/10 hover:bg-white/15",
-                      )}
-                    >
-                      <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", propertyDataConfirmed ? "border-[#F5A623] bg-[#F5A623] text-white" : "border-white/50 bg-white/10 text-transparent")}>
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold leading-6 text-white">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
-                        <span className="mt-1 block text-[13px] leading-6 text-white/75">
-                          Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
-                        </span>
-                      </span>
-                    </button>
                 ) : null}
                 {!isInternalMode ? (
                     <div className="mb-4 rounded-[6px] bg-white/12 p-4">
@@ -3897,7 +3947,7 @@ export default function PropertyStepOneFrontendCompact({
                     </button>
                     <button
                       type="button"
-                      disabled={isInternalMode ? !canAdvanceUnderwriting : !propertyDataConfirmed}
+                      disabled={isInternalMode ? !canAdvanceUnderwriting : !(canAdvanceUnderwriting && (!requiresSharedOfferDataConfirmation || propertyDataConfirmed))}
                       onClick={() => {
                         if (isInternalMode) setShowIndicationModal(true);
                         else {
@@ -3908,7 +3958,7 @@ export default function PropertyStepOneFrontendCompact({
                       className={cls(
                         "flex h-[48px] w-full items-center justify-center px-5 text-center text-sm font-semibold uppercase text-white shadow-sm transition",
                         !isInternalMode ? "rounded-[6px]" : "rounded-[12px]",
-                        (isInternalMode ? canAdvanceUnderwriting : propertyDataConfirmed) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
+                        (isInternalMode ? canAdvanceUnderwriting : canAdvanceUnderwriting && (!requiresSharedOfferDataConfirmation || propertyDataConfirmed)) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
                       )}
                     >
                       {isInternalMode ? "Kirim Penawaran Final" : "Pembayaran"}
