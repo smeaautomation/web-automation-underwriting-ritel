@@ -4426,7 +4426,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   <MultiVehicleFlow
                     step={step}
                     setStep={setStep}
-                    isInternalMode={isInternalMode}
+                    entryMode={entryMode}
                     flowType={flowType}
                     productTitle={activeProduct?.title || "Asuransi Kendaraan"}
                     policyForm={activeMultiVehiclePolicyForm}

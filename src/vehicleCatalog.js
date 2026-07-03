@@ -74,6 +74,7 @@ function withSearchIndex(item) {
   const parts = [item.label, item.brand, item.model, ...(item.aliases || [])];
   return {
     ...item,
+    exactSearchValues: [item.label, item.model, ...(item.aliases || [])].map(normalizeVehicleQuery),
     searchIndex: normalizeVehicleQuery(parts.join(" ")),
   };
 }
@@ -92,7 +93,11 @@ export function getVehicleCatalogItems(flowType) {
 export function getVehicleCatalogItem(flowType, value) {
   const normalized = normalizeVehicleQuery(value);
   if (!normalized) return null;
-  return getVehicleCatalogItems(flowType).find((item) => item.searchIndex === normalized) || null;
+  return (
+    getVehicleCatalogItems(flowType).find((item) => item.exactSearchValues.includes(normalized))
+    || getVehicleCatalogItems(flowType).find((item) => item.searchIndex === normalized)
+    || null
+  );
 }
 
 export function findVehicleSuggestions(flowType, query, limit = 8) {
