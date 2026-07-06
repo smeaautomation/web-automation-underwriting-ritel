@@ -1319,8 +1319,9 @@ export default function MultiVehicleFlow({
   const canAdvanceStepOne = canQuote && policyForm.quoted;
   const dataConfirmed = Boolean(policyForm.dataConfirmed);
   const requiresSharedOfferDataConfirmation = !isInternalMode && Boolean(sharedPreview || policyForm.requiresDataConfirmation || policyForm.preparedByInternal || policyForm.sharedOfferSnapshot);
+  const requiresPolicyConsent = !isInternalMode;
   const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
-  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(policyForm.consentApproved);
+  const hasRequiredSpauConsent = !requiresPolicyConsent || Boolean(policyForm.consentApproved);
   const canAdvanceStepTwo = stepTwoBlockingItems.length === 0;
   const canCustomerProceedToPayment = canAdvanceStepTwo && hasRequiredDataConfirmation;
   const dataConfirmationSignatureRef = React.useRef("");
@@ -1359,7 +1360,7 @@ export default function MultiVehicleFlow({
   const paymentPendingItems = [];
   if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!policyForm.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-  if (requiresSharedOfferDataConfirmation && !policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+  if (requiresPolicyConsent && !policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const canPay = Boolean(hasRequiredDataConfirmation && hasRequiredSpauConsent && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
@@ -1649,8 +1650,8 @@ export default function MultiVehicleFlow({
           </div>
         </SectionCard>
         {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
-        <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
-          {requiresSharedOfferDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+        <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresPolicyConsent ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
+          {requiresPolicyConsent ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
             <div className="flex items-start gap-3">
               <button type="button" onClick={() => (policyForm.consentApproved ? updatePolicy({ consentApproved: false }) : setPolicyConsentOpen(true))} className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]")} aria-label="Setujui SPAU elektronik">
                 <Check className="h-3.5 w-3.5" />

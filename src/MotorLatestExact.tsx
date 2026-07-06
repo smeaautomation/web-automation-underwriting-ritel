@@ -2601,8 +2601,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && claimHistoryRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
   const dataConfirmed = Boolean(selected?.dataConfirmed);
   const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;
+  const requiresPolicyConsent = !isInternalMode;
   const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
-  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(selected?.agree);
+  const hasRequiredSpauConsent = !requiresPolicyConsent || Boolean(selected?.agree);
   const canCustomerProceedToPayment = readyForNextStage && hasRequiredDataConfirmation;
   const showStepTwoPendingPrompt = stepTwoSubmitAttempted && !(isInternalMode ? readyForNextStage : canCustomerProceedToPayment);
   const showKtpUnreadWarning = selected.ui.dataMode === "scan" && !selected.ktpRead && documentChecks[flowType]?.ktp?.status !== "idle";
@@ -4855,15 +4856,15 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       {checkoutStatus ? <div className="mt-4 rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{checkoutStatus}</div> : null}
                     </SectionCard>
 
-                    <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
+                    <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresPolicyConsent ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
                       {(() => {
                         const paymentPendingItems = [];
                         if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
                         if (!selected.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-                        if (requiresSharedOfferDataConfirmation && !selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+                        if (requiresPolicyConsent && !selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
                         return (
                           <>
-                      {requiresSharedOfferDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+                      {requiresPolicyConsent ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
                         <div className="flex items-start gap-3">
                           <button
                             type="button"

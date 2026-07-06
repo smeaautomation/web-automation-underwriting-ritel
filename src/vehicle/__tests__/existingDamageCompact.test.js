@@ -392,13 +392,13 @@ test("vehicle step three adds promo code and keeps SPAU consent inside continue 
   assert.match(motorLatestSource, /value=\{selected\.promoCode \|\| ""\}/);
   assert.match(motorLatestSource, /SectionCard title="Pilih Metode Pembayaran"/);
   assert.ok(motorLatestSource.indexOf('SectionCard title="Kode Promo"') < motorLatestSource.indexOf('SectionCard title="Pilih Metode Pembayaran"'));
-  assert.match(motorLatestSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
-  assert.match(motorLatestSource, /requiresSharedOfferDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.match(motorLatestSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresPolicyConsent \?/);
+  assert.match(motorLatestSource, /requiresPolicyConsent \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
   assert.doesNotMatch(motorLatestSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
 
   assert.match(multiVehicleSource, /SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini\."/);
   assert.match(multiVehicleSource, /value=\{policyForm\.promoCode \|\| ""\}/);
-  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
+  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresPolicyConsent \?/);
   assert.doesNotMatch(multiVehicleSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
   assert.match(readFileSync(new URL("../multiVehiclePolicyForm.js", import.meta.url), "utf8"), /promoCode: ""/);
 });
@@ -534,22 +534,25 @@ test("multi vehicle object removal follows the property delete button pattern", 
   assert.match(motorLatestSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
 });
 
-test("external self serve purchase does not require SPAU confirmation checklist", () => {
+test("external self serve purchase requires policy consent but not data confirmation", () => {
   assert.match(motorLatestSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;/);
+  assert.match(motorLatestSource, /const requiresPolicyConsent = !isInternalMode;/);
   assert.match(motorLatestSource, /const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation \|\| dataConfirmed;/);
-  assert.match(motorLatestSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(selected\?\.agree\);/);
+  assert.match(motorLatestSource, /const hasRequiredSpauConsent = !requiresPolicyConsent \|\| Boolean\(selected\?\.agree\);/);
   assert.match(motorLatestSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(motorLatestSource, /if \(requiresSharedOfferDataConfirmation && !selected\.agree\)/);
+  assert.match(motorLatestSource, /if \(requiresPolicyConsent && !selected\.agree\)/);
+  assert.match(motorLatestSource, /requiresPolicyConsent \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
   assert.doesNotMatch(motorLatestSource, /if \(!selected\.agree\) paymentPendingItems\.push/);
 
   assert.match(multiVehicleSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && Boolean\(sharedPreview \|\| policyForm\.requiresDataConfirmation \|\| policyForm\.preparedByInternal \|\| policyForm\.sharedOfferSnapshot\);/);
+  assert.match(multiVehicleSource, /const requiresPolicyConsent = !isInternalMode;/);
   assert.match(motorLatestSource, /requiresDataConfirmation: true,/);
-  assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
+  assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresPolicyConsent \|\| Boolean\(policyForm\.consentApproved\);/);
   assert.match(multiVehicleSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
-  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
-  assert.match(multiVehicleSource, /if \(requiresSharedOfferDataConfirmation && !policyForm\.consentApproved\) paymentPendingItems\.push\("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini\."\);/);
-  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation && !policyForm\.consentApproved/);
+  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresPolicyConsent \?/);
+  assert.match(multiVehicleSource, /requiresPolicyConsent \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.match(multiVehicleSource, /if \(requiresPolicyConsent && !policyForm\.consentApproved\) paymentPendingItems\.push\("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini\."\);/);
+  assert.match(multiVehicleSource, /requiresPolicyConsent && !policyForm\.consentApproved/);
   assert.doesNotMatch(multiVehicleSource, /const canPay = Boolean\(dataConfirmed && policyForm\.consentApproved/);
 
   assert.match(multiPropertySource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
