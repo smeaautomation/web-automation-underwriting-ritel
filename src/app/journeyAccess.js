@@ -1,4 +1,5 @@
 import { SESSION_OPTIONS } from "./sessionConfig.js";
+import { readVehicleSharePayload } from "../vehicleShareTokenStore.js";
 
 export const SESSION_ROLE_STORAGE_KEY = "underwriting-demo-session-role";
 
@@ -107,19 +108,6 @@ export function resolveUrlSessionRole(value) {
   return PUBLIC_URL_SESSION_ROLES.has(value) ? value : null;
 }
 
-function decodeUrlShareToken(value) {
-  if (!value) return null;
-  try {
-    const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
-    const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-    const binary = atob(normalized + padding);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return null;
-  }
-}
-
 function inferJourneyFromShareData(shareData) {
   if (shareData?.flowType === "carComp") return "mobil-comp";
   if (shareData?.flowType === "carTlo") return "car-tlo-external";
@@ -130,7 +118,7 @@ function inferJourneyFromShareData(shareData) {
 export function hasMatchingShareContext(journey) {
   if (typeof window === "undefined" || !journey) return false;
   const params = new URLSearchParams(window.location.search);
-  const shareJourney = inferJourneyFromShareData(decodeUrlShareToken(params.get("share") || ""));
+  const shareJourney = inferJourneyFromShareData(readVehicleSharePayload(params.get("share") || ""));
   return Boolean(shareJourney && shareJourney === journey);
 }
 
@@ -162,7 +150,7 @@ export function resolveInitialNavigationState() {
     window.history.replaceState({}, "", `${normalizedUrl.pathname}${normalizedUrl.search}${normalizedUrl.hash}`);
   }
   const params = new URLSearchParams(normalizedUrl.search);
-  const shareJourney = inferJourneyFromShareData(decodeUrlShareToken(params.get("share") || ""));
+  const shareJourney = inferJourneyFromShareData(readVehicleSharePayload(params.get("share") || ""));
   const propertyOfferViews = new Set(["offer-indicative", "offer-final", "external-underwriting", "payment"]);
   const propertyOfferJourney =
     propertyOfferViews.has(params.get("view") || "") && normalizedUrl.pathname.includes("/guest/property")

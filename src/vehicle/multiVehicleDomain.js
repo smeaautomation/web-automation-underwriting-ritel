@@ -130,7 +130,6 @@ export function createMultiVehicleDraft(flowType = "motor", index = 0, overrides
     ownerNameOnStnk: "",
     chassisNumber: "",
     engineNumber: "",
-    color: "",
     contactOnLocation: "",
   };
   const defaultUnderwriting = {

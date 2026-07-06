@@ -55,9 +55,7 @@ export function OfferShareModal({
 
   if (!open) return null;
   const primaryOpenAction = onOpenFinalOffer || onOpenIndicativeOffer;
-  const helperCopy = onOpenFinalOffer
-    ? "Gunakan menu di bawah untuk membuka penawaran final, mengunduh dokumennya, atau membagikannya ke calon tertanggung melalui WhatsApp, email, tautan, atau QR."
-    : "Gunakan menu di bawah untuk membuka penawaran awal, mengunduh dokumennya, atau membagikannya ke calon tertanggung melalui WhatsApp, email, tautan, atau QR.";
+  const helperCopy = "Gunakan menu di bawah untuk membuka halaman tinjau penawaran, mengunduh dokumennya, atau membagikannya ke calon tertanggung melalui WhatsApp, email, tautan, atau QR.";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => onClose?.()}>

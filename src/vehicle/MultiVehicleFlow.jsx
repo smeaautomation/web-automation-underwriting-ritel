@@ -18,6 +18,7 @@ import {
   Upload,
   User,
   Wallet,
+  X,
 } from "lucide-react";
 
 import { PLATES, getExtensionFee, getRegion } from "../motorDomain.js";
@@ -474,8 +475,9 @@ function VehicleExtensionEditor({ flowType, vehicle, onUpdateQuote }) {
   );
 }
 
-function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, onUpdateVehicle, onRemoveVehicle }) {
+function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled = false, onUpdateVehicle, onRemoveVehicle }) {
   const detailsOpen = vehicle.detailsOpen !== false;
+  const [confirmRemove, setConfirmRemove] = React.useState(false);
   const vehicleLabel = String(vehicle.quote.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
   const VehicleIcon = flowType === "motor" ? Bike : Car;
   const closedSummary = [vehicle.quote.vehicleName, vehicle.quote.plateRegion, quote.marketValue > 0 ? `Rp ${formatRupiah(quote.marketValue)}` : ""].filter(Boolean).join(" - ");
@@ -484,7 +486,7 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, onUpdate
   const tariffCategoryLabel = getTariffCategoryLabel(flowType, vehicle.quote);
   const tariffInfoSummary = tariffRegionLabel && (flowType === "motor" || vehicle.quote.vehicleType) ? `Kendaraan ini termasuk dalam ${tariffRegionLabel} dengan ${tariffCategoryLabel}.` : "";
   return (
-    <div data-vehicle-accordion className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
+    <fieldset disabled={disabled} data-vehicle-accordion className="min-w-0 rounded-xl border border-[#C9D5E3] bg-[#F8FBFE] disabled:opacity-75">
       <div className="flex items-center gap-3 px-3.5 py-3">
         <button type="button" onClick={() => onUpdateVehicle({ detailsOpen: !detailsOpen }, false)} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
           <div className="flex min-w-0 items-center gap-2 text-[#0A4D82]">
@@ -497,9 +499,37 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, onUpdate
           <ChevronDown className={cls("h-4 w-4 shrink-0 text-slate-500 transition", detailsOpen && "rotate-180")} />
         </button>
         {canRemove ? (
-          <button type="button" onClick={onRemoveVehicle} title={`Hapus ${vehicleLabel}`} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50">
-            <Trash2 className="h-4 w-4" />
-          </button>
+          confirmRemove ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-[12px] font-medium text-rose-600">Hapus?</span>
+              <button
+                type="button"
+                onClick={onRemoveVehicle}
+                title={`Konfirmasi hapus ${vehicleLabel}`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+              >
+                <Check className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRemove(false)}
+                title={`Batal hapus ${vehicleLabel}`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmRemove((prev) => !prev)}
+              title={`Hapus ${vehicleLabel}`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50"
+              aria-expanded={confirmRemove}
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )
         ) : null}
       </div>
 
@@ -556,7 +586,7 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, onUpdate
           </div>
         </div>
       ) : null}
-    </div>
+    </fieldset>
   );
 }
 
@@ -838,16 +868,16 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
   const captureStnk = () => {
     const fallbackData = {
       motor: [
-        { plateNumber: "B 4123 UYT", ownerNameOnStnk: "Rama Pratama", chassisNumber: "MH1JM8112PK123456", engineNumber: "JM81E1234567", color: "Hitam" },
-        { plateNumber: "D 2218 RMA", ownerNameOnStnk: "Nadia Permata", chassisNumber: "MH3SG5620RJ234567", engineNumber: "G3L8E2345678", color: "Biru Doff" },
+        { plateNumber: "B 4123 UYT", ownerNameOnStnk: "Rama Pratama", chassisNumber: "MH1JM8112PK123456", engineNumber: "JM81E1234567" },
+        { plateNumber: "D 2218 RMA", ownerNameOnStnk: "Nadia Permata", chassisNumber: "MH3SG5620RJ234567", engineNumber: "G3L8E2345678" },
       ],
       carComp: [
-        { plateNumber: "B 1458 NZX", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "LGXCE4CB8R1234567", engineNumber: "ATTO3EV123456", color: "Putih" },
-        { plateNumber: "D 2205 ION", ownerNameOnStnk: "Karina Putri", chassisNumber: "KMHKR81EVPJ234567", engineNumber: "EVION2345678", color: "Abu-abu" },
+        { plateNumber: "B 1458 NZX", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "LGXCE4CB8R1234567", engineNumber: "ATTO3EV123456" },
+        { plateNumber: "D 2205 ION", ownerNameOnStnk: "Karina Putri", chassisNumber: "KMHKR81EVPJ234567", engineNumber: "EVION2345678" },
       ],
       carTlo: [
-        { plateNumber: "B 1724 AQA", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "MHKK1BA3JPK123456", engineNumber: "2NRFKE7654321", color: "Silver" },
-        { plateNumber: "D 1189 BRV", ownerNameOnStnk: "Karina Putri", chassisNumber: "MHRDG3850NJ234567", engineNumber: "L15ZF2345678", color: "Putih" },
+        { plateNumber: "B 1724 AQA", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "MHKK1BA3JPK123456", engineNumber: "2NRFKE7654321" },
+        { plateNumber: "D 1189 BRV", ownerNameOnStnk: "Karina Putri", chassisNumber: "MHRDG3850NJ234567", engineNumber: "L15ZF2345678" },
       ],
     };
     const extractedData = fallbackData[flowType]?.[index % 2] || fallbackData.motor[0];
@@ -882,7 +912,21 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
   );
   const slots = MULTI_VEHICLE_UPLOAD_SLOTS[flowType] || MULTI_VEHICLE_UPLOAD_SLOTS.motor;
   const uploadCount = slots.filter((slot) => vehicle.uploads?.[slot.key]).length;
-  const closedSummary = [vehicle.vehicle.plateNumber || "TNKB belum diisi", vehicle.underwriting.claimHistory ? `Klaim: ${vehicle.underwriting.claimHistory}` : "", `${uploadCount}/${slots.length} foto`].filter(Boolean).join(" - ");
+  const missingCoreItems = [
+    !String(vehicle.vehicle.plateNumber || "").trim() ? "TNKB belum diisi" : "",
+    !String(vehicle.vehicle.chassisNumber || "").trim() ? "rangka belum diisi" : "",
+    !String(vehicle.vehicle.engineNumber || "").trim() ? "mesin belum diisi" : "",
+  ].filter(Boolean);
+  const materialFactItems = [
+    flowType !== "motor" && !String(equipmentStatus || "").trim() ? "aksesori belum dipilih" : "",
+    flowType === "carComp" && !String(existingDamageStatus || "").trim() ? "kondisi belum dipilih" : "",
+    !String(claimHistoryValue || "").trim() ? "klaim belum dipilih" : "",
+  ].filter(Boolean);
+  const statusParts = [
+    missingCoreItems[0] || (materialFactItems.length ? materialFactItems[0] : "Data utama lengkap"),
+    `${uploadCount}/${slots.length} foto`,
+  ];
+  const closedSummary = statusParts.filter(Boolean).join(" - ");
   return (
     <div className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
       <div className="flex items-center gap-3 px-3.5 py-3">
@@ -891,7 +935,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             <FileText className="h-4 w-4 shrink-0" />
             <div className="min-w-0">
               <div className="truncate text-[15px] font-semibold">{vehicleLabel}</div>
-              {!detailsOpen ? <div className="mt-0.5 truncate text-[12px] text-slate-500">{closedSummary}</div> : null}
+              <div className="mt-0.5 truncate text-[12px] text-slate-500">{closedSummary}</div>
             </div>
           </div>
           <ChevronDown className={cls("h-4 w-4 shrink-0 text-slate-500 transition", detailsOpen && "rotate-180")} />
@@ -899,28 +943,24 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
       </div>
       {detailsOpen ? (
         <div className="border-t border-[#D6E0EA] bg-white/70 px-3.5 py-4 md:px-4">
-          <div className="mb-4 flex justify-end">
-              <button
-                type="button"
-                onClick={captureStnk}
-                className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[13px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
-              >
-                <Upload className="h-4 w-4" />
-                {stnkUploaded ? "Unggah ulang" : "Unggah STNK"}
-              </button>
-          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <FieldLabel label="Nomor Polisi / TNKB" required />
-              <TextInput value={vehicle.vehicle.plateNumber} onChange={(value) => updateVehicleData({ plateNumber: value.toUpperCase() })} placeholder="Contoh: B 1234 XYZ" />
+              <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                <TextInput value={vehicle.vehicle.plateNumber} onChange={(value) => updateVehicleData({ plateNumber: value.toUpperCase() })} placeholder="Contoh: B 1234 XYZ" />
+                <button
+                  type="button"
+                  onClick={captureStnk}
+                  className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[13px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                >
+                  <Upload className="h-4 w-4" />
+                  {stnkUploaded ? "Unggah ulang" : "Unggah STNK"}
+                </button>
+              </div>
             </div>
             <div>
               <FieldLabel label="Nama Pemilik sesuai STNK" />
               <TextInput value={vehicle.vehicle.ownerNameOnStnk || ""} onChange={(value) => updateVehicleData({ ownerNameOnStnk: value })} placeholder="Masukkan nama pemilik sesuai STNK" />
-            </div>
-            <div>
-              <FieldLabel label="Warna Kendaraan" />
-              <TextInput value={vehicle.vehicle.color} onChange={(value) => updateVehicleData({ color: value })} placeholder="Contoh: Hitam" />
             </div>
             <div>
               <FieldLabel label="Nomor Rangka" required />
@@ -1188,6 +1228,8 @@ export default function MultiVehicleFlow({
   vehicleMode = "multi",
   onSingleVehicleMode = null,
   onMultiVehicleMode = null,
+  sharedPreview = false,
+  onSendIndicativeOffer = null,
   onSendFinalOffer = null,
 }) {
   const isInternalMode = entryMode === "internal";
@@ -1258,10 +1300,22 @@ export default function MultiVehicleFlow({
   );
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
   const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = React.useState(false);
+  const [editingSection, setEditingSection] = React.useState("");
   const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
   const selectedCustomer = Boolean(policyForm.selectedCustomerCif);
+  const policySectionLocked = sharedPreview && editingSection !== "policy";
+  const vehicleSectionLocked = sharedPreview && editingSection !== "vehicle";
+  const sharedEditButton = (section) => (
+    <button
+      type="button"
+      onClick={() => setEditingSection(editingSection === section ? "" : section)}
+      className="inline-flex h-9 items-center rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white hover:bg-[#0D5B98]"
+    >
+      {editingSection === section ? "Selesai Edit" : "Edit Data"}
+    </button>
+  );
   const customerSuggestions = customerKeyword
     ? customerOptions.filter((item) => item.name.toLowerCase().includes(customerKeyword) || item.cif.toLowerCase().includes(customerKeyword)).slice(0, 5)
     : [];
@@ -1565,74 +1619,82 @@ export default function MultiVehicleFlow({
     <div className="space-y-5">
       <ActionCard>
         <div className="text-center">
-          <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Simulasi Premi</div>
+          <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">{sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-            {isInternalMode
+            {sharedPreview
+              ? "Data berikut dikirim oleh pihak internal. Gunakan Edit Data hanya pada section yang perlu dikoreksi."
+              : isInternalMode
               ? "Gunakan informasi awal calon tertanggung dan objek kendaraan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
               : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek kendaraan sebagai dasar indikasi premi dan langkah berikutnya."}
           </div>
         </div>
       </ActionCard>
       <ActionCard>
-        <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis</div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <div className="md:col-span-2">
-            <FieldLabel label="Nama Calon Pemegang Polis" required />
-            <div className="relative">
-              <TextInput value={policyForm.insuredName || ""} onChange={(value) => updatePolicy({ insuredName: value, selectedCustomerCif: "", quoted: false })} placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama calon pemegang polis"} icon={<User className="h-4 w-4" />} />
-              {allowCustomerLookup && policyForm.insuredName && customerSuggestions.length > 0 && !selectedCustomer ? (
-                <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-                  {customerSuggestions.map((item) => (
-                    <button
-                      key={item.cif}
-                      type="button"
-                      onClick={() =>
-                        updatePolicy({
-                          insuredName: `${item.name} - ${item.cif}`,
-                          selectedCustomerCif: item.cif,
-                          customerType: item.type,
-                          phone: item.phone || policyForm.phone,
-                          email: item.email || policyForm.email,
-                          quoted: false,
-                        })
-                      }
-                      className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50"
-                    >
-                      <div>
-                        <div className="font-semibold text-slate-900">{item.name}</div>
-                        <div className="text-xs text-slate-500">{item.type}</div>
-                      </div>
-                      <div className="rounded-full bg-[#F8FBFE] px-3 py-1 text-xs font-semibold text-[#0A4D82]">{item.cif}</div>
-                    </button>
-                  ))}
-                </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis</div>
+          {sharedPreview ? sharedEditButton("policy") : null}
+        </div>
+        <fieldset disabled={policySectionLocked} className="mt-5 min-w-0 border-0 p-0 disabled:opacity-75">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <FieldLabel label="Nama Calon Pemegang Polis" required />
+              <div className="relative">
+                <TextInput value={policyForm.insuredName || ""} onChange={(value) => updatePolicy({ insuredName: value, selectedCustomerCif: "", quoted: false })} placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama calon pemegang polis"} icon={<User className="h-4 w-4" />} />
+                {allowCustomerLookup && !policySectionLocked && policyForm.insuredName && customerSuggestions.length > 0 && !selectedCustomer ? (
+                  <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
+                    {customerSuggestions.map((item) => (
+                      <button
+                        key={item.cif}
+                        type="button"
+                        onClick={() =>
+                          updatePolicy({
+                            insuredName: `${item.name} - ${item.cif}`,
+                            selectedCustomerCif: item.cif,
+                            customerType: item.type,
+                            phone: item.phone || policyForm.phone,
+                            email: item.email || policyForm.email,
+                            quoted: false,
+                          })
+                        }
+                        className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-900">{item.name}</div>
+                          <div className="text-xs text-slate-500">{item.type}</div>
+                        </div>
+                        <div className="rounded-full bg-[#F8FBFE] px-3 py-1 text-xs font-semibold text-[#0A4D82]">{item.cif}</div>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              {allowCustomerLookup && selectedCustomer ? (
+                <div className="mt-1 text-xs text-green-600">Data CIF terpilih. Anda akan melanjutkan sebagai nasabah yang sudah terdaftar.</div>
+              ) : allowCustomerLookup && policyForm.insuredName ? (
+                <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
               ) : null}
             </div>
-            {allowCustomerLookup && selectedCustomer ? (
-              <div className="mt-1 text-xs text-green-600">Data CIF terpilih. Anda akan melanjutkan sebagai nasabah yang sudah terdaftar.</div>
-            ) : allowCustomerLookup && policyForm.insuredName ? (
-              <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
+            {Boolean(String(policyForm.insuredName || "").trim()) && (!allowCustomerLookup || (!selectedCustomer && !isDigitsOnly(policyForm.insuredName))) ? (
+              <div>
+                <FieldLabel label="Tipe Nasabah" required />
+                <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Nasabah ini perorangan atau badan usaha?" />
+              </div>
             ) : null}
-          </div>
-          {Boolean(String(policyForm.insuredName || "").trim()) && (!allowCustomerLookup || (!selectedCustomer && !isDigitsOnly(policyForm.insuredName))) ? (
             <div>
-              <FieldLabel label="Tipe Nasabah" required />
-              <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Nasabah ini perorangan atau badan usaha?" />
+              <FieldLabel label="Nomor Handphone" required />
+              <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} />
             </div>
-          ) : null}
-          <div>
-            <FieldLabel label="Nomor Handphone" required />
-            <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} />
+            <div>
+              <FieldLabel label="Alamat Email" required />
+              <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" />
+            </div>
           </div>
-          <div>
-            <FieldLabel label="Alamat Email" required />
-            <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" />
-          </div>
-        </div>
+        </fieldset>
       </ActionCard>
       <SectionCard
         title="Informasi Kendaraan"
         action={
+          sharedPreview ? sharedEditButton("vehicle") : (
           <div className="inline-flex overflow-hidden rounded-[14px] border border-[#D5DDE6] bg-[#F8FBFE] text-[#0A4D82] shadow-sm" aria-label="Aksi kendaraan">
             <button
               type="button"
@@ -1685,6 +1747,7 @@ export default function MultiVehicleFlow({
               {flowType === "motor" ? <Bike className="h-5 w-5" /> : <Car className="h-5 w-5" />}
             </button>
           </div>
+          )
         }
       >
         <div className="space-y-4">
@@ -1696,6 +1759,7 @@ export default function MultiVehicleFlow({
               quote={policyTotals.vehicleQuotes[index]}
               index={index}
               canRemove={vehicles.length > 1}
+              disabled={vehicleSectionLocked}
               onUpdateVehicle={(patch, resetQuote) => updateVehicle(vehicle.id, patch, resetQuote)}
               onRemoveVehicle={() => removeVehicle(vehicle.id)}
             />
@@ -1741,7 +1805,10 @@ export default function MultiVehicleFlow({
                 <button
                   type="button"
                   disabled={!canAdvanceStepOne}
-                  onClick={() => updatePolicy({ notice: "Penawaran awal beberapa kendaraan siap dikirim ke calon pemegang polis." })}
+                  onClick={() => {
+                    if (onSendIndicativeOffer) onSendIndicativeOffer();
+                    else updatePolicy({ notice: "Penawaran awal beberapa kendaraan siap dikirim ke calon pemegang polis." });
+                  }}
                   className={cls(
                     "inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition",
                     canAdvanceStepOne ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",

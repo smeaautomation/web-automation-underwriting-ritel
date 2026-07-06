@@ -124,7 +124,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "B 4123 UYT",
         chassisNumber: "MH1JM8112PK123456",
         engineNumber: "JM81E1234567",
-        color: "Hitam",
         contactOnLocation: "Rama",
       },
       underwriting: { claimHistory: "Tidak Ada" },
@@ -139,7 +138,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "",
         chassisNumber: "",
         engineNumber: "",
-        color: "",
         contactOnLocation: "",
       },
       underwriting: { claimHistory: "" },
@@ -184,7 +182,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "B 1458 NZX",
         chassisNumber: "LGXCE4CB8R1234567",
         engineNumber: "ATTO3EV123456",
-        color: "Putih",
       },
       underwriting: { claimHistory: "Tidak Ada", existingDamageStatus: "" },
       uploads: {
@@ -222,7 +219,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "B 1458 NZX",
         chassisNumber: "MHYKZE81SCJ123456",
         engineNumber: "2NRFKE1234567",
-        color: "Putih",
       },
       underwriting: { claimHistory: "Tidak Ada" },
       uploads: {
@@ -261,7 +257,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "B 1458 NZX",
         chassisNumber: "LGXCE4CB8R1234567",
         engineNumber: "ATTO3EV123456",
-        color: "Putih",
       },
       underwriting: { claimHistory: "Tidak Ada", existingDamageStatus: "yes", existingDamageDescription: "" },
       uploads: {
@@ -301,7 +296,6 @@ describe("multiVehicleDomain", () => {
         plateNumber: "B 1458 NZX",
         chassisNumber: "MHYKZE81SCJ123456",
         engineNumber: "2NRFKE1234567",
-        color: "Putih",
       },
       underwriting: { claimHistory: "Tidak Ada" },
       uploads: {

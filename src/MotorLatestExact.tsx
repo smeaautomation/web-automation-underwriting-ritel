@@ -43,6 +43,7 @@ import { MULTI_VEHICLE_DEMO_DETAILS_BY_FLOW, MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW }
 import { createMultiVehiclePolicyForm } from "./vehicle/multiVehiclePolicyForm.js";
 import { isVehicleStnkRequirementMet } from "./vehicle/vehicleStepReadiness.js";
 import VehicleFlowModeSwitch from "./vehicle/components/VehicleFlowModeSwitch.jsx";
+import { createVehicleShareToken, readVehicleSharePayload } from "./vehicleShareTokenStore.js";
 import { readVehicleFlowUrlState, replaceVehicleFlowUrlState, resolveVehicleFlowStep } from "./vehicleFlowNavigation.js";
 
 const CURRENT_YEAR = 2026;
@@ -82,7 +83,7 @@ type FlowState = {
     extensions: ExtensionsState;
   };
   insured: { customerType: string; nik: string; fullName: string; lookup: string; address: string; email: string; phone: string };
-  vehicle: { plateNumber: string; ownerNameOnStnk: string; chassisNumber: string; engineNumber: string; color: string; year: string; contactOnLocation: string };
+  vehicle: { plateNumber: string; ownerNameOnStnk: string; chassisNumber: string; engineNumber: string; year: string; contactOnLocation: string };
   ktpRead: boolean;
   stnkRead: boolean;
   uploads: Record<string, boolean>;
@@ -427,7 +428,7 @@ function createFlowState(type: FlowType): FlowState {
           },
     },
     insured: { customerType: "", nik: "", fullName: "", lookup: "", address: "", email: "", phone: "" },
-    vehicle: { plateNumber: "", ownerNameOnStnk: "", chassisNumber: "", engineNumber: "", color: "", year: "", contactOnLocation: "" },
+    vehicle: { plateNumber: "", ownerNameOnStnk: "", chassisNumber: "", engineNumber: "", year: "", contactOnLocation: "" },
     ktpRead: false,
     stnkRead: false,
     uploads: Object.fromEntries(getVehicleUploadFields(type).map((label) => [label, false])),
@@ -471,32 +472,6 @@ function formatDisplayDate(value: Date) {
     year: "numeric",
   }).format(value);
 }
-function encodeShareToken(payload: any) {
-  if (!payload) return "";
-  try {
-    const json = JSON.stringify(payload);
-    const bytes = new TextEncoder().encode(json);
-    let binary = "";
-    bytes.forEach((byte) => {
-      binary += String.fromCharCode(byte);
-    });
-    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  } catch {
-    return "";
-  }
-}
-function decodeShareToken(value: string) {
-  if (!value) return null;
-  try {
-    const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
-    const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-    const binary = atob(normalized + padding);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return null;
-  }
-}
 function readVehicleShareContextFromUrl() {
   if (typeof window === "undefined") return { view: "", viewer: "", shareData: null };
   const params = new URLSearchParams(window.location.search);
@@ -505,7 +480,7 @@ function readVehicleShareContextFromUrl() {
     view: params.get("view") || "",
     viewer: params.get("viewer") || "",
     shareToken,
-    shareData: decodeShareToken(shareToken),
+    shareData: readVehicleSharePayload(shareToken),
   };
 }
 function clearVehicleShareContextFromUrl() {
@@ -523,7 +498,7 @@ function replaceVehicleShareContextInUrl({ view = "", viewer = "", shareData = n
   else url.searchParams.delete("view");
   if (viewer) url.searchParams.set("viewer", viewer);
   else url.searchParams.delete("viewer");
-  const encoded = encodeShareToken(shareData);
+  const encoded = createVehicleShareToken(shareData);
   if (encoded) url.searchParams.set("share", encoded);
   else url.searchParams.delete("share");
   ["referral", "sender", "customer", "offer"].forEach((key) => {
@@ -542,7 +517,7 @@ function getJourneyShareUrl(journeyKey: string, params: any = {}) {
   if (params.view) url.searchParams.set("view", params.view);
   if (params.viewer) url.searchParams.set("viewer", params.viewer);
   if (params.shareData) {
-    const encoded = encodeShareToken(params.shareData);
+    const encoded = createVehicleShareToken(params.shareData);
     if (encoded) url.searchParams.set("share", encoded);
   }
   return `${url.origin}${url.pathname}?${url.searchParams.toString()}`;
@@ -2028,26 +2003,23 @@ export default function MotorLatestExact({
 
     fillStepOneDemoData(type);
 
-    const vehicleDetailByFlow: Record<FlowType, { plateNumber: string; chassisNumber: string; engineNumber: string; color: string; year: string }> = {
+    const vehicleDetailByFlow: Record<FlowType, { plateNumber: string; chassisNumber: string; engineNumber: string; year: string }> = {
       motor: {
         plateNumber: "B 4123 UYT",
         chassisNumber: "MH1JM8112PK123456",
         engineNumber: "JM81E1234567",
-        color: "Hitam",
         year: "2025",
       },
       carComp: {
         plateNumber: "B 1458 NZX",
         chassisNumber: "LGXCE4CB8R1234567",
         engineNumber: "ATTO3EV123456",
-        color: "Putih",
         year: "2024",
       },
       carTlo: {
         plateNumber: "D 1724 AQA",
         chassisNumber: "MHKK1BA3JPK123456",
         engineNumber: "2NRFKE7654321",
-        color: "Silver",
         year: "2023",
       },
     };
@@ -2553,7 +2525,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     [flowType, operatingRecord, selected?.insured.fullName, selected?.quote.plateRegion, selected?.vehicle.plateNumber, sessionName, step],
   );
   const shareJourneyKey = flowType === "motor" ? "motor-external" : flowType === "carTlo" ? "car-tlo-external" : "mobil-comp";
-  const sharedOfferView = step > 1 ? "offer-final" : "offer-indicative";
+  const sharedOfferView = "offer-indicative";
   const shareCustomerName = isMultiVehicleMode
     ? String(activeMultiVehiclePolicyForm.insuredName || "").replace(/\s+-\s+[^-]+$/, "").trim()
     : String(selected?.insured?.fullName || "").trim();
@@ -3339,13 +3311,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             <div className="mt-3 flex flex-col items-center gap-2">
               <button
                 type="button"
-                onClick={() => setJourneyStatus("Tim asuransi akan membantu menindaklanjuti penawaran kendaraan ini.")}
-                className="text-sm font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
-              >
-                Minta Bantuan Melengkapi Data
-              </button>
-              <button
-                type="button"
                 onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
                 className="text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
               >
@@ -3406,13 +3371,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       </div>
       {!isInternalMode && hasSharedOfferJourney ? (
         <div className="mt-3 space-y-3">
-          <button
-            type="button"
-            onClick={() => setJourneyStatus("Tim asuransi akan membantu menindaklanjuti penawaran kendaraan ini.")}
-            className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
-          >
-            Minta Bantuan Melengkapi Data
-          </button>
           <div className="text-center">
             <button
               type="button"
@@ -3479,13 +3437,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         ) : null}
         {hasSharedOfferJourney ? (
           <div className="mt-3 flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setJourneyStatus("Tim asuransi akan membantu melengkapi data lanjutan kendaraan ini.")}
-              className="text-sm font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
-            >
-              Minta Bantuan Melengkapi Data
-            </button>
             <button
               type="button"
               onClick={() => setJourneyStatus("Penawaran kendaraan ini ditandai untuk tidak dilanjutkan.")}
@@ -3600,7 +3551,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         plateNumber: flowType === "motor" ? "B 4123 UYT" : "B 1234 UYT",
         chassisNumber: flowType === "motor" ? "MH1JM8112PK123456" : "MHFCBA2J0PK123456",
         engineNumber: flowType === "motor" ? "JM81E1234567" : "2NRFKE1234567",
-        color: "Hitam",
       };
       setFlows((prev) => ({
         ...prev,
@@ -3616,7 +3566,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             plateNumber: extractedData.plateNumber,
             chassisNumber: extractedData.chassisNumber,
             engineNumber: extractedData.engineNumber,
-            color: extractedData.color,
             year: prev[flowType].quote.year,
             contactOnLocation: prev[flowType].vehicle.contactOnLocation,
           },
@@ -4265,22 +4214,10 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         recipientName={shareRecipientName}
         shareLabel={shareLabel}
         productIcon={<Shield className="h-5 w-5" />}
-        onOpenIndicativeOffer={
-          sharedOfferView === "offer-indicative"
-            ? () => {
-                setShowOfferShareModal(false);
-                openOfferPreview(shareUrl);
-              }
-            : null
-        }
-        onOpenFinalOffer={
-          isInternalMode && step === 2 && (isMultiVehicleMode || readyForNextStage)
-            ? () => {
-                setShowOfferShareModal(false);
-                openOfferPreview(shareUrl);
-              }
-            : null
-        }
+        onOpenIndicativeOffer={() => {
+          setShowOfferShareModal(false);
+          openOfferPreview(shareUrl);
+        }}
         onPrintPdf={handleDownloadSharePdf}
         onOpenWhatsApp={() => {
           const shareMessage = encodeURIComponent(`Halo ${shareRecipientName}, berikut tautan simulasi ${shareLabel}: ${shareUrl}`);
@@ -4415,6 +4352,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     vehicleMode={vehicleObjectMode}
                     onSingleVehicleMode={switchToSingleVehicleFlow}
                     onMultiVehicleMode={switchToMultiVehicleFlow}
+                    sharedPreview={isSharedCustomerPreview}
+                    onSendIndicativeOffer={handleSendIndicative}
                     onSendFinalOffer={handleSendFinalizedOffer}
                   />
                 ) : null}
@@ -4856,15 +4795,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           </div>
                         ) : null}
                       </div>
-                    ) : null}
-                    {!isInternalMode && hasSharedOfferJourney ? (
-                      <button
-                        type="button"
-                        onClick={() => setJourneyStatus("Tim asuransi akan membantu melengkapi data lanjutan kendaraan ini.")}
-                        className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
-                      >
-                        Minta Bantuan Melengkapi Data
-                      </button>
                     ) : null}
                     <button onClick={() => { setJourneyStatus(""); setStep(1); }} className="flex h-11 w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]">{isInternalMode ? "Kembali ke Data Awal" : hasSharedOfferJourney ? "Kembali ke Tinjau Penawaran" : "Kembali ke Simulasi Premi"}</button>
                     {!isInternalMode && hasSharedOfferJourney ? (

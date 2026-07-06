@@ -5,6 +5,7 @@ import test from "node:test";
 const motorLatestSource = readFileSync(new URL("../../MotorLatestExact.tsx", import.meta.url), "utf8");
 const multiVehicleSource = readFileSync(new URL("../MultiVehicleFlow.jsx", import.meta.url), "utf8");
 const multiVehicleDomainSource = readFileSync(new URL("../multiVehicleDomain.js", import.meta.url), "utf8");
+const vehicleShareTokenStoreSource = readFileSync(new URL("../../vehicleShareTokenStore.js", import.meta.url), "utf8");
 
 test("vehicle existing damage uses compact customer-facing copy without redundant row label", () => {
   for (const source of [motorLatestSource, multiVehicleSource]) {
@@ -195,6 +196,19 @@ test("STNK is an assistive upload and vehicle fields stay editable", () => {
   }
 });
 
+test("multi vehicle STNK upload sits beside the plate field", () => {
+  assert.match(multiVehicleSource, /FieldLabel label="Nomor Polisi \/ TNKB" required \/>[\s\S]*?<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">[\s\S]*?<TextInput value=\{vehicle\.vehicle\.plateNumber\}[\s\S]*?onClick=\{captureStnk\}[\s\S]*?\{stnkUploaded \? "Unggah ulang" : "Unggah STNK"\}/);
+  assert.doesNotMatch(multiVehicleSource, /<div className="mb-4 flex justify-end">[\s\S]*?\{stnkUploaded \? "Unggah ulang" : "Unggah STNK"\}/);
+});
+
+test("vehicle flows do not collect vehicle color", () => {
+  for (const source of [motorLatestSource, multiVehicleSource, multiVehicleDomainSource]) {
+    assert.doesNotMatch(source, /Warna Kendaraan/);
+    assert.doesNotMatch(source, /vehicle\.color/);
+    assert.doesNotMatch(source, /color:/);
+  }
+});
+
 test("single vehicle imports the STNK upload icon used in page two", () => {
   assert.match(motorLatestSource, /import \{[\s\S]*?\bUpload,[\s\S]*?\} from "lucide-react";/);
   assert.match(motorLatestSource, /<Upload className="h-3\.5 w-3\.5" \/>/);
@@ -352,11 +366,77 @@ test("multi vehicle simulation fills quote and required advanced data", () => {
   assert.match(motorLatestSource, /status: "none",\s*enabled: false,\s*amount: "",\s*inclusion: "",\s*declaredValue: "",\s*description: ""/);
 });
 
-test("final vehicle offer opens the final shared offer view", () => {
-  assert.match(motorLatestSource, /const sharedOfferView = step > 1 \? "offer-final" : "offer-indicative";/);
+test("vehicle offer handoff always opens the customer review step first", () => {
+  assert.match(motorLatestSource, /const sharedOfferView = "offer-indicative";/);
   assert.match(motorLatestSource, /const requestedView = view === "payment" \? "payment" : view === "offer-final" \? "offer-final" : "offer-indicative";/);
   assert.match(motorLatestSource, /if \(shareData\?\.offerMode === "multi"\) setVehicleObjectMode\("multi"\);/);
   assert.match(motorLatestSource, /openOfferPreview\(shareUrl\);/);
+  assert.doesNotMatch(motorLatestSource, /const sharedOfferView = step > 1 \? "offer-final" : "offer-indicative";/);
+});
+
+test("multi vehicle indicative offer uses share modal handoff", () => {
+  assert.match(multiVehicleSource, /onSendIndicativeOffer = null/);
+  assert.match(motorLatestSource, /onSendIndicativeOffer=\{handleSendIndicative\}/);
+  assert.match(multiVehicleSource, /if \(onSendIndicativeOffer\) onSendIndicativeOffer\(\);/);
+  assert.match(multiVehicleSource, /else updatePolicy\(\{ notice: "Penawaran awal beberapa kendaraan siap dikirim ke calon pemegang polis\." \}\);/);
+});
+
+test("vehicle shared offer urls use opaque token storage", () => {
+  assert.match(vehicleShareTokenStoreSource, /const VEHICLE_SHARE_TOKEN_PREFIX = "vso_";/);
+  assert.match(vehicleShareTokenStoreSource, /window\.localStorage\.setItem\(storageKeyForToken\(token\), serialized\);/);
+  assert.match(motorLatestSource, /createVehicleShareToken\(params\.shareData\)/);
+  assert.match(motorLatestSource, /readVehicleSharePayload\(shareToken\)/);
+  assert.doesNotMatch(motorLatestSource, /shareData: decodeShareToken\(shareToken\)/);
+  assert.doesNotMatch(motorLatestSource, /const json = JSON\.stringify\(payload\);\s*const bytes = new TextEncoder/);
+});
+
+test("multi vehicle data step keeps completion status inside each vehicle card", () => {
+  assert.match(multiVehicleSource, /const missingCoreItems = \[/);
+  assert.match(multiVehicleSource, /TNKB belum diisi/);
+  assert.match(multiVehicleSource, /\$\{uploadCount\}\/\$\{slots\.length\} foto/);
+  assert.match(multiVehicleSource, /<div className="mt-0\.5 truncate text-\[12px\] text-slate-500">\{closedSummary\}<\/div>/);
+  assert.doesNotMatch(multiVehicleSource, /function VehicleCompletionSummary/);
+  assert.doesNotMatch(multiVehicleSource, /Kelengkapan kendaraan/);
+  assert.doesNotMatch(multiVehicleSource, /<VehicleCompletionSummary rows=\{vehicleCompletionRows\} \/>/);
+});
+
+test("multi vehicle shared offer opens as read only review before edit", () => {
+  assert.match(motorLatestSource, /sharedPreview=\{isSharedCustomerPreview\}/);
+  assert.match(multiVehicleSource, /sharedPreview = false/);
+  assert.match(multiVehicleSource, /const \[editingSection, setEditingSection\] = React\.useState\(""\);/);
+  assert.match(multiVehicleSource, /const policySectionLocked = sharedPreview && editingSection !== "policy";/);
+  assert.match(multiVehicleSource, /const vehicleSectionLocked = sharedPreview && editingSection !== "vehicle";/);
+  assert.match(multiVehicleSource, /<fieldset disabled=\{policySectionLocked\}/);
+  assert.match(multiVehicleSource, /disabled=\{vehicleSectionLocked\}/);
+  assert.match(multiVehicleSource, /sharedEditButton\("policy"\)/);
+  assert.match(multiVehicleSource, /sharedEditButton\("vehicle"\)/);
+  assert.match(multiVehicleSource, /Tinjau Penawaran/);
+  assert.match(multiVehicleSource, /Edit Data/);
+  assert.match(multiVehicleSource, /Selesai Edit/);
+  assert.doesNotMatch(multiVehicleSource, /Ringkasan Penawaran Anda/);
+  assert.doesNotMatch(multiVehicleSource, /function SharedMultiVehiclePreview/);
+  assert.doesNotMatch(multiVehicleSource, /Mode edit penawaran/);
+  assert.doesNotMatch(multiVehicleSource, /sharedStepOneEditing/);
+});
+
+test("multi vehicle shared preview uses the original editable form in disabled mode", () => {
+  assert.match(multiVehicleSource, /const VehicleIcon = flowType === "motor" \? Bike : Car;/);
+  assert.match(multiVehicleSource, /<VehicleIcon className="h-4 w-4 shrink-0" \/>/);
+  assert.match(multiVehicleSource, /function VehicleQuoteCard\(\{ flowType, vehicle, quote, index, canRemove, disabled = false/);
+  assert.match(multiVehicleSource, /<fieldset disabled=\{disabled\} data-vehicle-accordion/);
+  assert.match(multiVehicleSource, /<VehicleQuoteCard[\s\S]*?disabled=\{vehicleSectionLocked\}/);
+  assert.doesNotMatch(multiVehicleSource, /text-\[11px\] text-slate-500">Harga Pertanggungan/);
+});
+
+test("multi vehicle object removal follows the property delete button pattern", () => {
+  assert.match(multiVehicleSource, /const \[confirmRemove, setConfirmRemove\] = React\.useState\(false\);/);
+  assert.match(multiVehicleSource, /title=\{`Hapus \$\{vehicleLabel\}`\}[\s\S]*?className="inline-flex h-9 w-9 items-center justify-center rounded-\[10px\] border border-slate-300 bg-white text-slate-500 hover:bg-slate-50"/);
+  assert.match(multiVehicleSource, /title=\{`Hapus \$\{vehicleLabel\}`\}[\s\S]*?<Trash2 className="h-4 w-4" \/>/);
+  assert.match(multiVehicleSource, /<span className="text-\[12px\] font-medium text-rose-600">Hapus\?<\/span>/);
+  assert.match(multiVehicleSource, /title=\{`Konfirmasi hapus \$\{vehicleLabel\}`\}[\s\S]*?<Check className="h-4 w-4" \/>/);
+  assert.match(multiVehicleSource, /title=\{`Batal hapus \$\{vehicleLabel\}`\}[\s\S]*?<X className="h-4 w-4" \/>/);
+  assert.match(multiVehicleSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
+  assert.match(motorLatestSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
 });
 
 test("equipment cap helper only appears after value exceeds the cap", () => {
