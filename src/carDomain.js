@@ -182,7 +182,7 @@ export const CAR_TLO_EXTENSIONS = [
     title: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga",
     detail:
       "Menjamin tanggung jawab hukum Tertanggung atas kematian, cidera badan, biaya perawatan/pengobatan, serta kerugian atau kerusakan harta benda milik penumpang atau pihak ketiga yang timbul langsung akibat kecelakaan kendaraan yang dijamin polis.",
-    deductible: "Tanpa risiko sendiri saat klaim.",
+    deductible: "Tidak dikenakan.",
     type: "amount",
   },
   {
@@ -220,7 +220,7 @@ export const CAR_TLO_EXTENSIONS = [
     title: "Kecelakaan Diri Pengemudi",
     detail:
       "Menjamin cidera badan, kematian, dan atau biaya pengobatan pengemudi yang secara langsung disebabkan oleh kecelakaan kendaraan yang dijamin polis.",
-    deductible: "Tanpa risiko sendiri saat klaim.",
+    deductible: "Tidak dikenakan.",
     type: "amount",
   },
   {
@@ -228,7 +228,7 @@ export const CAR_TLO_EXTENSIONS = [
     title: "Kecelakaan Diri Penumpang",
     detail:
       "Menjamin cidera badan, kematian, dan atau biaya pengobatan penumpang yang secara langsung disebabkan oleh kecelakaan kendaraan yang dijamin polis.",
-    deductible: "Tanpa risiko sendiri saat klaim.",
+    deductible: "Tidak dikenakan.",
     type: "amount-seat",
   },
 ];

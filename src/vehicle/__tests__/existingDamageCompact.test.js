@@ -6,6 +6,8 @@ const motorLatestSource = readFileSync(new URL("../../MotorLatestExact.tsx", imp
 const multiVehicleSource = readFileSync(new URL("../MultiVehicleFlow.jsx", import.meta.url), "utf8");
 const multiVehicleDomainSource = readFileSync(new URL("../multiVehicleDomain.js", import.meta.url), "utf8");
 const vehicleShareTokenStoreSource = readFileSync(new URL("../../vehicleShareTokenStore.js", import.meta.url), "utf8");
+const vehicleFlowUiSource = readFileSync(new URL("../../vehicleFlowUi.tsx", import.meta.url), "utf8");
+const carDomainSource = readFileSync(new URL("../../carDomain.js", import.meta.url), "utf8");
 const propertyPrototypeSource = readFileSync(new URL("../../PropertyPrototype.jsx", import.meta.url), "utf8");
 const propertyExternalPrototypeSource = readFileSync(new URL("../../PropertyExternalPrototype.jsx", import.meta.url), "utf8");
 const multiPropertySource = readFileSync(new URL("../../property/MultiPropertyFlow.jsx", import.meta.url), "utf8");
@@ -161,6 +163,11 @@ test("single vehicle address uses a map button beside the address field", () => 
   assert.doesNotMatch(motorLatestSource, /Ambil Lokasi Sekarang/);
   assert.doesNotMatch(motorLatestSource, /Lokasi calon pemegang polis tersimulasi - Jl\. Pahlawan/);
   assert.doesNotMatch(motorLatestSource, /<div className="flex flex-wrap gap-2\.5">[\s\S]*?Pilih di Peta/);
+});
+
+test("multi vehicle KTP upload aligns with full width NIK field", () => {
+  assert.match(multiVehicleSource, /<div className="md:col-span-2">\s*<FieldLabel label=\{policyForm\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\} required \/>/);
+  assert.match(multiVehicleSource, /<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">\s*<TextInput[\s\S]*?placeholder=\{policyForm\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\}[\s\S]*?w-\[124px\][\s\S]*?Unggah KTP/);
 });
 
 test("single vehicle OCR rows do not show scan status helper text", () => {
@@ -396,8 +403,11 @@ test("vehicle shared offer urls use opaque token storage", () => {
 test("multi vehicle data step keeps completion status inside each vehicle card", () => {
   assert.match(multiVehicleSource, /const missingCoreItems = \[/);
   assert.match(multiVehicleSource, /TNKB belum diisi/);
+  assert.match(multiVehicleSource, /const missingDataCount = missingCoreItems\.length \+ materialFactItems\.length;/);
+  assert.match(multiVehicleSource, /missingDataCount \? `\$\{missingDataCount\} data belum lengkap` : "Data lengkap"/);
   assert.match(multiVehicleSource, /\$\{uploadCount\}\/\$\{slots\.length\} foto/);
   assert.match(multiVehicleSource, /<div className="mt-0\.5 truncate text-\[12px\] text-slate-500">\{closedSummary\}<\/div>/);
+  assert.doesNotMatch(multiVehicleSource, /missingCoreItems\[0\]/);
   assert.doesNotMatch(multiVehicleSource, /function VehicleCompletionSummary/);
   assert.doesNotMatch(multiVehicleSource, /Kelengkapan kendaraan/);
   assert.doesNotMatch(multiVehicleSource, /<VehicleCompletionSummary rows=\{vehicleCompletionRows\} \/>/);
@@ -471,6 +481,28 @@ test("external self serve purchase does not require SPAU confirmation checklist"
   assert.doesNotMatch(propertyExternalPrototypeSource, /const \[agreed, setAgreed\]/);
   assert.doesNotMatch(propertyExternalPrototypeSource, /setShowConsentModal/);
   assert.doesNotMatch(propertyExternalPrototypeSource, /Persetujuan kebijakan belum disetujui/);
+});
+
+test("multi vehicle deductible copy is shown per vehicle and extension wording stays consistent", () => {
+  assert.doesNotMatch(multiVehicleSource, /Rincian premi per kendaraan/);
+  assert.match(multiVehicleSource, /vehicles\.map\(\(vehicle, index\) => \{/);
+  assert.match(multiVehicleSource, /grid-cols-\[minmax\(0,1fr\)_145px\][\s\S]*sm:grid-cols-\[minmax\(0,1fr\)_160px\]/);
+  assert.match(multiVehicleSource, /truncate font-medium text-slate-700">\{label\}/);
+  assert.match(multiVehicleSource, /<span>Premi<\/span>/);
+  assert.match(multiVehicleSource, /Rp \{formatRupiah\(quote\.mainPremium\)\}/);
+  assert.match(multiVehicleSource, /<span className="font-medium text-slate-700">Risiko sendiri:<\/span> \{mainDeductibleText\(flowType\)\}/);
+  assert.doesNotMatch(multiVehicleSource, /rounded-lg bg-slate-50 px-3 py-2 text-\[12px\] leading-5 text-slate-500/);
+  assert.match(multiVehicleSource, /Kerugian Sebagian \/ Kerugian Total Konstruktif: Rp300\.000; Kerugian Total Akibat Pencurian: 5% dari harga pertanggungan\./);
+  assert.match(motorLatestSource, /Kerugian Sebagian \/ Kerugian Total Konstruktif: Rp300\.000; Kerugian Total Akibat Pencurian: 5% dari harga pertanggungan\./);
+  assert.doesNotMatch(multiVehicleSource, /Mengikuti kategori kendaraan/);
+  assert.doesNotMatch(motorLatestSource, /Kerugian sebagian dan kerugian total:/);
+  assert.doesNotMatch(multiVehicleSource, /shrink-0 text-right font-bold text-\[#0A4D82\]/);
+
+  assert.match(multiVehicleSource, /return "Tidak dikenakan\.";[\s\S]*driverPa/);
+  assert.doesNotMatch(multiVehicleSource, /Tanpa risiko sendiri saat klaim/);
+  assert.doesNotMatch(motorLatestSource, /Tanpa risiko sendiri saat klaim/);
+  assert.doesNotMatch(vehicleFlowUiSource, /deductibleIsDirect/);
+  assert.doesNotMatch(carDomainSource, /Tanpa risiko sendiri saat klaim/);
 });
 
 test("equipment cap helper only appears after value exceeds the cap", () => {
