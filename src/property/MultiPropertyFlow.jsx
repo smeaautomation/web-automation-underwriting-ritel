@@ -41,6 +41,7 @@ import {
 } from "./multiPropertyDomain.js";
 import { PremiumBreakdown, PremiumPriceHero, ProposalRow } from "../components/PremiumSummaryBlocks.jsx";
 import { buildPropertyTerms } from "../propertyTerms.js";
+import { ConsentModal } from "../vehicleFlowUi";
 
 const FIRE_PROTECTION_ITEMS = ["APAR", "Hydrant", "Sprinkler"];
 const FIRE_PROTECTION_CHOICES = ["Tidak Ada", "Ada"];
@@ -996,6 +997,7 @@ export default function MultiPropertyFlow({
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
   const [customerSummaryEditing, setCustomerSummaryEditing] = React.useState(false);
   const [openPaymentGroup, setOpenPaymentGroup] = React.useState("Bank Transfer");
+  const [policyConsentOpen, setPolicyConsentOpen] = React.useState(false);
   const showStepOneFieldErrors = quoteAttempted || policyForm.quoted;
   const contactFieldErrors = getPropertyContactFieldErrors({
     identity: policyForm.identity,
@@ -1368,12 +1370,12 @@ export default function MultiPropertyFlow({
           <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
             {requiresDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
               <div className="flex items-start gap-3">
-                <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]")} aria-label="Setujui SPAU elektronik">
+                <button type="button" onClick={() => (policyForm.consentApproved ? updatePolicy({ consentApproved: false }) : setPolicyConsentOpen(true))} className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]")} aria-label="Setujui SPAU elektronik">
                   <Check className="h-3.5 w-3.5" />
                 </button>
                 <div className="min-w-0 text-sm leading-6 text-slate-700">
                   <span>Saya telah membaca dan menyetujui </span>
-                  <button type="button" onClick={() => updatePolicy({ consentApproved: true })} className="inline p-0 font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">Syarat dan Ketentuan Persetujuan</button>
+                  <button type="button" onClick={() => setPolicyConsentOpen(true)} className="inline p-0 font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">Syarat dan Ketentuan Persetujuan</button>
                   <span> atas SPAU elektronik ini.</span>
                 </div>
               </div>
@@ -1393,6 +1395,15 @@ export default function MultiPropertyFlow({
               </button>
             </div>
           </SectionCard>
+          <ConsentModal
+            open={policyConsentOpen}
+            agreed={policyForm.consentApproved}
+            onClose={() => setPolicyConsentOpen(false)}
+            onAgree={() => {
+              updatePolicy({ consentApproved: true });
+              setPolicyConsentOpen(false);
+            }}
+          />
         </div>
       </div>
     );

@@ -567,6 +567,11 @@ test("external self serve purchase requires policy consent but not data confirma
   assert.match(multiPropertySource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
   assert.match(multiPropertySource, /if \(requiresDataConfirmation && !policyForm\.consentApproved\)/);
   assert.match(multiPropertySource, /requiresDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.match(multiPropertySource, /import \{ ConsentModal \} from "\.\.\/vehicleFlowUi";/);
+  assert.match(multiPropertySource, /const \[policyConsentOpen, setPolicyConsentOpen\] = React\.useState\(false\);/);
+  assert.match(multiPropertySource, /onClick=\{\(\) => setPolicyConsentOpen\(true\)\} className="inline p-0 font-medium text-\[#0A4D82\] underline underline-offset-2 hover:text-\[#0D5B98\]">Syarat dan Ketentuan Persetujuan/);
+  assert.match(multiPropertySource, /<ConsentModal\s+open=\{policyConsentOpen\}/);
+  assert.doesNotMatch(multiPropertySource, /onClick=\{\(\) => updatePolicy\(\{ consentApproved: true \}\)\} className="inline p-0 font-medium text-\[#0A4D82\] underline underline-offset-2 hover:text-\[#0D5B98\]">Syarat dan Ketentuan Persetujuan/);
   assert.doesNotMatch(multiPropertySource, /const canPay = Boolean\(hasRequiredDataConfirmation && policyForm\.consentApproved/);
 
   assert.match(propertyPrototypeSource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyConsentApproved\);/);
