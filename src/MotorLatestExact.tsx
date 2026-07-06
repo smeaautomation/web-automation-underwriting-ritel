@@ -2464,7 +2464,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const isMultiVehicleMode = supportsMultiVehicleMode && vehicleObjectMode === "multi";
   const canOpenStepTwo = isMultiVehicleMode ? Boolean(activeMultiVehiclePolicyForm.quoted) : showPremiumDetails;
   const canOpenStepThree = isMultiVehicleMode ? step > 2 : step > 1 && readyForNextStage;
-  const vehicleFlowModeAction = supportsMultiVehicleMode ? (
+  const vehicleFlowModeAction = supportsMultiVehicleMode && step === 1 ? (
     <VehicleFlowModeSwitch
       mode={vehicleObjectMode}
       flowType={flowType}
@@ -4304,7 +4304,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             </div>
           </div>
 
-          <div className={showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : isMultiVehicleMode && step === 3 && !isInternalMode ? "mx-auto mt-6 max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-6 max-w-[860px] px-4 pb-12 md:px-6"}>
+          <div className={showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-6 max-w-[860px] px-4 pb-12 md:px-6"}>
             <div className={showSidebar ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : "space-y-5"}>
               <div className="space-y-5">
                 {isMultiVehicleMode ? (
