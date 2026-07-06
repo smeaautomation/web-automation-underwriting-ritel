@@ -969,7 +969,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
           <div className="mt-4 space-y-2">
             <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
           {flowType !== "motor" ? (
-            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+            <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
               <div className="space-y-2.5">
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
@@ -1053,7 +1053,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             </div>
           ) : null}
           {flowType === "carComp" ? (
-            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+            <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
               <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Kerusakan pada kendaraan saat ini?<span className="text-[#F5A623]"> *</span></div>
@@ -1097,7 +1097,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
               ) : null}
             </div>
           ) : null}
-          <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+          <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
             <div className="space-y-2.5">
               <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
@@ -1164,14 +1164,14 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             </div>
           </div>
           </div>
-          <div className="mt-4 rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
+          <div className="space-y-2">
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+              <div className="text-[14px] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
               <div className={cls("text-[11px] font-semibold leading-4", uploadCount === slots.length ? "text-emerald-700" : "text-slate-500")}>
                 {uploadCount}/{slots.length} foto lengkap
               </div>
             </div>
-            <div className="mt-1.5 space-y-1.5" aria-label="Daftar foto kendaraan standar">
+            <div className="space-y-1.5" aria-label="Daftar foto kendaraan standar">
               {slots.map((slot) => (
                 <UploadButton key={slot.key} vehicle={vehicle} slot={slot} onCapture={() => updateUploads({ [slot.key]: true })} onRemove={() => updateUploads({ [slot.key]: false })} />
               ))}
