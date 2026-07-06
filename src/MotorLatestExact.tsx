@@ -3576,7 +3576,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           ) : null}
 
           <div className={showIntroHeader ? "mt-5 space-y-6" : "space-y-6"}>
-            <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
+            <div className="rounded-[24px] border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5">
               <div className="space-y-4">
                 <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Calon Pemegang Polis Lanjutan</div>
                 {canShowInsuredStepTwoFields ? (
@@ -3619,18 +3619,29 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </div>
             </div>
 
-            <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
+            <div className="rounded-[24px] border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5">
               <div className="space-y-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Kendaraan Lanjutan</div>
-                  <button
-                    type="button"
-                    onClick={captureStnk}
-                    className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    {selected.stnkRead ? "Unggah ulang" : "Unggah STNK"}
-                  </button>
+                <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Kendaraan Lanjutan</div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <FieldLabel label="Jangka Waktu Pertanggungan (Mulai)" required />
+                    <TextInput
+                      value={selected.quote.coverageStart}
+                      onChange={(value: string) => setAt(flowType, "quote.coverageStart", value)}
+                      type="date"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel label="Jangka Waktu Pertanggungan (Akhir)" required />
+                    <TextInput
+                      value={selected.quote.coverageEnd}
+                      onChange={(value: string) => setAt(flowType, "quote.coverageEnd", value)}
+                      type="date"
+                      min={getMinimumVehicleCoverageEndDate(selected.quote.coverageStart)}
+                    />
+                    {selected.quote.coverageStart ? <div className="mt-1.5 text-[11px] leading-4 text-slate-500">Minimal 6 bulan sejak tanggal mulai. Boleh lebih dari 1 tahun.</div> : null}
+                  </div>
                 </div>
 
                 <>
@@ -3643,14 +3654,25 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       </div>
                     ) : null}
 
+                    <div className="text-[14px] font-bold tracking-tight text-slate-900">Data kendaraan</div>
                     <div className="grid gap-4 md:grid-cols-2">
                           <div>
                             <FieldLabel label="Nomor Polisi / TNKB" />
-                            <TextInput
-                              value={selected.vehicle.plateNumber}
-                              onChange={(value: string) => setAt(flowType, "vehicle.plateNumber", value)}
-                              placeholder="Masukkan nomor polisi / TNKB"
-                            />
+                            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                              <TextInput
+                                value={selected.vehicle.plateNumber}
+                                onChange={(value: string) => setAt(flowType, "vehicle.plateNumber", value)}
+                                placeholder="Masukkan nomor polisi / TNKB"
+                              />
+                              <button
+                                type="button"
+                                onClick={captureStnk}
+                                className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                              >
+                                <Upload className="h-3.5 w-3.5" />
+                                {selected.stnkRead ? "Unggah ulang" : "Unggah STNK"}
+                              </button>
+                            </div>
                           </div>
                           <div>
                             <FieldLabel label="Nama Pemilik sesuai STNK" />
@@ -3678,29 +3700,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           </div>
                     </div>
                 </>
-
-                <div className="border-t border-[#D8E1EA] pt-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <FieldLabel label="Jangka Waktu Pertanggungan (Mulai)" required />
-                  <TextInput
-                    value={selected.quote.coverageStart}
-                    onChange={(value: string) => setAt(flowType, "quote.coverageStart", value)}
-                    type="date"
-                  />
-                </div>
-                <div>
-                  <FieldLabel label="Jangka Waktu Pertanggungan (Akhir)" required />
-                  <TextInput
-                    value={selected.quote.coverageEnd}
-                    onChange={(value: string) => setAt(flowType, "quote.coverageEnd", value)}
-                    type="date"
-                    min={getMinimumVehicleCoverageEndDate(selected.quote.coverageStart)}
-                  />
-                  {selected.quote.coverageStart ? <div className="mt-1.5 text-[11px] leading-4 text-slate-500">Minimal 6 bulan sejak tanggal mulai. Boleh lebih dari 1 tahun.</div> : null}
-                </div>
-              </div>
-              </div>
 
                 <div aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2">
                   <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
@@ -4076,12 +4075,12 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   </div>
                 </div>
               </div>
-              <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2 py-1.5">
+              <div className="space-y-2">
                 <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+                  <div className="text-[14px] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
                   <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
                 </div>
-              <div aria-label="Daftar foto kendaraan standar" className="mt-1.5 space-y-1.5">
+              <div aria-label="Daftar foto kendaraan standar" className="space-y-1.5">
               {visibleUploadNames.map((name) => {
                 const uploaded = selected.uploads[name];
                 const photoTitle = getVehiclePhotoTitle(name);
@@ -4147,8 +4146,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     </div>
                   </div>
                 );
-              })}
-              </div>
+                })}
+                </div>
               </div>
             </div>
           </div>

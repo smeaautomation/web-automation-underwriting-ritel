@@ -86,6 +86,26 @@ test("single vehicle page two matches multi vehicle two-section structure", () =
   assert.doesNotMatch(motorLatestSource, /<div className="rounded-\[16px\] border border-\[#D8E1EA\] bg-\[#F8FBFE\] px-4 py-4 md:px-5">\s*<div className="space-y-4">\s*<div>\s*<div className="text-\[18px\] font-bold tracking-tight text-slate-900">Foto Kendaraan<\/div>/);
 });
 
+test("single vehicle page two separates vehicle data from condition history", () => {
+  const vehicleIndex = motorLatestSource.indexOf("Informasi Kendaraan Lanjutan");
+  const coverageIndex = motorLatestSource.indexOf("Jangka Waktu Pertanggungan (Mulai)", vehicleIndex);
+  const dataVehicleIndex = motorLatestSource.indexOf(">Data kendaraan</div>", coverageIndex);
+  const plateIndex = motorLatestSource.indexOf("Nomor Polisi / TNKB", dataVehicleIndex);
+  const conditionIndex = motorLatestSource.indexOf("Kondisi & riwayat kendaraan", plateIndex);
+
+  assert.ok(coverageIndex > vehicleIndex, "coverage period should sit directly under advanced vehicle title");
+  assert.ok(dataVehicleIndex > coverageIndex, "vehicle data subheading should follow coverage period");
+  assert.ok(plateIndex > dataVehicleIndex, "plate field should sit under vehicle data subheading");
+  assert.ok(conditionIndex > plateIndex, "condition/history should follow vehicle identity data");
+});
+
+test("single vehicle page two sections use plain white cards like step one", () => {
+  assert.match(motorLatestSource, /rounded-\[24px\] border border-\[#D8E1EA\] bg-white p-4 shadow-sm md:p-5">\s*<div className="space-y-4">\s*<div className="text-\[18px\] font-bold tracking-tight text-slate-900">Informasi Calon Pemegang Polis Lanjutan/);
+  assert.match(motorLatestSource, /rounded-\[24px\] border border-\[#D8E1EA\] bg-white p-4 shadow-sm md:p-5">\s*<div className="space-y-4">\s*<div className="text-\[18px\] font-bold tracking-tight text-slate-900">Informasi Kendaraan Lanjutan<\/div>\s*<div className="grid gap-4 md:grid-cols-2">\s*<div>\s*<FieldLabel label="Jangka Waktu Pertanggungan \(Mulai\)" required \/>/);
+  assert.doesNotMatch(motorLatestSource, /rounded-\[16px\] border border-\[#D8E1EA\] bg-\[#F8FBFE\][\s\S]*?Informasi Calon Pemegang Polis Lanjutan/);
+  assert.doesNotMatch(motorLatestSource, /rounded-\[16px\] border border-\[#D8E1EA\] bg-\[#F8FBFE\][\s\S]*?Informasi Kendaraan Lanjutan/);
+});
+
 test("single vehicle standard photos are the fourth condition card", () => {
   const groupIndex = motorLatestSource.indexOf('aria-label="Pertanyaan kendaraan lanjutan"');
   const claimIndex = motorLatestSource.indexOf("Klaim asuransi kendaraan dalam 3 tahun terakhir?", groupIndex);
@@ -96,7 +116,7 @@ test("single vehicle standard photos are the fourth condition card", () => {
   assert.ok(photoIndex > claimIndex, "standard photo card should follow the claim history card");
   assert.ok(photoListIndex > photoIndex, "standard photo list should be inside the standard photo card");
   assert.ok(groupEndIndex > photoListIndex, "standard photos should stay inside the condition/history area");
-  assert.match(motorLatestSource, /<div className="rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2 py-1\.5">\s*<div className="flex flex-col gap-0\.5 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[12px\] font-medium leading-5 text-slate-700 md:text-\[13px\]">Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span><\/div>/);
+  assert.match(motorLatestSource, /<div className="space-y-2">\s*<div className="flex flex-col gap-0\.5 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span><\/div>/);
   assert.doesNotMatch(motorLatestSource, /Foto Kondisi Kendaraan Saat Pengajuan/);
   assert.doesNotMatch(motorLatestSource, /<div className="border-t border-\[#D8E1EA\] pt-3">\s*<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<\/div>/);
   assert.doesNotMatch(motorLatestSource, /Buka kamera untuk mencatat kondisi kendaraan saat pengajuan\./);
@@ -187,10 +207,11 @@ test("STNK is an assistive upload and vehicle fields stay editable", () => {
     const engineIndex = motorLatestSource.indexOf("Nomor Mesin", vehicleSectionIndex);
 
     assert.ok(vehicleSectionIndex >= 0, "single advanced vehicle section should exist");
-    assert.ok(uploadIndex > vehicleSectionIndex, "single STNK upload action should sit beside the advanced vehicle section title");
-    assert.ok(plateIndex > uploadIndex, "single plate field should stay visible after STNK upload action");
+    assert.ok(plateIndex > vehicleSectionIndex, "single plate field should stay visible in advanced vehicle section");
+    assert.ok(uploadIndex > plateIndex, "single STNK upload action should sit beside the plate field");
     assert.ok(chassisIndex > uploadIndex, "single chassis field should stay visible after STNK upload action");
     assert.ok(engineIndex > uploadIndex, "single engine field should stay visible after STNK upload action");
+    assert.match(motorLatestSource, /FieldLabel label="Nomor Polisi \/ TNKB" \/>[\s\S]*?<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">[\s\S]*?<TextInput[\s\S]*?value=\{selected\.vehicle\.plateNumber\}[\s\S]*?onClick=\{captureStnk\}[\s\S]*?\{selected\.stnkRead \? "Unggah ulang" : "Unggah STNK"\}/);
     assert.doesNotMatch(motorLatestSource, />STNK<\/div>/);
   }
 
@@ -337,7 +358,8 @@ test("single vehicle standard photos use compact copy and layout", () => {
   assert.match(motorLatestSource, /Foto nomor rangka\/VIN jika aman dan mudah diakses\./);
   assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar"/);
   assert.match(motorLatestSource, /rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2\.5 py-2/);
-  assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar" className="mt-1\.5 space-y-1\.5"/);
+  assert.match(motorLatestSource, /text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini/);
+  assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar" className="space-y-1\.5"/);
   assert.match(motorLatestSource, /uploaded \? "Ulangi foto" : "Buka kamera"/);
   assert.doesNotMatch(motorLatestSource, /grid grid-cols-1 gap-2 md:grid-cols-3/);
   assert.doesNotMatch(motorLatestSource, /min-h-\[58px\] md:h-24/);
