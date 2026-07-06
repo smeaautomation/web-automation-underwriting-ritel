@@ -39,7 +39,6 @@ const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
 const CURRENT_YEAR = 2026;
 const MIN_YEAR_TLO = CURRENT_YEAR - 20;
 const MIN_YEAR_COMP = CURRENT_YEAR - 15;
-const CLAIM_HISTORY_OPTIONS = ["Tidak Ada", "Ada 1 Klaim", "Ada Lebih dari 1 Klaim"];
 const PAYMENT_OPTIONS = ["Virtual Account", "Kartu Kredit", "Transfer Bank"];
 const VEHICLE_USAGES = ["Pribadi", "Komersial"];
 const DEFAULT_CAR_TPL_AMOUNT = 25000000;
@@ -755,16 +754,71 @@ function MultiVehicleCoverageSection({ flowType, vehicles, policyTotals, onUpdat
   );
 }
 
-function UploadButton({ vehicle, slot, onCapture }) {
+function getVehiclePhotoTitle(label = "") {
+  if (label === "Ambil foto bagian depan") return "Tampak depan + plat nomor";
+  if (label === "Ambil foto bagian belakang") return "Tampak belakang + plat nomor";
+  if (label === "Ambil foto bagian samping kanan") return "Sisi kanan penuh";
+  if (label === "Ambil foto bagian samping kiri") return "Sisi kiri penuh";
+  if (label === "Foto interior dashboard dan odometer") return "Dashboard + odometer";
+  if (label === "Foto nomor rangka / VIN") return "Nomor rangka / VIN";
+  if (label === "Foto motor dari sudut depan samping") return "Foto tampak depan";
+  if (label === "Foto salah satu sisi motor secara penuh") return "Foto sisi kendaraan";
+  if (label === "Foto panel speedometer saat kontak ON") return "Panel speedometer";
+  return label || "Foto kendaraan";
+}
+
+function getVehiclePhotoHelper(label = "") {
+  if (label === "Ambil foto bagian depan") return "Foto tampak depan kendaraan dengan plat nomor terbaca jelas.";
+  if (label === "Ambil foto bagian belakang") return "Foto tampak belakang kendaraan dengan plat nomor terbaca jelas.";
+  if (label === "Ambil foto bagian samping kanan") return "Foto sisi kanan kendaraan utuh, dari ujung depan sampai belakang.";
+  if (label === "Ambil foto bagian samping kiri") return "Foto sisi kiri kendaraan utuh, dari ujung depan sampai belakang.";
+  if (label === "Foto interior dashboard dan odometer") return "Foto dashboard dengan angka odometer terbaca jelas.";
+  if (label === "Foto nomor rangka / VIN") return "Foto nomor rangka/VIN jika aman dan mudah diakses.";
+  if (label === "Foto motor dari sudut depan samping") return "Foto bagian depan motor dari sudut yang menunjukkan kondisi dan plat nomor.";
+  if (label === "Foto salah satu sisi motor secara penuh") return "Foto sisi motor secara utuh dari depan sampai belakang.";
+  if (label === "Foto panel speedometer saat kontak ON") return "Foto panel speedometer dengan angka odometer terbaca jelas.";
+  return "Foto kondisi kendaraan saat ini.";
+}
+
+function UploadButton({ vehicle, slot, onCapture, onRemove }) {
   const done = Boolean(vehicle.uploads?.[slot.key]);
   return (
-    <button type="button" onClick={onCapture} className={cls("rounded-xl border px-4 py-4 text-left", done ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50")}>
-      <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-        <Camera className="h-4 w-4 text-[#0A4D82]" />
-        {slot.label}
+    <div className={cls("rounded-[9px] border px-2.5 py-2", done ? "border-[#D8E1EA] bg-[#F8FBFE]" : "border-slate-200 bg-white")}>
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", done ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+            <Check className="h-3 w-3" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[12px] font-semibold leading-4 tracking-tight text-slate-900">{getVehiclePhotoTitle(slot.label)}</span>
+            <span className="block text-[11px] leading-4 text-slate-500">{getVehiclePhotoHelper(slot.label)}</span>
+          </span>
+        </div>
+        <div className="flex shrink-0 gap-1.5 sm:justify-end">
+          <button
+            type="button"
+            onClick={onCapture}
+            className={cls(
+              "inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border px-2 text-[11px] font-semibold transition",
+              done ? "border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50" : "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82] hover:bg-[#E5F1FA]",
+            )}
+          >
+            <Camera className="h-3 w-3" />
+            {done ? "Ulangi foto" : "Buka kamera"}
+          </button>
+          {done ? (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Trash2 className="h-3 w-3" />
+              Hapus
+            </button>
+          ) : null}
+        </div>
       </div>
-      <div className={cls("mt-1 text-xs", done ? "text-emerald-700" : "text-slate-500")}>{done ? "Foto sudah tersedia" : "Ambil foto simulasi"}</div>
-    </button>
+    </div>
   );
 }
 
@@ -772,12 +826,45 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
   const detailsOpen = vehicle.uwDetailsOpen !== false;
   const vehicleLabel = String(vehicle.quote?.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
   const existingDamageStatus = vehicle.underwriting.existingDamageStatus || "";
+  const claimHistoryValue = vehicle.underwriting.claimHistory || "";
+  const hasClaimHistory = Boolean(claimHistoryValue && claimHistoryValue !== "Tidak Ada");
   const equipmentState = vehicle.quote.extensions?.equipment || {};
-  const equipmentStatus = equipmentState.status || (equipmentState.enabled || equipmentState.amount || equipmentState.description || equipmentState.inclusion ? "yes" : "none");
+  const equipmentStatus = equipmentState.status || (equipmentState.enabled || equipmentState.amount || equipmentState.description || equipmentState.inclusion ? "yes" : "");
   const equipmentInclusion = equipmentState.inclusion || "";
   const updateVehicleData = (patch) => onUpdateVehicle({ vehicle: { ...vehicle.vehicle, ...patch } }, false);
   const updateUnderwriting = (patch) => onUpdateVehicle({ underwriting: { ...vehicle.underwriting, ...patch } }, false);
   const updateUploads = (patch) => onUpdateVehicle({ uploads: { ...vehicle.uploads, ...patch } }, false);
+  const stnkUploaded = Boolean(vehicle.uploads?.stnk);
+  const captureStnk = () => {
+    const fallbackData = {
+      motor: [
+        { plateNumber: "B 4123 UYT", ownerNameOnStnk: "Rama Pratama", chassisNumber: "MH1JM8112PK123456", engineNumber: "JM81E1234567", color: "Hitam" },
+        { plateNumber: "D 2218 RMA", ownerNameOnStnk: "Nadia Permata", chassisNumber: "MH3SG5620RJ234567", engineNumber: "G3L8E2345678", color: "Biru Doff" },
+      ],
+      carComp: [
+        { plateNumber: "B 1458 NZX", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "LGXCE4CB8R1234567", engineNumber: "ATTO3EV123456", color: "Putih" },
+        { plateNumber: "D 2205 ION", ownerNameOnStnk: "Karina Putri", chassisNumber: "KMHKR81EVPJ234567", engineNumber: "EVION2345678", color: "Abu-abu" },
+      ],
+      carTlo: [
+        { plateNumber: "B 1724 AQA", ownerNameOnStnk: "Bimo Santoso", chassisNumber: "MHKK1BA3JPK123456", engineNumber: "2NRFKE7654321", color: "Silver" },
+        { plateNumber: "D 1189 BRV", ownerNameOnStnk: "Karina Putri", chassisNumber: "MHRDG3850NJ234567", engineNumber: "L15ZF2345678", color: "Putih" },
+      ],
+    };
+    const extractedData = fallbackData[flowType]?.[index % 2] || fallbackData.motor[0];
+    onUpdateVehicle(
+      {
+        vehicle: {
+          ...vehicle.vehicle,
+          ...extractedData,
+        },
+        uploads: {
+          ...vehicle.uploads,
+          stnk: true,
+        },
+      },
+      false,
+    );
+  };
   const updateEquipment = (patch) => onUpdateVehicle(
     {
       quote: {
@@ -812,10 +899,24 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
       </div>
       {detailsOpen ? (
         <div className="border-t border-[#D6E0EA] bg-white/70 px-3.5 py-4 md:px-4">
+          <div className="mb-4 flex justify-end">
+              <button
+                type="button"
+                onClick={captureStnk}
+                className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[13px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+              >
+                <Upload className="h-4 w-4" />
+                {stnkUploaded ? "Unggah ulang" : "Unggah STNK"}
+              </button>
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <FieldLabel label="Nomor Polisi / TNKB" required />
               <TextInput value={vehicle.vehicle.plateNumber} onChange={(value) => updateVehicleData({ plateNumber: value.toUpperCase() })} placeholder="Contoh: B 1234 XYZ" />
+            </div>
+            <div>
+              <FieldLabel label="Nama Pemilik sesuai STNK" />
+              <TextInput value={vehicle.vehicle.ownerNameOnStnk || ""} onChange={(value) => updateVehicleData({ ownerNameOnStnk: value })} placeholder="Masukkan nama pemilik sesuai STNK" />
             </div>
             <div>
               <FieldLabel label="Warna Kendaraan" />
@@ -829,137 +930,217 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
               <FieldLabel label="Nomor Mesin" required />
               <TextInput value={vehicle.vehicle.engineNumber} onChange={(value) => updateVehicleData({ engineNumber: value.toUpperCase() })} placeholder="Masukkan nomor mesin" />
             </div>
-            <div>
-              <FieldLabel
-                label="Pernah diajukan klaim asuransi dalam 3 tahun terakhir?"
-                required
-                helpText="Klaim asuransi adalah permintaan ganti rugi ke perusahaan asuransi atas kerusakan, kehilangan, atau kejadian lain yang dijamin polis."
-              />
-              <SelectInput value={vehicle.underwriting.claimHistory} onChange={(value) => updateUnderwriting({ claimHistory: value })} options={CLAIM_HISTORY_OPTIONS} placeholder="Pilih jawaban yang sesuai" />
-            </div>
           </div>
+          <div className="mt-4 space-y-2">
+            <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
           {flowType !== "motor" ? (
-            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-3">
-              <div className="text-[14px] font-bold text-slate-900">Perlengkapan Tambahan</div>
-              <div className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                Aksesori atau perangkat non-standar yang bukan bawaan pabrik. Pilih apakah nilainya sudah termasuk dalam harga pertanggungan utama agar premi tidak dihitung dua kali.
-              </div>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => updateEquipment({ status: "none", enabled: false, amount: "", inclusion: "", declaredValue: "", description: "" })}
-                  className={cls(
-                    "flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition",
-                    equipmentStatus !== "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                  )}
-                >
-                  <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", equipmentStatus !== "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                    {equipmentStatus !== "yes" ? <CheckCircle2 className="h-3 w-3" /> : null}
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold">Tidak ada perlengkapan tambahan</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Harga pertanggungan hanya untuk kendaraan standar pabrik.</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateEquipment({ status: "yes", description: equipmentState.description || "", inclusion: equipmentInclusion || "included" })}
-                  className={cls(
-                    "flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition",
-                    equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                  )}
-                >
-                  <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                    {equipmentStatus === "yes" ? <CheckCircle2 className="h-3 w-3" /> : null}
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold">Ada perlengkapan tambahan</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Rinci perlengkapan agar dapat dicatat dalam SPAU.</span>
-                  </span>
-                </button>
+            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+              <div className="space-y-2.5">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Aksesori/perlengkapan non-standar pada kendaraan?<span className="text-[#F5A623]"> *</span></div>
+                    <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Contoh: dashcam, audio tambahan, velg non-standar.</div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                    <button
+                      type="button"
+                      onClick={() => updateEquipment({ status: "none", enabled: false, amount: "", inclusion: "", declaredValue: "", description: "" })}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      equipmentStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Tidak ada
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateEquipment({ status: "yes", enabled: false, amount: "", inclusion: "", description: equipmentState.description || "" })}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                        equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Ada
+                    </button>
+                  </div>
+                </div>
               </div>
               {equipmentStatus === "yes" ? (
-                <div className="mt-3 grid gap-3 md:grid-cols-2">
-                  <div className="md:col-span-2">
-                    <FieldLabel label="Rincian perlengkapan tambahan" required />
-                    <TextInput value={equipmentState.description || ""} onChange={(value) => updateEquipment({ description: value })} placeholder="Contoh: head unit, dashcam, roof rack" />
+                <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
+                  <div>
+                    <FieldLabel label="Rincian" required />
+                    <TextInput value={equipmentState.description || ""} onChange={(value) => updateEquipment({ description: value })} placeholder="Dashcam, audio tambahan, velg" />
                   </div>
                   <div>
-                    <FieldLabel label="Status nilai perlengkapan" required />
-                    <SelectInput
-                      value={equipmentInclusion}
-                      onChange={(value) => {
-                        if (value === "included") updateEquipment({ inclusion: value, enabled: false, amount: "" });
-                        else updateEquipment({ inclusion: value, enabled: Boolean(parseNumber(equipmentState.amount)), amount: equipmentState.amount || "" });
-                      }}
-                      options={[
-                        { label: "Nilai sudah termasuk harga pertanggungan", value: "included" },
-                        { label: "Ingin dijamin sebagai tambahan", value: "additional" },
-                      ]}
-                      placeholder="Pilih status nilai"
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel label={equipmentInclusion === "additional" ? "Nilai yang ingin dijamin" : "Estimasi nilai perlengkapan"} required={equipmentInclusion === "additional"} />
+                    <FieldLabel label="Total nilai" required />
                     <CurrencyInput
                       value={equipmentInclusion === "additional" ? equipmentState.amount : equipmentState.declaredValue}
                       onChange={(value) => {
                         if (equipmentInclusion === "additional") updateEquipment({ amount: value, enabled: parseNumber(value) > 0 });
                         else updateEquipment({ declaredValue: value });
                       }}
-                      placeholder="Nilai perlengkapan"
+                      placeholder="Masukkan total nilai"
                     />
+                  </div>
+                  <div className="grid gap-2 md:col-span-2 md:flex md:items-center md:gap-3">
+                    <div className="text-[12px] font-semibold text-slate-800 md:w-[76px] md:shrink-0">Nilai ini <span className="text-[#F5A623]">*</span></div>
+                    <div className="grid gap-2 md:flex md:w-auto md:items-center">
+                      <button
+                        type="button"
+                        onClick={() => updateEquipment({ inclusion: "included", enabled: false, amount: "", declaredValue: equipmentState.declaredValue || equipmentState.amount || "" })}
+                        className={cls(
+                          "flex min-h-10 items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition md:min-w-[220px] md:justify-center",
+                          equipmentInclusion === "included" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                        )}
+                      >
+                        <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", equipmentInclusion === "included" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                          {equipmentInclusion === "included" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                        </span>
+                        <span className="text-[13px] font-semibold text-slate-900">Sudah masuk nilai kendaraan</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateEquipment({ inclusion: "additional", amount: equipmentState.amount || equipmentState.declaredValue || "", enabled: parseNumber(equipmentState.amount || equipmentState.declaredValue) > 0 })}
+                        className={cls(
+                          "flex min-h-10 items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition md:min-w-[220px] md:justify-center",
+                          equipmentInclusion === "additional" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                        )}
+                      >
+                        <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", equipmentInclusion === "additional" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                          {equipmentInclusion === "additional" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                        </span>
+                        <span className="text-[13px] font-semibold text-slate-900">Tambahkan ke pertanggungan</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : null}
             </div>
           ) : null}
           {flowType === "carComp" ? (
-            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-3">
-              <div className="text-[14px] font-bold text-slate-900">Apakah terdapat kerusakan pada kendaraan?</div>
-              <div className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                Pilih apakah kendaraan sudah memiliki kerusakan sebelum polis aktif.
+            <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Kerusakan pada kendaraan saat ini?<span className="text-[#F5A623]"> *</span></div>
+                  <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Contoh: baret, penyok, retak kaca, lampu pecah.</div>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                  <button
+                    type="button"
+                    onClick={() => updateUnderwriting({ existingDamageStatus: "none", existingDamageDescription: "" })}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Tidak ada
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateUnderwriting({ existingDamageStatus: "yes", existingDamageDescription: vehicle.underwriting.existingDamageDescription || "" })}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Ada
+                  </button>
+                </div>
               </div>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => updateUnderwriting({ existingDamageStatus: "none" })}
-                  className={cls(
-                    "flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition",
-                    existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                  )}
-                >
-                  <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                    {existingDamageStatus === "none" ? <CheckCircle2 className="h-3 w-3" /> : null}
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold">Tidak ada kerusakan sebelum polis</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Tidak perlu unggah foto kerusakan.</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateUnderwriting({ existingDamageStatus: "yes" })}
-                  className={cls(
-                    "flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition",
-                    existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                  )}
-                >
-                  <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                    {existingDamageStatus === "yes" ? <CheckCircle2 className="h-3 w-3" /> : null}
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold">Ada kerusakan sebelum polis</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Catat sebagai kondisi awal kendaraan.</span>
-                  </span>
-                </button>
-              </div>
+              {existingDamageStatus === "yes" ? (
+                <div className="mt-2.5">
+                  <FieldLabel label="Area kerusakan" required />
+                  <TextInput
+                    value={vehicle.underwriting.existingDamageDescription || ""}
+                    onChange={(value) => updateUnderwriting({ existingDamageDescription: value })}
+                    placeholder="Contoh: bumper depan kiri, pintu kanan, kaca depan"
+                  />
+                  <div className="mt-1 text-[11px] leading-4 text-slate-500">
+                    Kerusakan dicatat sebagai kondisi awal; klaim mengikuti ketentuan polis.
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {slots.map((slot) => (
-              <UploadButton key={slot.key} vehicle={vehicle} slot={slot} onCapture={() => updateUploads({ [slot.key]: true })} />
-            ))}
+          <div className="mt-4 rounded-xl border border-[#D8E1EA] bg-white p-2.5">
+            <div className="space-y-2.5">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Klaim asuransi kendaraan dalam 3 tahun terakhir?<span className="text-[#F5A623]"> *</span></div>
+                  <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Termasuk klaim yang disetujui, ditolak, atau masih diproses.</div>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                  <button
+                    type="button"
+                    onClick={() => updateUnderwriting({ claimHistory: "Tidak Ada" })}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      claimHistoryValue === "Tidak Ada" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Tidak ada
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateUnderwriting({ claimHistory: hasClaimHistory ? claimHistoryValue : "Ada 1 Klaim" })}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      hasClaimHistory ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Ada
+                  </button>
+                </div>
+              </div>
+
+              {hasClaimHistory ? (
+                <div className="grid gap-2 md:grid-cols-[140px_minmax(0,1fr)] md:items-center">
+                  <div className="text-[12px] font-semibold text-slate-800">Jumlah klaim <span className="text-[#F5A623]">*</span></div>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => updateUnderwriting({ claimHistory: "Ada 1 Klaim" })}
+                      className={cls(
+                        "flex min-h-10 items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition",
+                        claimHistoryValue === "Ada 1 Klaim" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", claimHistoryValue === "Ada 1 Klaim" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                        {claimHistoryValue === "Ada 1 Klaim" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                      </span>
+                      <span className="text-[13px] font-semibold text-slate-900">1 klaim</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateUnderwriting({ claimHistory: "Ada Lebih dari 1 Klaim" })}
+                      className={cls(
+                        "flex min-h-10 items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition",
+                        claimHistoryValue === "Ada Lebih dari 1 Klaim" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", claimHistoryValue === "Ada Lebih dari 1 Klaim" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                        {claimHistoryValue === "Ada Lebih dari 1 Klaim" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                      </span>
+                      <span className="text-[13px] font-semibold text-slate-900">Lebih dari 1 klaim</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+          </div>
+          <div className="mt-4 rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
+            <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+              <div className={cls("text-[11px] font-semibold leading-4", uploadCount === slots.length ? "text-emerald-700" : "text-slate-500")}>
+                {uploadCount}/{slots.length} foto lengkap
+              </div>
+            </div>
+            <div className="mt-1.5 space-y-1.5" aria-label="Daftar foto kendaraan standar">
+              {slots.map((slot) => (
+                <UploadButton key={slot.key} vehicle={vehicle} slot={slot} onCapture={() => updateUploads({ [slot.key]: true })} onRemove={() => updateUploads({ [slot.key]: false })} />
+              ))}
+            </div>
           </div>
         </div>
       ) : null}
@@ -1007,6 +1188,7 @@ export default function MultiVehicleFlow({
   vehicleMode = "multi",
   onSingleVehicleMode = null,
   onMultiVehicleMode = null,
+  onSendFinalOffer = null,
 }) {
   const isInternalMode = entryMode === "internal";
   const policyTotals = useMemo(() => calculateMultiVehiclePolicy(flowType, vehicles), [flowType, vehicles]);
@@ -1075,6 +1257,7 @@ export default function MultiVehicleFlow({
     ],
   );
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
+  const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = React.useState(false);
   const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
@@ -1090,6 +1273,9 @@ export default function MultiVehicleFlow({
     }
     dataConfirmationSignatureRef.current = dataConfirmationSignature;
   }, [dataConfirmationSignature, dataConfirmed, setPolicyForm]);
+  React.useEffect(() => {
+    if (step !== 2) setStepTwoSubmitAttempted(false);
+  }, [flowType, step]);
   const updateVehicle = (vehicleId, patch, resetQuote = true) => {
     setVehicles((prev) =>
       prev.map((vehicle) => {
@@ -1133,6 +1319,7 @@ export default function MultiVehicleFlow({
     setQuoteAttempted(false);
     updatePolicy({ quoted: true, paymentStatus: "", notice: "" });
   };
+  const showStepTwoPendingPrompt = stepTwoSubmitAttempted && !(isInternalMode ? canAdvanceStepTwo : canCustomerProceedToPayment);
 
   if (step === 2) {
     return (
@@ -1147,20 +1334,40 @@ export default function MultiVehicleFlow({
             </div>
           </div>
         </ActionCard>
-        <SectionCard title="Informasi Calon Pemegang Polis">
+        <SectionCard title="Informasi Calon Pemegang Polis Lanjutan">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <FieldLabel label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required />
-              <TextInput
-                value={policyForm.idNumber || ""}
-                onChange={(value) => updatePolicy({ idNumber: onlyDigits(value) })}
-                placeholder={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"}
-                icon={<User className="h-4 w-4" />}
-              />
+              <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                <TextInput
+                  value={policyForm.idNumber || ""}
+                  onChange={(value) => updatePolicy({ idNumber: onlyDigits(value) })}
+                  placeholder={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"}
+                  icon={<User className="h-4 w-4" />}
+                />
+                <button
+                  type="button"
+                  onClick={() => updatePolicy({ idNumber: policyForm.idNumber || "3173010101010001" })}
+                  className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[13px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                >
+                  <Upload className="h-4 w-4" />
+                  Unggah KTP
+                </button>
+              </div>
             </div>
             <div className="md:col-span-2">
               <FieldLabel label="Alamat Calon Pemegang Polis" required />
-              <TextInput value={policyForm.address || ""} onChange={(value) => updatePolicy({ address: value })} placeholder="Ketik alamat calon pemegang polis" icon={<MapPin className="h-4 w-4" />} />
+              <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                <TextInput value={policyForm.address || ""} onChange={(value) => updatePolicy({ address: value })} placeholder="Ketik alamat calon pemegang polis" icon={<MapPin className="h-4 w-4" />} />
+                <button
+                  type="button"
+                  onClick={() => updatePolicy({ address: policyForm.address || "Jl. Kemang Raya No. 18, Jakarta Selatan" })}
+                  className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[13px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                >
+                  <MapPin className="h-4 w-4" />
+                  Pilih di Peta
+                </button>
+              </div>
             </div>
           </div>
         </SectionCard>
@@ -1191,7 +1398,7 @@ export default function MultiVehicleFlow({
             ))}
           </div>
         </SectionCard>
-        <PendingItems items={stepTwoBlockingItems} />
+        {showStepTwoPendingPrompt ? <PendingItems items={stepTwoBlockingItems} /> : null}
         {policyForm.notice ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.notice}</div> : null}
         {!isInternalMode ? (
           <button
@@ -1219,9 +1426,19 @@ export default function MultiVehicleFlow({
           </button>
           <button
             type="button"
-            disabled={isInternalMode ? !canAdvanceStepTwo : !canCustomerProceedToPayment}
             onClick={() => {
-              if (isInternalMode) updatePolicy({ notice: "Penawaran final beberapa kendaraan siap dikirim ke calon pemegang polis." });
+              if (isInternalMode && !canAdvanceStepTwo) {
+                setStepTwoSubmitAttempted(true);
+                return;
+              }
+              if (!isInternalMode && !canCustomerProceedToPayment) {
+                setStepTwoSubmitAttempted(true);
+                return;
+              }
+              if (isInternalMode) {
+                if (onSendFinalOffer) onSendFinalOffer();
+                else updatePolicy({ notice: "Penawaran final beberapa kendaraan siap dikirim ke calon pemegang polis." });
+              }
               else setStep(3);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
