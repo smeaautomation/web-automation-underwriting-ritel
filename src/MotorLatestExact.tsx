@@ -2553,7 +2553,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     [flowType, operatingRecord, selected?.insured.fullName, selected?.quote.plateRegion, selected?.vehicle.plateNumber, sessionName, step],
   );
   const shareJourneyKey = flowType === "motor" ? "motor-external" : flowType === "carTlo" ? "car-tlo-external" : "mobil-comp";
-  const sharedOfferView = "offer-indicative";
+  const sharedOfferView = step > 1 ? "offer-final" : "offer-indicative";
   const shareCustomerName = isMultiVehicleMode
     ? String(activeMultiVehiclePolicyForm.insuredName || "").replace(/\s+-\s+[^-]+$/, "").trim()
     : String(selected?.insured?.fullName || "").trim();
@@ -2680,8 +2680,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     if (entryMode !== "external" || !flowType) return;
     const { view, viewer, shareData, shareToken } = readVehicleShareContextFromUrl();
     const sharedOffer = shareData?.offer;
-    const requestedView = view === "payment" ? "payment" : "offer-indicative";
-    const nextStep = requestedView === "payment" ? 3 : 1;
+    const requestedView = view === "payment" ? "payment" : view === "offer-final" ? "offer-final" : "offer-indicative";
+    const nextStep = requestedView === "payment" ? 3 : requestedView === "offer-final" ? 2 : 1;
     if (!sharedOffer || shareData?.flowType !== flowType) {
       const directFlowState = readVehicleFlowUrlState();
       const hasDirectStep = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("step");
@@ -2702,6 +2702,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     const shareHydrationKey = `${flowType}:${shareToken}:${viewer}:${view}`;
     setHasSharedOfferJourney(true);
     setViewerMode(viewer === "internal" ? "internal" : "customer");
+    if (shareData?.offerMode === "multi") setVehicleObjectMode("multi");
+    else setVehicleObjectMode("single");
     setStep(nextStep);
     setShowPremiumDetails(true);
     if (view !== requestedView || viewer !== "customer") {
@@ -2713,6 +2715,15 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     }
     if (lastHydratedShareKeyRef.current === shareHydrationKey) return;
     lastHydratedShareKeyRef.current = shareHydrationKey;
+    if (shareData?.offerMode === "multi") {
+      setActiveMultiVehiclePolicyForm((prev: any) => ({
+        ...prev,
+        ...(sharedOffer.policyForm || {}),
+        quoted: true,
+      }));
+      setActiveMultiVehicles(Array.isArray(sharedOffer.vehicles) ? sharedOffer.vehicles : []);
+      return;
+    }
     setFlows((prev) => {
       const next: any = JSON.parse(JSON.stringify(prev));
       next[flowType] = {
@@ -2809,12 +2820,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
   const handleSendFinalizedOffer = () => {
     setJourneyStatus("Data lanjutan kendaraan sudah lengkap dan siap dikirim ke calon pemegang polis.");
-    setShowOfferShareModal(true);
+    setShowOfferShareModal(false);
     onOperatingSignal({
       status: "Penawaran Terkirim",
       reason: "Versi penawaran kendaraan terbaru dikirim ke calon pemegang polis.",
       notes: "Versi terbaru mencakup data lanjutan yang sudah dilengkapi dari jalur internal.",
     });
+    openOfferPreview(shareUrl);
   };
 
   const handleCopyShareLink = async () => {
