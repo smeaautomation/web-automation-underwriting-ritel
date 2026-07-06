@@ -96,23 +96,23 @@ type FlowState = {
 const PRODUCTS = [
   {
     id: "motor",
-    title: "Asuransi Sepeda Motor - Total Loss",
+    title: "Asuransi Sepeda Motor Total Loss Only",
     category: "Kendaraan",
-    subtitle: "Perlindungan untuk sepeda motor terhadap kehilangan akibat pencurian atau kerusakan berat yang termasuk total loss sesuai ketentuan polis.",
+    subtitle: "Melindungi motor jika mengalami kerusakan berat atau hilang karena pencurian.",
     gradient: "from-slate-700 via-slate-600 to-slate-500",
   },
   {
     id: "carComp",
     title: "Asuransi Mobil Komprehensif",
     category: "Kendaraan",
-    subtitle: "Menjamin kerugian atau kerusakan pada Kendaraan Bermotor yang secara langsung disebabkan oleh tabrakan, benturan, terbalik, tergelincir, terperosok, perbuatan jahat, pencurian, dan kebakaran sesuai ketentuan polis.",
+    subtitle: "Melindungi mobil dari kerusakan ringan hingga berat, termasuk kehilangan karena pencurian dan risiko kebakaran.",
     gradient: "from-sky-800 via-sky-700 to-sky-600",
   },
   {
     id: "carTlo",
-    title: "Asuransi Mobil - Total Loss",
+    title: "Asuransi Mobil Total Loss Only",
     category: "Kendaraan",
-    subtitle: "Perlindungan mobil untuk kerugian total akibat pencurian, kebakaran, atau risiko lain yang dijamin polis.",
+    subtitle: "Melindungi mobil jika mengalami kerusakan berat atau hilang karena pencurian.",
     gradient: "from-slate-900 via-slate-800 to-slate-700",
   },
 ] as const;
@@ -1046,9 +1046,9 @@ function mainCoverTitle(flowType: FlowType) {
 }
 
 function getVehiclePhotoTitle(name: string) {
-  if (name === "Foto motor dari sudut depan samping") return "Foto Tampak Depan";
-  if (name === "Foto salah satu sisi motor secara penuh") return "Foto Samping";
-  if (name === "Foto panel speedometer saat kontak ON") return "Foto Panel Speedometer";
+  if (name === "Foto motor dari sudut depan samping") return "Tampak depan + plat nomor";
+  if (name === "Foto salah satu sisi motor secara penuh") return "Sisi motor penuh";
+  if (name === "Foto panel speedometer saat kontak ON") return "Panel speedometer + odometer";
   if (name === "Ambil foto bagian depan") return "Tampak depan + plat nomor";
   if (name === "Ambil foto bagian belakang") return "Tampak belakang + plat nomor";
   if (name === "Ambil foto bagian samping kanan") return "Sisi kanan penuh";
@@ -1061,6 +1061,9 @@ function getVehiclePhotoTitle(name: string) {
 }
 
 function getVehiclePhotoHelper(name: string) {
+  if (name === "Foto motor dari sudut depan samping") return "Foto bagian depan motor dengan plat nomor terbaca jelas.";
+  if (name === "Foto salah satu sisi motor secara penuh") return "Foto sisi motor secara utuh, dari depan sampai belakang.";
+  if (name === "Foto panel speedometer saat kontak ON") return "Foto panel speedometer dengan angka odometer terbaca jelas.";
   if (name === "Ambil foto bagian depan") return "Foto tampak depan kendaraan dengan plat nomor terbaca jelas.";
   if (name === "Ambil foto bagian belakang") return "Foto tampak belakang kendaraan dengan plat nomor terbaca jelas.";
   if (name === "Ambil foto bagian samping kanan") return "Foto sisi kanan kendaraan utuh, dari ujung depan sampai belakang.";
@@ -2302,7 +2305,6 @@ export default function MotorLatestExact({
     || String(selected?.insured?.fullName || "").trim()
     || "Calon Pemegang Polis";
   const displayUserName = isInternalMode ? userName : externalDisplayName;
-  const heroGreeting = isInternalMode ? `Selamat datang kembali, ${userName}` : `Halo, ${externalDisplayName}`;
   const showPaymentStep = entryMode === "external" || viewerMode === "customer";
   const isSharedCustomerPreview = !isInternalMode && hasSharedOfferJourney;
   const stepOneTitle = hasSharedOfferJourney ? "Tinjau Penawaran" : "Simulasi Premi";
@@ -3654,7 +3656,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       </div>
                     ) : null}
 
-                    <div className="text-[14px] font-bold tracking-tight text-slate-900">Data kendaraan</div>
+                    <div className="text-[14px] font-semibold tracking-tight text-slate-900">Data kendaraan</div>
                     <div className="grid gap-4 md:grid-cols-2">
                           <div>
                             <FieldLabel label="Nomor Polisi / TNKB" />
@@ -3701,8 +3703,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     </div>
                 </>
 
-                <div aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2">
-                  <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
+                <div aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2 pt-1">
+                  <div className="text-[14px] font-semibold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
                   {flowType !== "motor" ? (
                     <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
               <div className="space-y-2.5">
@@ -3984,7 +3986,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                       },
                                     }));
                                   }}
-                                  className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-transparent bg-transparent px-2 text-[11px] font-medium text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-700"
                                 >
                                   <Trash2 className="h-3 w-3" />
                                   Hapus
@@ -4075,9 +4077,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   </div>
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 pt-1">
                 <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="text-[14px] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+                  <div className="text-[14px] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
                   <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
                 </div>
               <div aria-label="Daftar foto kendaraan standar" className="space-y-1.5">
@@ -4097,7 +4099,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                         </span>
                         <span className="min-w-0">
                           <span className="block text-[12px] font-semibold leading-4 tracking-tight text-slate-900">{photoTitle}</span>
-                          <span className="block text-[11px] leading-4 text-slate-500">
+                          <span className="block text-[12px] leading-4 text-slate-500">
                             {helperText}
                           </span>
                         </span>
@@ -4136,7 +4138,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                 },
                               }));
                             }}
-                            className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                            className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-transparent bg-transparent px-2 text-[11px] font-medium text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-700"
                           >
                             <Trash2 className="h-3 w-3" />
                             Hapus
@@ -4245,9 +4247,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         <>
           <div className="bg-[#0A4D82] pb-10">
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
-              <div className="flex items-center justify-between gap-3">
-                <button type="button" onClick={returnToLauncher} className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
-                {!isInternalMode && !isGuestExternalSession ? (
+              {!isInternalMode && !isGuestExternalSession ? (
+                <div className="flex justify-end">
                   <ToolbarRoleMenu
                     title={`View as ${viewerMode === "internal" ? "Internal" : "Calon Tertanggung"}`}
                     open={viewerMenuOpen}
@@ -4265,11 +4266,10 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       setViewerMode(role === "internal" ? "internal" : "customer");
                     }}
                   />
-                ) : null}
-              </div>
+                </div>
+              ) : null}
               <div className="mt-6 text-center text-white">
-                {!isGuestExternalSession ? <div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">{heroGreeting}</div> : null}
-                <h1 className="mt-4 text-[32px] font-bold tracking-tight md:text-[40px]">{activeProduct?.title || "Produk Kendaraan"}</h1>
+                <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{activeProduct?.title || "Produk Kendaraan"}</h1>
                 <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeProduct?.subtitle || "Perlindungan kendaraan untuk risiko yang dijamin sesuai produk yang dipilih."}</p>
               </div>
               <div className="mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-7 md:max-w-[960px] md:p-5">

@@ -7,25 +7,25 @@ export const MIN_YEAR_COMP = CURRENT_YEAR - 15;
 export const PRODUCTS = [
   {
     id: "motor",
-    title: "Asuransi Sepeda Motor - Total Loss",
+    title: "Asuransi Sepeda Motor Total Loss Only",
     category: "Kendaraan",
     subtitle:
-      "Perlindungan untuk sepeda motor terhadap kehilangan akibat pencurian atau kerusakan berat yang termasuk total loss sesuai ketentuan polis.",
+      "Melindungi motor jika mengalami kerusakan berat atau hilang karena pencurian.",
     gradient: "from-slate-700 via-slate-600 to-slate-500",
   },
   {
     id: "carComp",
     title: "Asuransi Mobil Komprehensif",
     category: "Kendaraan",
-    subtitle: "Menjamin kerugian atau kerusakan pada Kendaraan Bermotor yang secara langsung disebabkan oleh tabrakan, benturan, terbalik, tergelincir, terperosok, perbuatan jahat, pencurian, dan kebakaran sesuai ketentuan polis.",
+    subtitle: "Melindungi mobil dari kerusakan ringan hingga berat, termasuk kehilangan karena pencurian dan risiko kebakaran.",
     gradient: "from-sky-800 via-sky-700 to-sky-600",
   },
   {
     id: "carTlo",
-    title: "Asuransi Mobil - Total Loss",
+    title: "Asuransi Mobil Total Loss Only",
     category: "Kendaraan",
     subtitle:
-      "Perlindungan mobil terhadap kerugian total akibat risiko yang dijamin polis, termasuk pencurian dan kebakaran.",
+      "Melindungi mobil jika mengalami kerusakan berat atau hilang karena pencurian.",
     gradient: "from-slate-900 via-slate-800 to-slate-700",
   },
 ] as const;
