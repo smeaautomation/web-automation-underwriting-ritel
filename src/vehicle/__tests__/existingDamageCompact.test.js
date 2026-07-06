@@ -6,6 +6,9 @@ const motorLatestSource = readFileSync(new URL("../../MotorLatestExact.tsx", imp
 const multiVehicleSource = readFileSync(new URL("../MultiVehicleFlow.jsx", import.meta.url), "utf8");
 const multiVehicleDomainSource = readFileSync(new URL("../multiVehicleDomain.js", import.meta.url), "utf8");
 const vehicleShareTokenStoreSource = readFileSync(new URL("../../vehicleShareTokenStore.js", import.meta.url), "utf8");
+const propertyPrototypeSource = readFileSync(new URL("../../PropertyPrototype.jsx", import.meta.url), "utf8");
+const propertyExternalPrototypeSource = readFileSync(new URL("../../PropertyExternalPrototype.jsx", import.meta.url), "utf8");
+const multiPropertySource = readFileSync(new URL("../../property/MultiPropertyFlow.jsx", import.meta.url), "utf8");
 
 test("vehicle existing damage uses compact customer-facing copy without redundant row label", () => {
   for (const source of [motorLatestSource, multiVehicleSource]) {
@@ -437,6 +440,37 @@ test("multi vehicle object removal follows the property delete button pattern", 
   assert.match(multiVehicleSource, /title=\{`Batal hapus \$\{vehicleLabel\}`\}[\s\S]*?<X className="h-4 w-4" \/>/);
   assert.match(multiVehicleSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
   assert.match(motorLatestSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
+});
+
+test("external self serve purchase does not require SPAU confirmation checklist", () => {
+  assert.match(motorLatestSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;/);
+  assert.match(motorLatestSource, /const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation \|\| dataConfirmed;/);
+  assert.match(motorLatestSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(selected\?\.agree\);/);
+  assert.match(motorLatestSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
+  assert.match(motorLatestSource, /if \(requiresSharedOfferDataConfirmation && !selected\.agree\)/);
+  assert.doesNotMatch(motorLatestSource, /if \(!selected\.agree\) paymentPendingItems\.push/);
+
+  assert.match(multiVehicleSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;/);
+  assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
+  assert.match(multiVehicleSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
+  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation && !policyForm\.consentApproved/);
+  assert.doesNotMatch(multiVehicleSource, /const canPay = Boolean\(dataConfirmed && policyForm\.consentApproved/);
+
+  assert.match(multiPropertySource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
+  assert.match(multiPropertySource, /if \(requiresDataConfirmation && !policyForm\.consentApproved\)/);
+  assert.match(multiPropertySource, /requiresDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.doesNotMatch(multiPropertySource, /const canPay = Boolean\(hasRequiredDataConfirmation && policyForm\.consentApproved/);
+
+  assert.match(propertyPrototypeSource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyConsentApproved\);/);
+  assert.match(propertyPrototypeSource, /if \(requiresDataConfirmation && !policyConsentApproved\)/);
+  assert.match(propertyPrototypeSource, /requiresDataConfirmation \? <div className="rounded-\[6px\] border border-\[#D5DDE6\] bg-white px-3 py-3">/);
+  assert.doesNotMatch(propertyPrototypeSource, /const canConfirmPayment = hasRequiredDataConfirmation && Boolean\(paymentMethod\) && policyConsentApproved/);
+
+  assert.match(propertyExternalPrototypeSource, /const canPay = Boolean\(paymentMethod\);/);
+  assert.doesNotMatch(propertyExternalPrototypeSource, /const \[agreed, setAgreed\]/);
+  assert.doesNotMatch(propertyExternalPrototypeSource, /setShowConsentModal/);
+  assert.doesNotMatch(propertyExternalPrototypeSource, /Persetujuan kebijakan belum disetujui/);
 });
 
 test("equipment cap helper only appears after value exceeds the cap", () => {

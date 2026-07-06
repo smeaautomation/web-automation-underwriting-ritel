@@ -1267,8 +1267,11 @@ export default function MultiVehicleFlow({
   const canQuote = stepOnePendingItems.length === 0;
   const canAdvanceStepOne = canQuote && policyForm.quoted;
   const dataConfirmed = Boolean(policyForm.dataConfirmed);
+  const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;
+  const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
+  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(policyForm.consentApproved);
   const canAdvanceStepTwo = stepTwoBlockingItems.length === 0;
-  const canCustomerProceedToPayment = canAdvanceStepTwo && dataConfirmed;
+  const canCustomerProceedToPayment = canAdvanceStepTwo && hasRequiredDataConfirmation;
   const dataConfirmationSignatureRef = React.useRef("");
   const dataConfirmationSignature = useMemo(
     () => JSON.stringify({
@@ -1301,7 +1304,7 @@ export default function MultiVehicleFlow({
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
   const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = React.useState(false);
   const [editingSection, setEditingSection] = React.useState("");
-  const canPay = Boolean(dataConfirmed && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
+  const canPay = Boolean(hasRequiredDataConfirmation && hasRequiredSpauConsent && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
   const selectedCustomer = Boolean(policyForm.selectedCustomerCif);
@@ -1454,7 +1457,7 @@ export default function MultiVehicleFlow({
         </SectionCard>
         {showStepTwoPendingPrompt ? <PendingItems items={stepTwoBlockingItems} /> : null}
         {policyForm.notice ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.notice}</div> : null}
-        {!isInternalMode ? (
+        {!isInternalMode && requiresSharedOfferDataConfirmation ? (
           <button
             type="button"
             onClick={() => updatePolicy({ dataConfirmed: !dataConfirmed })}
@@ -1509,7 +1512,7 @@ export default function MultiVehicleFlow({
     return (
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
-          {!dataConfirmed ? (
+          {requiresSharedOfferDataConfirmation && !dataConfirmed ? (
             <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
               <button
                 type="button"
@@ -1568,14 +1571,14 @@ export default function MultiVehicleFlow({
               })}
             </div>
           </SectionCard>
-          <SectionCard title="Persetujuan SPAU Elektronik">
+          {requiresSharedOfferDataConfirmation ? <SectionCard title="Persetujuan SPAU Elektronik">
             <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-left">
               <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
                 <CheckCircle2 className="h-3.5 w-3.5" />
               </span>
               <span className="text-sm leading-6 text-slate-700">Saya telah membaca dan menyetujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik untuk beberapa kendaraan pertanggungan ini.</span>
             </button>
-          </SectionCard>
+          </SectionCard> : null}
           <SectionCard title="Pilih Metode Pembayaran">
             <div className="grid gap-3 md:grid-cols-3">
               {PAYMENT_OPTIONS.map((item) => (
@@ -1586,13 +1589,13 @@ export default function MultiVehicleFlow({
             </div>
           </SectionCard>
           {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
-          {!policyForm.paymentStatus && (!dataConfirmed || !policyForm.paymentMethod || !policyForm.consentApproved) ? (
+          {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && (!dataConfirmed || !policyForm.consentApproved)) || !policyForm.paymentMethod) ? (
             <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
               <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
               <div className="mt-1.5 space-y-1.5">
-                {!dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
+                {requiresSharedOfferDataConfirmation && !dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
                 {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
-                {!policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
+                {requiresSharedOfferDataConfirmation && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
               </div>
             </div>
           ) : null}

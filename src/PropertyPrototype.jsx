@@ -2201,11 +2201,12 @@ function ExternalPaymentPage({
   const transactionFee = paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[paymentMethod] || 0 : 0;
   const totalPayment = estimatedTotal + transactionFee;
   const hasRequiredDataConfirmation = !requiresDataConfirmation || dataConfirmed;
-  const canConfirmPayment = hasRequiredDataConfirmation && Boolean(paymentMethod) && policyConsentApproved && canProceedPayment && !isExpired && !paymentStatus;
+  const hasRequiredSpauConsent = !requiresDataConfirmation || Boolean(policyConsentApproved);
+  const canConfirmPayment = hasRequiredDataConfirmation && Boolean(paymentMethod) && hasRequiredSpauConsent && canProceedPayment && !isExpired && !paymentStatus;
   const paymentPendingItems = [];
   if (requiresDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-  if (!policyConsentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+  if (requiresDataConfirmation && !policyConsentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const terms = buildPropertyTerms({
     productKey: activeVariant.key,
     stockAmount,
@@ -2394,7 +2395,7 @@ function ExternalPaymentPage({
 
           <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
             <div className="mb-3 text-[18px] font-bold text-slate-900">Lanjutkan Pembayaran</div>
-            <div className="rounded-[6px] border border-[#D5DDE6] bg-white px-3 py-3">
+            {requiresDataConfirmation ? <div className="rounded-[6px] border border-[#D5DDE6] bg-white px-3 py-3">
               <div className="flex items-start gap-3">
                 <button type="button" disabled className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border", policyConsentApproved ? "border-[#004B78] bg-[#004B78] text-white" : "border-[#C8D4E0] bg-white text-transparent")} aria-label={policyConsentApproved ? "Persetujuan kebijakan sudah disetujui" : "Persetujuan kebijakan belum disetujui"}>
                   <Check className="h-3 w-3" />
@@ -2405,7 +2406,7 @@ function ExternalPaymentPage({
                   <span> atas SPAU elektronik ini.</span>
                 </div>
               </div>
-            </div>
+            </div> : <div className="rounded-[6px] border border-[#D5DDE6] bg-white px-3 py-3 text-[12px] leading-5 text-slate-600">Pilih metode pembayaran untuk melanjutkan proses polis.</div>}
           </section>
 
           <section className="mt-4 rounded-[6px] bg-[#004B78] p-5 text-white">

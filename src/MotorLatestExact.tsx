@@ -2485,7 +2485,10 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const periodComplete = selected ? !!(selected.quote.coverageStart && selected.quote.coverageEnd) : false;
   const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && claimHistoryRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
   const dataConfirmed = Boolean(selected?.dataConfirmed);
-  const canCustomerProceedToPayment = readyForNextStage && dataConfirmed;
+  const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;
+  const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
+  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(selected?.agree);
+  const canCustomerProceedToPayment = readyForNextStage && hasRequiredDataConfirmation;
   const showStepTwoPendingPrompt = stepTwoSubmitAttempted && !(isInternalMode ? readyForNextStage : canCustomerProceedToPayment);
   const showKtpUnreadWarning = selected.ui.dataMode === "scan" && !selected.ktpRead && documentChecks[flowType]?.ktp?.status !== "idle";
   const showStnkUnreadWarning = flowType === "carComp" && selected.ui.stnkMode === "scan" && !selected.stnkRead && documentChecks[flowType]?.stnk?.status !== "idle";
@@ -2500,7 +2503,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       onMulti={switchToMultiVehicleFlow}
     />
   ) : null;
-  const canIssue = !!(readyForNextStage && dataConfirmed && selected.agree && selected.paymentMethod);
+  const canIssue = !!(readyForNextStage && hasRequiredDataConfirmation && hasRequiredSpauConsent && selected.paymentMethod);
 
   useEffect(() => {
     const resolvedStep = resolveVehicleFlowStep(step, { canOpenStepTwo });
@@ -4180,7 +4183,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </div>
             </div>
           </div>
-          {!isInternalMode ? (
+          {!isInternalMode && requiresSharedOfferDataConfirmation ? (
             <button
               type="button"
               onClick={() => setAt(flowType, "dataConfirmed", !dataConfirmed)}
@@ -4537,7 +4540,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
                 {!isMultiVehicleMode && !isInternalMode && step === 3 ? (
                   <>
-                    {!dataConfirmed ? (
+                    {requiresSharedOfferDataConfirmation && !dataConfirmed ? (
                       <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
                         <button
                           type="button"
@@ -4665,15 +4668,15 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       {checkoutStatus ? <div className="mt-4 rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{checkoutStatus}</div> : null}
                     </SectionCard>
 
-                    <SectionCard title="Lanjutkan Pembayaran" subtitle="Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran.">
+                    <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
                       {(() => {
                         const paymentPendingItems = [];
-                        if (!dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
+                        if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
                         if (!selected.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-                        if (!selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+                        if (requiresSharedOfferDataConfirmation && !selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
                         return (
                           <>
-                      <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+                      {requiresSharedOfferDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
                         <div className="flex items-start gap-3">
                           <button
                             type="button"
@@ -4698,7 +4701,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <span> atas SPAU elektronik ini.</span>
                           </div>
                         </div>
-                      </div>
+                      </div> : null}
                       {!checkoutStatus && paymentPendingItems.length ? (
                         <div className="mt-4 rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
                           <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
