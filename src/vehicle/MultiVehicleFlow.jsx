@@ -291,6 +291,32 @@ function SummaryRow({ label, value, strong = false }) {
   );
 }
 
+function OfferSummarySection({ title, children }) {
+  return (
+    <div className="rounded-[22px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FFFFFF_0%,#FBFDFF_100%)] px-4 py-3.5 shadow-[0_10px_24px_rgba(15,23,42,0.04)] md:px-5">
+      <div className="border-b border-[#EEF3F8] pb-3 text-[15px] font-semibold tracking-tight text-slate-900">{title}</div>
+      <div className="mt-3.5">{children}</div>
+    </div>
+  );
+}
+
+function OfferSummaryKeyValue({ label, value }) {
+  const normalizedValue = typeof value === "string" ? value.trim() : value;
+  if (!normalizedValue || normalizedValue === "-" || normalizedValue === "") return null;
+  return (
+    <div className="border-t border-slate-100 py-2 first:border-t-0 first:pt-0 last:pb-0">
+      <div className="space-y-1 md:grid md:grid-cols-[170px_10px_minmax(0,1fr)] md:gap-x-1.5 md:space-y-0">
+        <div className="text-[12px] font-normal leading-[1.4] text-slate-500">
+          {label}
+          <span className="md:hidden">:</span>
+        </div>
+        <div className="hidden text-[12px] font-normal leading-[1.4] tracking-[0.08em] text-slate-400 md:block">:</div>
+        <div className="text-[14px] font-normal leading-[1.45] text-slate-900">{value}</div>
+      </div>
+    </div>
+  );
+}
+
 function compactVehiclePendingItems(items = []) {
   const grouped = new Map();
   const compacted = [];
@@ -1185,7 +1211,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
 
 function PolicySummaryPanel({ title, policyTotals, showPricing }) {
   return (
-    <aside className="h-fit rounded-2xl bg-[#0A4D82] p-5 text-white shadow-lg lg:sticky lg:top-24">
+    <aside className="h-fit rounded-2xl bg-[#0A4D82] p-5 text-white shadow-lg">
       <div className="flex items-center gap-2 text-[18px] font-bold">
         <Wallet className="h-5 w-5" />
         Ringkasan Polis
@@ -1505,95 +1531,91 @@ export default function MultiVehicleFlow({
 
   if (step === 3 && !isInternalMode) {
     return (
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-5">
-          {requiresSharedOfferDataConfirmation && !dataConfirmed ? (
-            <SectionCard title="Konfirmasi Data SPAU Elektronik" subtitle="Periksa dan konfirmasi data SPAU elektronik terlebih dahulu sebelum meninjau pembayaran.">
-              <button
-                type="button"
-                onClick={() => updatePolicy({ dataConfirmed: true })}
-                className="flex w-full items-start gap-3 rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 text-left transition hover:border-[#A9C7E3]"
-              >
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#B7C7D8] bg-white text-transparent">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
-                  <span className="mt-1 block text-[13px] leading-6 text-slate-600">
-                    Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan. Saya menyatakan data tersebut benar dan sesuai keadaan sebenarnya menurut pengetahuan saya.
-                  </span>
-                </span>
-              </button>
-            </SectionCard>
-          ) : null}
-          <SectionCard title="Ringkasan Sebelum Pembayaran" subtitle="Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran." action={flowModeAction}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <SummaryRow label="Pemegang Polis" value={policyForm.insuredName} strong />
-              <SummaryRow label="Total Kendaraan" value={String(vehicles.length)} strong />
-              <SummaryRow label="Total Harga Pertanggungan" value={`Rp ${formatRupiah(policyTotals.marketValue)}`} strong />
-              <SummaryRow label="Total Premi" value={`Rp ${formatRupiah(policyTotals.totalPremium)}`} strong />
-            </div>
-          </SectionCard>
-          <SectionCard title="Ringkasan Pembayaran">
-            <PremiumPriceHero label="Total Pembayaran" value={`Rp ${formatRupiah(policyTotals.totalPremium)}`} />
-            <PremiumBreakdown>
-              <ProposalRow label="Premi" value={`Rp ${formatRupiah(policyTotals.mainPremium)}`} />
-              {policyTotals.extensionPremium ? <ProposalRow label="Premi Perluasan" value={`Rp ${formatRupiah(policyTotals.extensionPremium)}`} /> : null}
-              <ProposalRow label="Biaya Meterai" value={`Rp ${formatRupiah(policyTotals.stampDuty)}`} />
-            </PremiumBreakdown>
-          </SectionCard>
-          <SectionCard title="Detail Kendaraan Pertanggungan" subtitle="Daftar ini menjadi detail pendukung; total pembayaran tetap diringkas di atas.">
+      <div className="space-y-5">
+        <SectionCard title="Ringkasan Sebelum Pembayaran" subtitle="Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran.">
+          <div className="rounded-[24px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FBFDFF_0%,#F5F9FD_100%)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
             <div className="space-y-3">
-              {vehicles.map((vehicle, index) => {
-                const quote = policyTotals.vehicleQuotes[index];
-                return (
-                  <div key={vehicle.id} className="rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                      <div>
-                        <div className="font-bold text-slate-900">{vehicle.title}</div>
-                        <div className="mt-1 text-sm leading-6 text-slate-600">{vehicle.quote.vehicleName || "-"}</div>
-                        <div className="mt-1 text-sm text-slate-500">{[vehicle.vehicle.plateNumber, vehicle.quote.year, vehicle.quote.usage].filter(Boolean).join(" - ") || "-"}</div>
-                      </div>
-                      <div className="text-left md:text-right">
-                        <div className="text-sm text-slate-500">Harga Pertanggungan</div>
-                        <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.marketValue)}</div>
-                        <div className="mt-2 text-sm text-slate-500">Premi Kendaraan</div>
-                        <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.totalBeforeStamp)}</div>
-                      </div>
+              <OfferSummarySection title="Ringkasan Informasi Calon Pemegang Polis">
+                <div className="space-y-2.5">
+                  <OfferSummaryKeyValue label="Nama Calon Pemegang Polis" value={policyForm.insuredName || "-"} />
+                  <OfferSummaryKeyValue label="Alamat Email" value={policyForm.email || "-"} />
+                  <OfferSummaryKeyValue label="Nomor Handphone" value={policyForm.phone || "-"} />
+                </div>
+              </OfferSummarySection>
+
+              <OfferSummarySection title="Ringkasan Informasi Kendaraan">
+                <div className="space-y-2.5">
+                  <OfferSummaryKeyValue label="Jumlah Kendaraan" value={String(vehicles.length)} />
+                  <OfferSummaryKeyValue label="Total Harga Pertanggungan" value={`Rp ${formatRupiah(policyTotals.marketValue)}`} />
+                  <OfferSummaryKeyValue label="Total Premi" value={`Rp ${formatRupiah(policyTotals.totalPremium)}`} />
+                  <OfferSummaryKeyValue label="Periode Perlindungan" value={policyForm.coverageStartDate && policyForm.coverageEndDate ? `${policyForm.coverageStartDate} - ${policyForm.coverageEndDate}` : "-"} />
+                </div>
+              </OfferSummarySection>
+
+              <OfferSummarySection title="Ringkasan Pembayaran">
+                <PremiumPriceHero label="Total Pembayaran" value={`Rp ${formatRupiah(policyTotals.totalPremium)}`} />
+                <PremiumBreakdown>
+                  <ProposalRow label="Premi" value={`Rp ${formatRupiah(policyTotals.mainPremium)}`} />
+                  {policyTotals.extensionPremium ? <ProposalRow label="Premi Perluasan" value={`Rp ${formatRupiah(policyTotals.extensionPremium)}`} /> : null}
+                  <ProposalRow label="Biaya Meterai" value={`Rp ${formatRupiah(policyTotals.stampDuty)}`} />
+                </PremiumBreakdown>
+              </OfferSummarySection>
+            </div>
+          </div>
+        </SectionCard>
+        <SectionCard title="Detail Kendaraan Pertanggungan" subtitle="Daftar ini menjadi detail pendukung; total pembayaran tetap diringkas di atas.">
+          <div className="space-y-3">
+            {vehicles.map((vehicle, index) => {
+              const quote = policyTotals.vehicleQuotes[index];
+              return (
+                <div key={vehicle.id} className="rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <div className="font-bold text-slate-900">{vehicle.title}</div>
+                      <div className="mt-1 text-sm leading-6 text-slate-600">{vehicle.quote.vehicleName || "-"}</div>
+                      <div className="mt-1 text-sm text-slate-500">{[vehicle.vehicle.plateNumber, vehicle.quote.year, vehicle.quote.usage].filter(Boolean).join(" - ") || "-"}</div>
+                    </div>
+                    <div className="text-left md:text-right">
+                      <div className="text-sm text-slate-500">Harga Pertanggungan</div>
+                      <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.marketValue)}</div>
+                      <div className="mt-2 text-sm text-slate-500">Premi Kendaraan</div>
+                      <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.totalBeforeStamp)}</div>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              );
+            })}
+          </div>
+        </SectionCard>
+        {requiresSharedOfferDataConfirmation ? <SectionCard title="Persetujuan SPAU Elektronik">
+          <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-left">
+            <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            </span>
+            <span className="text-sm leading-6 text-slate-700">Saya telah membaca dan menyetujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik untuk beberapa kendaraan pertanggungan ini.</span>
+          </button>
+        </SectionCard> : null}
+        <SectionCard title="Pilih Metode Pembayaran">
+          <div className="grid gap-3 md:grid-cols-3">
+            {PAYMENT_OPTIONS.map((item) => (
+              <button key={item} type="button" onClick={() => updatePolicy({ paymentMethod: item, paymentStatus: "" })} className={cls("rounded-xl border px-4 py-4 text-left text-sm font-bold", policyForm.paymentMethod === item ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </SectionCard>
+        {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
+        {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && (!dataConfirmed || !policyForm.consentApproved)) || !policyForm.paymentMethod) ? (
+          <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
+            <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
+            <div className="mt-1.5 space-y-1.5">
+              {requiresSharedOfferDataConfirmation && !dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
+              {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
+              {requiresSharedOfferDataConfirmation && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
             </div>
-          </SectionCard>
-          {requiresSharedOfferDataConfirmation ? <SectionCard title="Persetujuan SPAU Elektronik">
-            <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-left">
-              <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              </span>
-              <span className="text-sm leading-6 text-slate-700">Saya telah membaca dan menyetujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik untuk beberapa kendaraan pertanggungan ini.</span>
-            </button>
-          </SectionCard> : null}
-          <SectionCard title="Pilih Metode Pembayaran">
-            <div className="grid gap-3 md:grid-cols-3">
-              {PAYMENT_OPTIONS.map((item) => (
-                <button key={item} type="button" onClick={() => updatePolicy({ paymentMethod: item, paymentStatus: "" })} className={cls("rounded-xl border px-4 py-4 text-left text-sm font-bold", policyForm.paymentMethod === item ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
-                  {item}
-                </button>
-              ))}
-            </div>
-          </SectionCard>
-          {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
-          {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && (!dataConfirmed || !policyForm.consentApproved)) || !policyForm.paymentMethod) ? (
-            <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
-              <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
-              <div className="mt-1.5 space-y-1.5">
-                {requiresSharedOfferDataConfirmation && !dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
-                {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
-                {requiresSharedOfferDataConfirmation && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
-              </div>
-            </div>
-          ) : null}
+          </div>
+        ) : null}
+        <div className="space-y-3">
           <div className="grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
               Kembali ke Data Lanjutan
@@ -1607,8 +1629,8 @@ export default function MultiVehicleFlow({
               Bayar Premi
             </button>
           </div>
+          <PolicySummaryPanel title={productTitle} policyTotals={policyTotals} showPricing={showPricing} />
         </div>
-        <PolicySummaryPanel title={productTitle} policyTotals={policyTotals} showPricing={showPricing} />
       </div>
     );
   }
