@@ -1050,11 +1050,12 @@ export default function MultiPropertyFlow({
   }, [policyForm.customerType, properties, showStepTwoFieldErrors]);
   const transactionFee = policyForm.paymentMethod ? PAYMENT_METHOD_FEE_LOOKUP[policyForm.paymentMethod] || 0 : 0;
   const totalPayment = policyTotals.totalPremium + transactionFee;
-  const canPay = Boolean(hasRequiredDataConfirmation && policyForm.consentApproved && policyForm.paymentMethod && !policyForm.paymentStatus);
+  const hasRequiredSpauConsent = !requiresDataConfirmation || Boolean(policyForm.consentApproved);
+  const canPay = Boolean(hasRequiredDataConfirmation && hasRequiredSpauConsent && policyForm.paymentMethod && !policyForm.paymentStatus);
   const paymentPendingItems = [];
   if (requiresDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
   if (!policyForm.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-  if (!policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+  if (requiresDataConfirmation && !policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const selectedExtensionItems = extensionOptions
     .filter((item) => policySelectedGuarantees[item.key])
     .map((item) => item.title);
@@ -1364,8 +1365,8 @@ export default function MultiPropertyFlow({
             <NoticePanel text={policyForm.paymentStatus} />
           </SectionCard>
 
-          <SectionCard title="Lanjutkan Pembayaran" subtitle="Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran.">
-            <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+          <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
+            {requiresDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
               <div className="flex items-start gap-3">
                 <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]")} aria-label="Setujui SPAU elektronik">
                   <Check className="h-3.5 w-3.5" />
@@ -1376,7 +1377,7 @@ export default function MultiPropertyFlow({
                   <span> atas SPAU elektronik ini.</span>
                 </div>
               </div>
-            </div>
+            </div> : null}
             {!policyForm.paymentStatus ? <div className="mt-4"><PendingItems items={paymentPendingItems} /></div> : null}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE] sm:flex-1">
