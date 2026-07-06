@@ -925,6 +925,8 @@ export default function MultiPropertyFlow({
   flowMode = "multi",
   onSingleFlow = () => {},
   onMultiFlow = () => {},
+  onSendIndicativeOffer = null,
+  onSendFinalOffer = null,
 }) {
   const isInternalMode = entryMode === "internal";
   const authenticatedExternalProfile = entryMode === "external" && sessionProfile?.authenticated ? sessionProfile : null;
@@ -1213,7 +1215,10 @@ export default function MultiPropertyFlow({
               type="button"
               disabled={isInternalMode ? !canAdvanceStepTwo : !canCustomerProceedToPayment}
               onClick={() => {
-                  if (isInternalMode) updatePolicy({ notice: "Penawaran final beberapa properti siap dikirim. Integrasi pengiriman akan mengikuti handoff IT." });
+                if (isInternalMode) {
+                  if (onSendFinalOffer) onSendFinalOffer();
+                  else updatePolicy({ notice: "Penawaran final beberapa properti siap dikirim ke calon pemegang polis." });
+                }
                 else setStep(3);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
@@ -1602,7 +1607,10 @@ export default function MultiPropertyFlow({
           ) : (
             <>
               {isInternalMode ? (
-                  <button type="button" disabled={!canAdvanceStepOne} onClick={() => updatePolicy({ notice: "Penawaran awal beberapa properti siap dikirim. Integrasi pengiriman akan mengikuti handoff IT." })} className={cls("inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canAdvanceStepOne ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}>
+                  <button type="button" disabled={!canAdvanceStepOne} onClick={() => {
+                    if (onSendIndicativeOffer) onSendIndicativeOffer();
+                    else updatePolicy({ notice: "Penawaran awal beberapa properti siap dikirim ke calon pemegang polis." });
+                  }} className={cls("inline-flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[12px] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition", canAdvanceStepOne ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}>
                   Kirim Penawaran Awal
                 </button>
               ) : null}

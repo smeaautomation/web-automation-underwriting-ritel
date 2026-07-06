@@ -646,6 +646,16 @@ test("property promo code follows vehicle promo layout", () => {
   assert.match(multiPropertySource, /updatePolicy\(\{ promoCode: event\.target\.value \}\)/);
 });
 
+test("multi property internal handoff uses share callbacks instead of IT placeholder notices", () => {
+  assert.match(multiPropertySource, /onSendIndicativeOffer = null/);
+  assert.match(multiPropertySource, /onSendFinalOffer = null/);
+  assert.match(multiPropertySource, /if \(onSendIndicativeOffer\) onSendIndicativeOffer\(\);/);
+  assert.match(multiPropertySource, /else updatePolicy\(\{ notice: "Penawaran awal beberapa properti siap dikirim ke calon pemegang polis\." \}\);/);
+  assert.match(multiPropertySource, /if \(onSendFinalOffer\) onSendFinalOffer\(\);/);
+  assert.match(multiPropertySource, /else updatePolicy\(\{ notice: "Penawaran final beberapa properti siap dikirim ke calon pemegang polis\." \}\);/);
+  assert.doesNotMatch(multiPropertySource, /Integrasi pengiriman akan mengikuti handoff IT/);
+});
+
 test("equipment value treatment keeps mobile stacked and desktop compact", () => {
   assert.match(motorLatestSource, /grid gap-2 md:col-span-2 md:flex md:items-center md:gap-3/);
   assert.match(motorLatestSource, /grid gap-2 md:flex md:w-auto md:items-center/);
