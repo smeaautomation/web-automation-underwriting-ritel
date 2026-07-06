@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+function getGuestPaymentBlock(source) {
+  return source.match(/if \(step === 3 && !isInternalMode\) \{[\s\S]*?return \(([\s\S]*?)\r?\n    \);\r?\n  \}/)?.[1] || "";
+}
+
 test("multi-vehicle guest payment step keeps the policy summary attached below the action buttons", () => {
   const source = readFileSync(new URL("../MultiVehicleFlow.jsx", import.meta.url), "utf8");
-  const guestPaymentBlock = source.match(/if \(step === 3 && !isInternalMode\) \{[\s\S]*?return \(([\s\S]*?)\n    \);\n  \}/)?.[1] || "";
+  const guestPaymentBlock = getGuestPaymentBlock(source);
 
   assert.doesNotMatch(guestPaymentBlock, /lg:grid-cols-\[minmax\(0,1fr\)_320px\]/);
   assert.match(
