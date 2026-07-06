@@ -1142,6 +1142,119 @@ function VehicleGuaranteeDetailCard({
   );
 }
 
+type VehicleTermsItem = {
+  key: string;
+  title: string;
+};
+
+function TermsGroupAccordion({
+  title,
+  items,
+  subtitle,
+  icon: Icon = Shield,
+  defaultExpanded = false,
+}: {
+  title: string;
+  items: VehicleTermsItem[];
+  subtitle?: string;
+  icon?: any;
+  defaultExpanded?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const description = subtitle || `${items.length} ketentuan berlaku untuk penawaran ini.`;
+
+  return (
+    <div className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
+      <button type="button" onClick={() => setExpanded((prev) => !prev)} className="flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-[#0A4D82]">
+            <Icon className="h-4 w-4 shrink-0" />
+            <div className="text-[14px] font-medium leading-[1.35] text-slate-900">{title}</div>
+          </div>
+          <div className="mt-1 text-[12px] leading-5 text-slate-500">{description}</div>
+        </div>
+        <ChevronDown className={cls("mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="space-y-2 border-t border-[#D6E0EA] px-3.5 py-3">
+          {items.map((item) => (
+            <div key={item.key} className="rounded-lg border border-[#DDE7F1] bg-white px-3 py-2.5">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0A4D82]" />
+                <div className="min-w-0 text-[12.5px] leading-5 text-slate-800">{item.title}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function buildVehicleTerms({
+  flowType,
+  quote,
+  claimHistorySummary,
+}: {
+  flowType: FlowType;
+  quote: any;
+  claimHistorySummary: string;
+}) {
+  const clauses: VehicleTermsItem[] = [
+    { key: "spau-definition", title: "Klausul Definisi Surat Permohonan Asuransi Umum (SPAU)" },
+    { key: "communicable-disease", title: "Klausul Endorsemen Penyakit Menular (LMA 5393)" },
+    { key: "electronic-policy", title: "Klausul Polis Elektronik" },
+  ];
+
+  if (quote?.extensions?.srcc?.enabled || quote?.extensions?.ts?.enabled) {
+    clauses.push({
+      key: "rscc-endorsement",
+      title: "Endorsemen Kerusuhan, Pemogokan, Perbuatan Jahat, dan Huru-Hara",
+    });
+  }
+
+  if (quote?.extensions?.flood?.enabled) {
+    clauses.push({
+      key: "flood-endorsement",
+      title: "Endorsemen Banjir, Angin Topan, Badai dan Kerusakan Akibat Air",
+    });
+  }
+
+  if (quote?.extensions?.quake?.enabled) {
+    clauses.push({
+      key: "quake-endorsement",
+      title: "Endorsemen Gempa Bumi, Tsunami, dan Letusan Gunung Berapi",
+    });
+  }
+
+  if (flowType !== "motor" && quote?.extensions?.authorizedWorkshop?.enabled) {
+    clauses.push({
+      key: "authorized-workshop",
+      title: "Klausul Perbaikan di Bengkel Authorized sesuai merek kendaraan",
+    });
+  }
+
+  const warranties: VehicleTermsItem[] = [
+    {
+      key: "vehicle-use",
+      title: "Kendaraan digunakan sesuai peruntukan dan penggunaan yang dinyatakan dalam penawaran serta tidak digunakan untuk tujuan yang bertentangan dengan ketentuan polis.",
+    },
+    {
+      key: "vehicle-condition",
+      title: "Tertanggung wajib menjaga kondisi kendaraan, melakukan perawatan yang wajar, dan segera memberi tahu apabila terdapat perubahan material atas objek pertanggungan.",
+    },
+    {
+      key: "claim-history",
+      title:
+        claimHistorySummary && claimHistorySummary !== "-"
+          ? `Riwayat klaim 3 tahun terakhir atas kendaraan ini telah dinyatakan sebagai "${claimHistorySummary}" dan menjadi bagian dari data penawaran.`
+          : "Riwayat klaim 3 tahun terakhir atas kendaraan ini mengikuti data yang telah diinformasikan pada penawaran.",
+    },
+  ];
+
+  return { clauses, warranties };
+}
+
 function secondaryCoverTitle(flowType: FlowType) {
   return "Risiko Kehilangan";
 }
@@ -2457,8 +2570,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && claimHistoryRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
   const dataConfirmed = Boolean(selected?.dataConfirmed);
   const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;
+  const requiresSpauConsent = !isInternalMode;
   const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
-  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(selected?.agree);
+  const hasRequiredSpauConsent = !requiresSpauConsent || Boolean(selected?.agree);
   const canCustomerProceedToPayment = readyForNextStage && hasRequiredDataConfirmation;
   const showStepTwoPendingPrompt = stepTwoSubmitAttempted && !(isInternalMode ? readyForNextStage : canCustomerProceedToPayment);
   const showKtpUnreadWarning = selected.ui.dataMode === "scan" && !selected.ktpRead && documentChecks[flowType]?.ktp?.status !== "idle";
@@ -2486,6 +2600,11 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const coveragePeriodDisplay = selected?.quote?.coverageStart ? `${coverageStartDisplay} - ${coverageEndDisplay}` : "Belum diisi";
   const vehicleSummaryCoveragePeriod = selected.quote.coverageStart ? coveragePeriodDisplay : "-";
   const claimHistorySummary = claimHistoryValue || "-";
+  const vehicleTerms = buildVehicleTerms({
+    flowType,
+    quote: selected.quote,
+    claimHistorySummary,
+  });
   const transactionAuthority = useMemo(
     () =>
       createTransactionAuthority({
@@ -4559,7 +4678,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
                           <OfferSummarySection title="Ringkasan Syarat dan Ketentuan">
                             <div className="space-y-4">
-                              <div className="text-[15px] font-normal text-slate-900">{policySummaryTitle}</div>
                               <div className="space-y-2">
                                 <div className="text-[13px] font-medium text-slate-500">Risiko yang dijamin</div>
                                 <VehicleGuaranteeDetailCard
@@ -4582,7 +4700,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                     }}
                                     className="text-[12px] font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]"
                                   >
-                                    {selectedExtensionDetailItems.length ? "Ubah Perluasan Jaminan" : "Tambahkan Perluasan Jaminan"}
+                                    Tambah Perluasan Jaminan
                                   </button>
                                 </div>
                                 {selectedExtensionDetailItems.length ? (
@@ -4599,7 +4717,22 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                       />
                                     ))}
                                   </div>
-                                ) : null}
+                                ) : (
+                                  <div className="rounded-xl border border-[#D8E1EA] bg-white px-3.5 py-3 text-[13px] leading-5 text-slate-600">
+                                    Tidak ada perluasan jaminan tambahan pada penawaran ini.
+                                  </div>
+                                )}
+                              </div>
+                              <div className="space-y-2 text-left">
+                                <div className="text-[13px] font-bold text-slate-900">Syarat dan Ketentuan Lainnya</div>
+                                <TermsGroupAccordion
+                                  title="Klausul dan/atau Endorsement yang Melekat"
+                                  items={vehicleTerms.clauses}
+                                  icon={Shield}
+                                  defaultExpanded={true}
+                                  subtitle={`${vehicleTerms.clauses.length} Klausul dan/atau endorsement berlaku untuk penawaran ini.`}
+                                />
+                                <div className="text-[12px] text-slate-500">{vehicleTerms.clauses.length} syarat dan ketentuan ditampilkan berdasarkan data penawaran</div>
                               </div>
                             </div>
                           </OfferSummarySection>
@@ -4616,35 +4749,23 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       </div>
                     </SectionCard>
 
-                    <SectionCard title="Pilih Metode Pembayaran" subtitle="Pilih metode pembayaran yang ingin Anda gunakan untuk melanjutkan proses polis.">
-                      <div className="space-y-3">
-                        {PAYMENT_OPTIONS.map((method) => (
-                          <button
-                            key={method}
-                            onClick={() => { setAt(flowType, "paymentMethod", method); setCheckoutStatus(""); }}
-                            className={cls(
-                              "flex w-full items-center justify-between rounded-xl border px-4 py-4 text-left transition",
-                              selected.paymentMethod === method ? "border-[#0A4D82] bg-[#F8FBFE] shadow-sm" : "border-slate-200 bg-white hover:border-[#C9D5E3] hover:bg-[#FBFDFF]",
-                            )}
-                          >
-                            <span className="font-semibold text-slate-900">{method}</span>
-                            {selected.paymentMethod === method ? <CheckCircle2 className="h-5 w-5 text-[#0A4D82]" /> : null}
-                          </button>
-                        ))}
+                    <SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini.">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={selected.promoCode || ""}
+                          onChange={(event) => setAt(flowType, "promoCode", event.target.value)}
+                          placeholder="Masukkan kode promo yang tersedia"
+                          className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+                        />
+                        <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">
+                          Cek Promo
+                        </button>
                       </div>
-                      {operatingBlockedMessage ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{operatingBlockedMessage}</div> : null}
-                      {checkoutStatus ? <div className="mt-4 rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{checkoutStatus}</div> : null}
                     </SectionCard>
 
-                    <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
-                      {(() => {
-                        const paymentPendingItems = [];
-                        if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
-                        if (!selected.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
-                        if (requiresSharedOfferDataConfirmation && !selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
-                        return (
-                          <>
-                      {requiresSharedOfferDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+                    {requiresSpauConsent ? <SectionCard title="Persetujuan SPAU Elektronik">
+                      <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
                         <div className="flex items-start gap-3">
                           <button
                             type="button"
@@ -4669,7 +4790,37 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <span> atas SPAU elektronik ini.</span>
                           </div>
                         </div>
-                      </div> : null}
+                      </div>
+                    </SectionCard> : null}
+
+                    <SectionCard title="Pilih Metode Pembayaran" subtitle="Pilih metode pembayaran yang ingin Anda gunakan untuk melanjutkan proses polis.">
+                      <div className="space-y-3">
+                        {PAYMENT_OPTIONS.map((method) => (
+                          <button
+                            key={method}
+                            onClick={() => { setAt(flowType, "paymentMethod", method); setCheckoutStatus(""); }}
+                            className={cls(
+                              "flex w-full items-center justify-between rounded-xl border px-4 py-4 text-left transition",
+                              selected.paymentMethod === method ? "border-[#0A4D82] bg-[#F8FBFE] shadow-sm" : "border-slate-200 bg-white hover:border-[#C9D5E3] hover:bg-[#FBFDFF]",
+                            )}
+                          >
+                            <span className="font-semibold text-slate-900">{method}</span>
+                            {selected.paymentMethod === method ? <CheckCircle2 className="h-5 w-5 text-[#0A4D82]" /> : null}
+                          </button>
+                        ))}
+                      </div>
+                      {operatingBlockedMessage ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{operatingBlockedMessage}</div> : null}
+                      {checkoutStatus ? <div className="mt-4 rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{checkoutStatus}</div> : null}
+                    </SectionCard>
+
+                    <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Pastikan persetujuan dan metode pembayaran sudah lengkap, lalu lanjutkan proses polis." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
+                      {(() => {
+                        const paymentPendingItems = [];
+                        if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
+                        if (!selected.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
+                        if (requiresSpauConsent && !selected.agree) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
+                        return (
+                          <>
                       {!checkoutStatus && paymentPendingItems.length ? (
                         <div className="mt-4 rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
                           <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>

@@ -1289,8 +1289,9 @@ export default function MultiVehicleFlow({
   const canAdvanceStepOne = canQuote && policyForm.quoted;
   const dataConfirmed = Boolean(policyForm.dataConfirmed);
   const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;
+  const requiresSpauConsent = !isInternalMode;
   const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
-  const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(policyForm.consentApproved);
+  const hasRequiredSpauConsent = !requiresSpauConsent || Boolean(policyForm.consentApproved);
   const canAdvanceStepTwo = stepTwoBlockingItems.length === 0;
   const canCustomerProceedToPayment = canAdvanceStepTwo && hasRequiredDataConfirmation;
   const dataConfirmationSignatureRef = React.useRef("");
@@ -1587,7 +1588,21 @@ export default function MultiVehicleFlow({
             })}
           </div>
         </SectionCard>
-        {requiresSharedOfferDataConfirmation ? <SectionCard title="Persetujuan SPAU Elektronik">
+        <SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini.">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={policyForm.promoCode || ""}
+              onChange={(event) => updatePolicy({ promoCode: event.target.value })}
+              placeholder="Masukkan kode promo yang tersedia"
+              className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+            />
+            <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">
+              Cek Promo
+            </button>
+          </div>
+        </SectionCard>
+        {requiresSpauConsent ? <SectionCard title="Persetujuan SPAU Elektronik">
           <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-left">
             <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1605,13 +1620,13 @@ export default function MultiVehicleFlow({
           </div>
         </SectionCard>
         {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
-        {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && (!dataConfirmed || !policyForm.consentApproved)) || !policyForm.paymentMethod) ? (
+        {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && !dataConfirmed) || (requiresSpauConsent && !policyForm.consentApproved) || !policyForm.paymentMethod) ? (
           <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
             <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
             <div className="mt-1.5 space-y-1.5">
               {requiresSharedOfferDataConfirmation && !dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
               {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
-              {requiresSharedOfferDataConfirmation && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
+              {requiresSpauConsent && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
             </div>
           </div>
         ) : null}

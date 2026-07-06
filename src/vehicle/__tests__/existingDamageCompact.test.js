@@ -474,19 +474,22 @@ test("multi vehicle object removal follows the property delete button pattern", 
   assert.match(motorLatestSource, /<Trash2 className="h-3 w-3" \/>[\s\S]*?Hapus/);
 });
 
-test("external self serve purchase does not require SPAU confirmation checklist", () => {
+test("vehicle external purchase keeps SPAU consent visible while shared preview alone requires data confirmation", () => {
   assert.match(motorLatestSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && hasSharedOfferJourney;/);
+  assert.match(motorLatestSource, /const requiresSpauConsent = !isInternalMode;/);
   assert.match(motorLatestSource, /const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation \|\| dataConfirmed;/);
-  assert.match(motorLatestSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(selected\?\.agree\);/);
+  assert.match(motorLatestSource, /const hasRequiredSpauConsent = !requiresSpauConsent \|\| Boolean\(selected\?\.agree\);/);
   assert.match(motorLatestSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(motorLatestSource, /if \(requiresSharedOfferDataConfirmation && !selected\.agree\)/);
+  assert.match(motorLatestSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+  assert.match(motorLatestSource, /if \(requiresSpauConsent && !selected\.agree\)/);
   assert.doesNotMatch(motorLatestSource, /if \(!selected\.agree\) paymentPendingItems\.push/);
 
   assert.match(multiVehicleSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;/);
-  assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
+  assert.match(multiVehicleSource, /const requiresSpauConsent = !isInternalMode;/);
+  assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresSpauConsent \|\| Boolean\(policyForm\.consentApproved\);/);
   assert.match(multiVehicleSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation \? <SectionCard title="Persetujuan SPAU Elektronik">/);
-  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation && !policyForm\.consentApproved/);
+  assert.match(multiVehicleSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+  assert.match(multiVehicleSource, /requiresSpauConsent && !policyForm\.consentApproved/);
   assert.doesNotMatch(multiVehicleSource, /const canPay = Boolean\(dataConfirmed && policyForm\.consentApproved/);
 
   assert.match(multiPropertySource, /const hasRequiredSpauConsent = !requiresDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
