@@ -352,6 +352,13 @@ test("multi vehicle simulation fills quote and required advanced data", () => {
   assert.match(motorLatestSource, /status: "none",\s*enabled: false,\s*amount: "",\s*inclusion: "",\s*declaredValue: "",\s*description: ""/);
 });
 
+test("final vehicle offer opens the final shared offer view", () => {
+  assert.match(motorLatestSource, /const sharedOfferView = step > 1 \? "offer-final" : "offer-indicative";/);
+  assert.match(motorLatestSource, /const requestedView = view === "payment" \? "payment" : view === "offer-final" \? "offer-final" : "offer-indicative";/);
+  assert.match(motorLatestSource, /if \(shareData\?\.offerMode === "multi"\) setVehicleObjectMode\("multi"\);/);
+  assert.match(motorLatestSource, /openOfferPreview\(shareUrl\);/);
+});
+
 test("equipment cap helper only appears after value exceeds the cap", () => {
   assert.match(motorLatestSource, /equipmentEnteredAmount > equipmentCap/);
   assert.match(motorLatestSource, /equipmentValueExceedsCap \? <span/);
