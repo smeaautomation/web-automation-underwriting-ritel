@@ -473,6 +473,15 @@ test("multi vehicle indicative offer uses share modal handoff", () => {
   assert.match(multiVehicleSource, /else updatePolicy\(\{ notice: "Penawaran awal beberapa kendaraan siap dikirim ke calon pemegang polis\." \}\);/);
 });
 
+test("vehicle final offer from internal opens share modal before customer page", () => {
+  const handlerMatch = motorLatestSource.match(/const handleSendFinalizedOffer = \(\) => \{([\s\S]*?)\n  \};/);
+  assert.ok(handlerMatch, "handleSendFinalizedOffer should exist");
+  const handlerBody = handlerMatch[1];
+  assert.match(handlerBody, /setShowOfferShareModal\(true\);/);
+  assert.doesNotMatch(handlerBody, /openOfferPreview\(shareUrl\);/);
+  assert.match(motorLatestSource, /onSendFinalOffer=\{handleSendFinalizedOffer\}/);
+});
+
 test("vehicle shared offer urls use opaque token storage", () => {
   assert.match(vehicleShareTokenStoreSource, /const VEHICLE_SHARE_TOKEN_PREFIX = "vso_";/);
   assert.match(vehicleShareTokenStoreSource, /window\.localStorage\.setItem\(storageKeyForToken\(token\), serialized\);/);

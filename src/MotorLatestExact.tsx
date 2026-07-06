@@ -2916,13 +2916,12 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
   const handleSendFinalizedOffer = () => {
     setJourneyStatus("Data lanjutan kendaraan sudah lengkap dan siap dikirim ke calon pemegang polis.");
-    setShowOfferShareModal(false);
+    setShowOfferShareModal(true);
     onOperatingSignal({
       status: "Penawaran Terkirim",
       reason: "Versi penawaran kendaraan terbaru dikirim ke calon pemegang polis.",
       notes: "Versi terbaru mencakup data lanjutan yang sudah dilengkapi dari jalur internal.",
     });
-    openOfferPreview(shareUrl);
   };
 
   const handleCopyShareLink = async () => {
