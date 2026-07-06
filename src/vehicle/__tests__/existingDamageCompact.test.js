@@ -1,0 +1,371 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const motorLatestSource = readFileSync(new URL("../../MotorLatestExact.tsx", import.meta.url), "utf8");
+const multiVehicleSource = readFileSync(new URL("../MultiVehicleFlow.jsx", import.meta.url), "utf8");
+const multiVehicleDomainSource = readFileSync(new URL("../multiVehicleDomain.js", import.meta.url), "utf8");
+
+test("vehicle existing damage uses compact customer-facing copy without redundant row label", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.match(source, /Kerusakan pada kendaraan saat ini\?<span className="text-\[#F5A623\]"> \*<\/span><\/div>\s*<div className="mt-0\.5 text-\[11px\] leading-4 text-slate-500">Contoh: baret, penyok, retak kaca, lampu pecah\.<\/div>/);
+    assert.doesNotMatch(source, /Kerusakan sebelum polis/);
+    assert.doesNotMatch(source, /Kerusakan saat ini/);
+    assert.doesNotMatch(source, /Ada kerusakan pada kendaraan\?/);
+  }
+});
+
+test("additional equipment question includes compact examples", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.match(source, /Aksesori\/perlengkapan non-standar pada kendaraan\?<span className="text-\[#F5A623\]"> \*<\/span><\/div>\s*<div className="mt-0\.5 text-\[11px\] leading-4 text-slate-500">Contoh: dashcam, audio tambahan, velg non-standar\.<\/div>/);
+    assert.doesNotMatch(source, /Perlengkapan tambahan/);
+    assert.doesNotMatch(source, /Ada aksesori non-standar\?/);
+    assert.doesNotMatch(source, /Apakah ada aksesori non-standar\?/);
+  }
+});
+
+test("single vehicle existing damage captures damage area before photos", () => {
+  assert.match(motorLatestSource, /FieldLabel label="Area kerusakan"/);
+  assert.match(motorLatestSource, /underwriting\.existingDamageDescription/);
+});
+
+test("claim history uses compact question copy after existing damage", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    const damageIndex = source.indexOf("Kerusakan pada kendaraan saat ini?");
+    const claimIndex = source.indexOf("Klaim asuransi kendaraan dalam 3 tahun terakhir?");
+
+    assert.ok(damageIndex >= 0, "existing damage compact question should be present");
+    assert.ok(claimIndex > damageIndex, "claim history question should render after existing damage");
+    assert.match(source, /Klaim asuransi kendaraan dalam 3 tahun terakhir\?<span className="text-\[#F5A623\]"> \*<\/span><\/div>\s*<div className="mt-0\.5 text-\[11px\] leading-4 text-slate-500">Termasuk klaim yang disetujui, ditolak, atau masih diproses\.<\/div>/);
+    assert.match(source, /Jumlah klaim/);
+    assert.doesNotMatch(source, /Ada klaim asuransi dalam 3 tahun terakhir\?/);
+    assert.doesNotMatch(source, /Pernah diajukan klaim asuransi dalam 3 tahun terakhir\?/);
+    assert.doesNotMatch(source, /Centang jika kendaraan pernah diajukan klaim/);
+  }
+});
+
+test("single vehicle advanced questions are grouped in advanced vehicle information", () => {
+  assert.match(motorLatestSource, /aria-label="Pertanyaan kendaraan lanjutan"/);
+
+  const coverageIndex = motorLatestSource.indexOf("Jangka Waktu Pertanggungan (Mulai)");
+  const groupIndex = motorLatestSource.indexOf('aria-label="Pertanyaan kendaraan lanjutan"');
+  const equipmentIndex = motorLatestSource.indexOf("Aksesori/perlengkapan non-standar pada kendaraan?", groupIndex);
+  const damageIndex = motorLatestSource.indexOf("Kerusakan pada kendaraan saat ini?", groupIndex);
+  const claimIndex = motorLatestSource.indexOf("Klaim asuransi kendaraan dalam 3 tahun terakhir?", groupIndex);
+
+  assert.ok(groupIndex > coverageIndex, "material fact questions should follow coverage information");
+  assert.ok(equipmentIndex > groupIndex, "equipment question should be in the advanced vehicle question group");
+  assert.ok(damageIndex > equipmentIndex, "damage question should follow equipment question");
+  assert.ok(claimIndex > damageIndex, "claim question should follow damage question");
+});
+
+test("single vehicle page two matches multi vehicle two-section structure", () => {
+  const stepTwoIndex = motorLatestSource.indexOf("const renderStepTwoContent");
+  const policyIndex = motorLatestSource.indexOf("Informasi Calon Pemegang Polis Lanjutan", stepTwoIndex);
+  const vehicleIndex = motorLatestSource.indexOf("Informasi Kendaraan Lanjutan", policyIndex);
+  const coverageIndex = motorLatestSource.indexOf("Jangka Waktu Pertanggungan (Mulai)", vehicleIndex);
+  const conditionIndex = motorLatestSource.indexOf("Kondisi & riwayat kendaraan", coverageIndex);
+  const photoIndex = motorLatestSource.indexOf("Foto Kondisi Kendaraan Saat Ini", conditionIndex);
+  const confirmationIndex = motorLatestSource.indexOf("!isInternalMode", photoIndex);
+
+  assert.ok(policyIndex > stepTwoIndex, "policy holder section should use the advanced policy holder title");
+  assert.ok(vehicleIndex > policyIndex, "advanced vehicle section should follow policy holder section");
+  assert.ok(coverageIndex > vehicleIndex, "coverage should be a subsection inside advanced vehicle information");
+  assert.ok(conditionIndex > coverageIndex, "vehicle condition and history should follow coverage inside advanced vehicle information");
+  assert.ok(photoIndex > conditionIndex, "standard vehicle photos should sit under vehicle condition and history");
+  assert.ok(confirmationIndex > photoIndex, "data confirmation should stay after the two page-two sections");
+  assert.doesNotMatch(motorLatestSource, /Data Pemegang Polis/);
+  assert.doesNotMatch(motorLatestSource, /Data Kendaraan/);
+  assert.doesNotMatch(motorLatestSource, /Informasi Pertanggungan/);
+  assert.doesNotMatch(motorLatestSource, /<div className="rounded-\[16px\] border border-\[#D8E1EA\] bg-\[#F8FBFE\] px-4 py-4 md:px-5">\s*<div className="space-y-4">\s*<div>\s*<div className="text-\[18px\] font-bold tracking-tight text-slate-900">Foto Kendaraan<\/div>/);
+});
+
+test("single vehicle standard photos are the fourth condition card", () => {
+  const groupIndex = motorLatestSource.indexOf('aria-label="Pertanyaan kendaraan lanjutan"');
+  const claimIndex = motorLatestSource.indexOf("Klaim asuransi kendaraan dalam 3 tahun terakhir?", groupIndex);
+  const photoIndex = motorLatestSource.indexOf("Foto Kondisi Kendaraan Saat Ini", claimIndex);
+  const photoListIndex = motorLatestSource.indexOf('aria-label="Daftar foto kendaraan standar"', photoIndex);
+  const groupEndIndex = motorLatestSource.indexOf("!isInternalMode", photoListIndex);
+
+  assert.ok(photoIndex > claimIndex, "standard photo card should follow the claim history card");
+  assert.ok(photoListIndex > photoIndex, "standard photo list should be inside the standard photo card");
+  assert.ok(groupEndIndex > photoListIndex, "standard photos should stay inside the condition/history area");
+  assert.match(motorLatestSource, /<div className="rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2 py-1\.5">\s*<div className="flex flex-col gap-0\.5 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[12px\] font-medium leading-5 text-slate-700 md:text-\[13px\]">Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span><\/div>/);
+  assert.doesNotMatch(motorLatestSource, /Foto Kondisi Kendaraan Saat Pengajuan/);
+  assert.doesNotMatch(motorLatestSource, /<div className="border-t border-\[#D8E1EA\] pt-3">\s*<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<\/div>/);
+  assert.doesNotMatch(motorLatestSource, /Buka kamera untuk mencatat kondisi kendaraan saat pengajuan\./);
+  assert.doesNotMatch(motorLatestSource, /Tersimpan untuk verifikasi\./);
+});
+
+test("single vehicle advanced questions use compact spacing", () => {
+  assert.match(motorLatestSource, /aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2"/);
+  assert.match(motorLatestSource, /rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2\.5 py-2/);
+  assert.match(motorLatestSource, /text-\[12px\] font-medium leading-5 text-slate-700 md:text-\[13px\]/);
+  assert.match(motorLatestSource, /grid grid-cols-2 gap-1\.5 md:w-\[176px\]/);
+  assert.doesNotMatch(motorLatestSource, /aria-label="Pertanyaan kendaraan lanjutan" className="space-y-4"/);
+  assert.doesNotMatch(motorLatestSource, /rounded-xl border border-\[#D8E1EA\] bg-white p-2\.5/);
+  assert.doesNotMatch(motorLatestSource, /text-\[11px\] leading-4 text-slate-500">Ada aksesori non-standar/);
+});
+
+test("single vehicle equipment requires both detail and total value", () => {
+  assert.match(motorLatestSource, /FieldLabel label="Rincian" compact required/);
+  assert.match(motorLatestSource, /Total nilai<span className="text-\[#F5A623\]"> \*<\/span>/);
+  assert.match(motorLatestSource, /equipmentInclusion === "included" && equipmentDeclaredAmount > 0/);
+  assert.match(motorLatestSource, /Total nilai perlengkapan tambahan belum diisi\./);
+});
+
+test("existing damage explains prior damage is recorded as initial condition", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.match(source, /Kerusakan dicatat sebagai kondisi awal; klaim mengikuti ketentuan polis\./);
+    assert.doesNotMatch(source, /Dicatat sebagai kondisi awal polis\. Klaim tetap mengikuti ketentuan polis\./);
+  }
+});
+
+test("single vehicle page two uses compact OCR rows", () => {
+  assert.match(motorLatestSource, /Unggah KTP/);
+  assert.match(motorLatestSource, /Unggah ulang/);
+  assert.doesNotMatch(motorLatestSource, />STNK<\/div>/);
+  assert.match(motorLatestSource, /Unggah STNK/);
+  assert.match(motorLatestSource, /Informasi Kendaraan Lanjutan[\s\S]*?onClick=\{captureStnk\}[\s\S]*?className="inline-flex h-10 w-\[124px\] shrink-0 items-center justify-center gap-2 rounded-\[8px\] border border-\[#D5DDE6\] bg-white px-3 text-\[12px\] font-semibold text-\[#0A4D82\] hover:bg-\[#F8FBFE\]"[\s\S]*?\{selected\.stnkRead \? "Unggah ulang" : "Unggah STNK"\}/);
+  assert.doesNotMatch(motorLatestSource, /<FileText className="h-3\.5 w-3\.5 text-\[#0A4D82\]" \/>\s*<div>KTP<\/div>/);
+  assert.doesNotMatch(motorLatestSource, /Verifikasi KTP/);
+  assert.doesNotMatch(motorLatestSource, /Gunakan Foto KTP/);
+  assert.doesNotMatch(motorLatestSource, /Ambil foto KTP/);
+  assert.doesNotMatch(motorLatestSource, /Isi otomatis dengan foto KTP/);
+});
+
+test("single vehicle KTP defaults to manual entry with optional upload", () => {
+  assert.match(motorLatestSource, /ui: \{ extOpen: false, dataMode: "manual", stnkMode: "manual" \}/);
+  assert.match(motorLatestSource, /const canShowInsuredStepTwoFields = true;/);
+  assert.match(motorLatestSource, /documentChecks\[flowType\]\?\.ktp\?\.status !== "idle"/);
+  assert.match(motorLatestSource, /const idNumberDigits = digitsOnly\(selected\?\.insured\.nik \|\| ""\);/);
+  assert.match(motorLatestSource, /const idNumberRequirementMet = selected\?\.insured\.customerType === "Perusahaan \/ Badan Usaha" \? idNumberDigits\.length >= 15 : idNumberDigits\.length === 16;/);
+  assert.match(motorLatestSource, /FieldLabel label=\{selected\.insured\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\} required/);
+  assert.match(motorLatestSource, /<div className="md:col-span-2">\s*<FieldLabel label=\{selected\.insured\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\} required \/>/);
+  assert.match(motorLatestSource, /<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">\s*<TextInput value=\{selected\.insured\.nik\}/);
+  assert.match(motorLatestSource, /onClick=\{captureKtp\}[\s\S]*?className="inline-flex h-10 w-\[124px\] shrink-0 items-center justify-center gap-2 rounded-\[8px\]/);
+  assert.doesNotMatch(motorLatestSource, /<TextInput value=\{selected\.insured\.nik\}[\s\S]*?className="pr-32"/);
+  assert.doesNotMatch(motorLatestSource, /className="absolute right-1 top-1 inline-flex h-8/);
+  assert.match(motorLatestSource, /\{selected\.ktpRead \? "Unggah ulang" : "Unggah KTP"\}/);
+  assert.doesNotMatch(motorLatestSource, /<label className="text-\[13px\] font-semibold text-slate-800">\s*\{selected\.insured\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\}/);
+  assert.doesNotMatch(motorLatestSource, /onClick=\{\(\) => setAt\(flowType, "ui\.dataMode", "manual"\)\}/);
+});
+
+test("single vehicle address uses a map button beside the address field", () => {
+  assert.match(motorLatestSource, /FieldLabel label="Alamat Calon Pemegang Polis"/);
+  assert.match(motorLatestSource, /<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">\s*<TextInput[\s\S]*?placeholder="Ketik alamat calon pemegang polis"[\s\S]*?className="inline-flex h-10 w-\[124px\] shrink-0 items-center justify-center gap-2 rounded-\[8px\][\s\S]*?Pilih di Peta/);
+  assert.doesNotMatch(motorLatestSource, /Ambil Lokasi Sekarang/);
+  assert.doesNotMatch(motorLatestSource, /Lokasi calon pemegang polis tersimulasi - Jl\. Pahlawan/);
+  assert.doesNotMatch(motorLatestSource, /<div className="flex flex-wrap gap-2\.5">[\s\S]*?Pilih di Peta/);
+});
+
+test("single vehicle OCR rows do not show scan status helper text", () => {
+  assert.doesNotMatch(motorLatestSource, /Berhasil dibaca/);
+  assert.doesNotMatch(motorLatestSource, /Data tetap bisa dikoreksi manual/);
+  assert.doesNotMatch(motorLatestSource, /Data kendaraan tetap bisa dikoreksi/);
+  assert.doesNotMatch(motorLatestSource, /Ambil foto untuk isi otomatis data pemegang polis/);
+  assert.doesNotMatch(motorLatestSource, /Ambil foto untuk isi otomatis data kendaraan/);
+});
+
+test("STNK is an assistive upload and vehicle fields stay editable", () => {
+  {
+    const vehicleSectionIndex = motorLatestSource.indexOf("Informasi Kendaraan Lanjutan");
+    const uploadIndex = motorLatestSource.indexOf("Unggah STNK", vehicleSectionIndex);
+    const plateIndex = motorLatestSource.indexOf("Nomor Polisi / TNKB", vehicleSectionIndex);
+    const chassisIndex = motorLatestSource.indexOf("Nomor Rangka", vehicleSectionIndex);
+    const engineIndex = motorLatestSource.indexOf("Nomor Mesin", vehicleSectionIndex);
+
+    assert.ok(vehicleSectionIndex >= 0, "single advanced vehicle section should exist");
+    assert.ok(uploadIndex > vehicleSectionIndex, "single STNK upload action should sit beside the advanced vehicle section title");
+    assert.ok(plateIndex > uploadIndex, "single plate field should stay visible after STNK upload action");
+    assert.ok(chassisIndex > uploadIndex, "single chassis field should stay visible after STNK upload action");
+    assert.ok(engineIndex > uploadIndex, "single engine field should stay visible after STNK upload action");
+    assert.doesNotMatch(motorLatestSource, />STNK<\/div>/);
+  }
+
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.doesNotMatch(source, /Data tetap bisa dikoreksi\./);
+    assert.match(source, /Unggah STNK/);
+    assert.match(source, /Unggah ulang/);
+    assert.doesNotMatch(source, /Verifikasi STNK/);
+    assert.doesNotMatch(source, /Data STNK/);
+    assert.doesNotMatch(source, /Ambil foto STNK/);
+    assert.doesNotMatch(source, /ui\.stnkMode", "manual/);
+    assert.doesNotMatch(source, /canShowStnkVehicleFields/);
+  }
+});
+
+test("single vehicle imports the STNK upload icon used in page two", () => {
+  assert.match(motorLatestSource, /import \{[\s\S]*?\bUpload,[\s\S]*?\} from "lucide-react";/);
+  assert.match(motorLatestSource, /<Upload className="h-3\.5 w-3\.5" \/>/);
+});
+
+test("single vehicle material facts are compact without a subsection title", () => {
+  assert.doesNotMatch(motorLatestSource, /Fakta Material Kendaraan/);
+  assert.doesNotMatch(motorLatestSource, /Jawab 3 pertanyaan berikut sesuai kondisi kendaraan\./);
+  assert.doesNotMatch(motorLatestSource, /Centang hanya jika kondisi berikut berlaku\./);
+  assert.match(motorLatestSource, /<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan<\/div>/);
+  assert.doesNotMatch(motorLatestSource, /text-\[11px\] font-semibold uppercase tracking-\[0\.12em\] text-slate-400">Kondisi & riwayat kendaraan/);
+
+  const vehicleSectionIndex = motorLatestSource.indexOf("Informasi Kendaraan Lanjutan");
+  const groupIndex = motorLatestSource.indexOf('aria-label="Pertanyaan kendaraan lanjutan"', vehicleSectionIndex);
+  assert.ok(groupIndex > vehicleSectionIndex, "material fact questions should stay inside advanced vehicle information");
+});
+
+test("single vehicle STNK unread warning waits for an upload attempt", () => {
+  assert.match(motorLatestSource, /showStnkUnreadWarning/);
+  assert.match(motorLatestSource, /selected\.ui\.stnkMode === "scan" && !selected\.stnkRead/);
+  assert.match(motorLatestSource, /documentChecks\[flowType\]\?\.stnk\?\.status !== "idle"/);
+  assert.doesNotMatch(motorLatestSource, /flowType === "carComp" && !selected\.stnkRead \? "Foto STNK belum terbaca/);
+});
+
+test("single vehicle final action shows requirements only after submit attempt", () => {
+  assert.match(motorLatestSource, /stepTwoPendingItems/);
+  assert.match(motorLatestSource, /stepTwoSubmitAttempted/);
+  assert.match(motorLatestSource, /setStepTwoSubmitAttempted\(true\)/);
+  assert.match(motorLatestSource, /Lengkapi data wajib dan foto kendaraan untuk mengirim penawaran final\./);
+  assert.match(motorLatestSource, /stepTwoPendingItems\.map/);
+  assert.doesNotMatch(motorLatestSource, /\sdisabled=\{!readyForNextStage\}/);
+  assert.doesNotMatch(motorLatestSource, /\sdisabled=\{isInternalMode \? !readyForNextStage : !canCustomerProceedToPayment\}/);
+  assert.match(motorLatestSource, /data-disabled=\{!readyForNextStage\}/);
+});
+
+test("material fact labels and binary choices are not bold", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.doesNotMatch(source, /Perlengkapan tambahan/);
+    assert.doesNotMatch(source, /Kerusakan sebelum polis/);
+    assert.doesNotMatch(source, />Riwayat klaim<\/div>/);
+    assert.doesNotMatch(source, /h-8 rounded-\[8px\] border px-2 text-\[12px\] font-semibold transition/);
+  }
+});
+
+test("single vehicle material fact expanded details follow multi vehicle spacing", () => {
+  assert.match(motorLatestSource, /equipmentStatus === "yes" \? \(\s*<div className="mt-2\.5 grid gap-2\.5 md:grid-cols-2">/);
+  assert.match(motorLatestSource, /existingDamageStatus === "yes" \? \(\s*<div className="mt-2\.5 space-y-2">/);
+  assert.match(motorLatestSource, /hasClaimHistory \? \(\s*<div className="mt-2\.5 grid gap-2 md:grid-cols-\[140px_minmax\(0,1fr\)\] md:items-center">/);
+});
+
+test("material facts use explicit binary choices", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.match(source, /Aksesori\/perlengkapan non-standar pada kendaraan\?/);
+    assert.match(source, /Contoh: dashcam, audio tambahan, velg non-standar\./);
+    assert.match(source, /Kerusakan pada kendaraan saat ini\?/);
+    assert.match(source, /Contoh: baret, penyok, retak kaca, lampu pecah\./);
+    assert.match(source, /Klaim asuransi kendaraan dalam 3 tahun terakhir\?/);
+    assert.match(source, /Termasuk klaim yang disetujui, ditolak, atau masih diproses\./);
+    assert.match(source, /Tidak ada/);
+    assert.match(source, /Ada/);
+    assert.doesNotMatch(source, /Centang hanya jika kondisi berikut berlaku/);
+    assert.doesNotMatch(source, /Centang jika kendaraan pernah diajukan klaim/);
+  }
+});
+
+test("material fact questions are mandatory and have no default selection", () => {
+  for (const source of [motorLatestSource, multiVehicleSource]) {
+    assert.match(source, /Aksesori\/perlengkapan non-standar pada kendaraan\?<span className="text-\[#F5A623\]"> \*<\/span>/);
+    assert.match(source, /Kerusakan pada kendaraan saat ini\?<span className="text-\[#F5A623\]"> \*<\/span>/);
+    assert.match(source, /Klaim asuransi kendaraan dalam 3 tahun terakhir\?<span className="text-\[#F5A623\]"> \*<\/span>/);
+    assert.doesNotMatch(source, /equipmentStatus !== "yes" \? "border-\[#0A4D82\]/);
+    assert.doesNotMatch(source, /existingDamageStatus !== "yes" \? "border-\[#0A4D82\]/);
+    assert.doesNotMatch(source, /!hasClaimHistory \? "border-\[#0A4D82\]/);
+  }
+  assert.match(motorLatestSource, /claimHistory: ""/);
+  assert.match(multiVehicleDomainSource, /claimHistory: ""/);
+  assert.match(motorLatestSource, /existingDamageStatus: ""/);
+  assert.match(multiVehicleDomainSource, /existingDamageStatus: ""/);
+  assert.match(motorLatestSource, /status: "", inclusion: "", declaredValue: "", description: ""/);
+  assert.match(multiVehicleDomainSource, /status: "", inclusion: "", declaredValue: "", description: ""/);
+});
+
+test("single vehicle existing damage uses compact photo capture", () => {
+  assert.match(motorLatestSource, /FieldLabel label="Area kerusakan" compact required/);
+  assert.match(motorLatestSource, /Kerusakan dicatat sebagai kondisi awal; klaim mengikuti ketentuan polis\./);
+  assert.match(motorLatestSource, /Foto kerusakan/);
+  assert.match(motorLatestSource, /Foto area yang rusak dengan jelas\./);
+  assert.doesNotMatch(motorLatestSource, /Foto kerusakan 1/);
+  assert.doesNotMatch(motorLatestSource, /Foto area kerusakan/);
+  assert.doesNotMatch(motorLatestSource, /Ambil foto area yang terlihat jelas\./);
+  assert.doesNotMatch(motorLatestSource, /Dicatat sebagai kondisi awal polis\. Klaim tetap mengikuti ketentuan polis\./);
+});
+
+test("single vehicle coverage period follows multi vehicle date fields", () => {
+  assert.match(motorLatestSource, /FieldLabel label="Jangka Waktu Pertanggungan \(Mulai\)" required/);
+  assert.match(motorLatestSource, /FieldLabel label="Jangka Waktu Pertanggungan \(Akhir\)" required/);
+  assert.match(motorLatestSource, /type="date"/);
+  assert.doesNotMatch(motorLatestSource, /Tanggal Mulai Perlindungan/);
+  assert.doesNotMatch(motorLatestSource, /Tanggal akhir perlindungan/);
+  assert.doesNotMatch(motorLatestSource, /Pilih tanggal mulai pertanggungan/);
+  assert.doesNotMatch(motorLatestSource, /Informasi Pertanggungan/);
+});
+
+test("single vehicle standard photos use compact copy and layout", () => {
+  assert.match(motorLatestSource, /Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span>/);
+  assert.match(motorLatestSource, /standardVehiclePhotosTaken/);
+  assert.match(motorLatestSource, /foto lengkap/);
+  assert.match(motorLatestSource, /Tampak depan \+ plat nomor/);
+  assert.match(motorLatestSource, /Tampak belakang \+ plat nomor/);
+  assert.match(motorLatestSource, /Foto tampak depan kendaraan dengan plat nomor terbaca jelas\./);
+  assert.match(motorLatestSource, /Foto tampak belakang kendaraan dengan plat nomor terbaca jelas\./);
+  assert.match(motorLatestSource, /Foto sisi kanan kendaraan utuh, dari ujung depan sampai belakang\./);
+  assert.match(motorLatestSource, /Foto sisi kiri kendaraan utuh, dari ujung depan sampai belakang\./);
+  assert.match(motorLatestSource, /Dashboard \+ odometer/);
+  assert.match(motorLatestSource, /Foto dashboard dengan angka odometer terbaca jelas\./);
+  assert.match(motorLatestSource, /Foto nomor rangka\/VIN jika aman dan mudah diakses\./);
+  assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar"/);
+  assert.match(motorLatestSource, /rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2\.5 py-2/);
+  assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar" className="mt-1\.5 space-y-1\.5"/);
+  assert.match(motorLatestSource, /uploaded \? "Ulangi foto" : "Buka kamera"/);
+  assert.doesNotMatch(motorLatestSource, /grid grid-cols-1 gap-2 md:grid-cols-3/);
+  assert.doesNotMatch(motorLatestSource, /min-h-\[58px\] md:h-24/);
+  assert.doesNotMatch(motorLatestSource, /Ambil foto standar kendaraan sebelum polis aktif\./);
+  assert.doesNotMatch(motorLatestSource, /Depan \+ plat terlihat/);
+  assert.doesNotMatch(motorLatestSource, /Belakang \+ plat terlihat/);
+  assert.doesNotMatch(motorLatestSource, /Interior\/dashboard \+ odometer/);
+  assert.doesNotMatch(motorLatestSource, /Pastikan bagian depan kendaraan dan plat nomor terlihat jelas\./);
+  assert.doesNotMatch(motorLatestSource, /Pastikan bagian belakang kendaraan dan plat nomor terlihat jelas\./);
+  assert.doesNotMatch(motorLatestSource, /Foto sisi kanan kendaraan secara utuh, dari depan sampai belakang\./);
+  assert.doesNotMatch(motorLatestSource, /Foto sisi kiri kendaraan secara utuh, dari depan sampai belakang\./);
+  assert.doesNotMatch(motorLatestSource, /Pastikan dashboard dan angka odometer terlihat jelas\./);
+  assert.doesNotMatch(motorLatestSource, /Foto area nomor rangka\/VIN jika dapat diakses dengan aman\./);
+  assert.doesNotMatch(motorLatestSource, /Kerusakan sebelum polis diisi di section terpisah\./);
+});
+
+test("multi vehicle standard photos and submit requirements match single vehicle", () => {
+  assert.match(multiVehicleSource, /Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span>/);
+  assert.match(multiVehicleSource, /\{uploadCount\}\/\{slots\.length\} foto lengkap/);
+  assert.match(multiVehicleSource, /const \[stepTwoSubmitAttempted, setStepTwoSubmitAttempted\] = React\.useState\(false\);/);
+  assert.match(multiVehicleSource, /showStepTwoPendingPrompt \? <PendingItems items=\{stepTwoBlockingItems\} \/> : null/);
+  assert.doesNotMatch(multiVehicleSource, /disabled=\{isInternalMode \? !canAdvanceStepTwo : !canCustomerProceedToPayment\}/);
+});
+
+test("single vehicle simulation fills required step two material facts", () => {
+  assert.match(motorLatestSource, /setShowPremiumDetails\(true\);/);
+  assert.match(motorLatestSource, /nik: "3173010101010001"/);
+  assert.match(motorLatestSource, /claimHistory: "Tidak Ada"/);
+  assert.match(motorLatestSource, /existingDamageStatus: type === "carComp" \? "none" : ""/);
+  assert.match(motorLatestSource, /readyForNextStage = !!\(selected && calc && uploadsComplete && equipmentRequirementMet && claimHistoryRequirementMet && stnkPhotoComplete && dataComplete && periodComplete/);
+});
+
+test("multi vehicle simulation fills quote and required advanced data", () => {
+  assert.match(motorLatestSource, /quoted: true/);
+  assert.match(motorLatestSource, /idNumber: includeAdvancedData \? "3173010101010001" : prev\.idNumber/);
+  assert.match(motorLatestSource, /status: "none",\s*enabled: false,\s*amount: "",\s*inclusion: "",\s*declaredValue: "",\s*description: ""/);
+});
+
+test("equipment cap helper only appears after value exceeds the cap", () => {
+  assert.match(motorLatestSource, /equipmentEnteredAmount > equipmentCap/);
+  assert.match(motorLatestSource, /equipmentValueExceedsCap \? <span/);
+  assert.doesNotMatch(motorLatestSource, /equipmentInclusion === "additional" \? \(\s*<div className="mt-1 text-\[11px\] leading-4 text-slate-500">\s*Maks\. dijamin/);
+});
+
+test("equipment cap helper is rendered beside the total value label", () => {
+  assert.match(motorLatestSource, /<label className="text-\[12px\] font-semibold text-slate-800">\s*Total nilai/);
+  assert.match(motorLatestSource, /equipmentValueExceedsCap \? <span className="ml-2 text-\[11px\] font-medium text-slate-500">\s*Maks\. dijamin/);
+  assert.doesNotMatch(motorLatestSource, /<TextInput[\s\S]*?<\/TextInput>[\s\S]*?Maks\. dijamin/);
+});
+
+test("equipment value treatment keeps mobile stacked and desktop compact", () => {
+  assert.match(motorLatestSource, /grid gap-2 md:col-span-2 md:flex md:items-center md:gap-3/);
+  assert.match(motorLatestSource, /grid gap-2 md:flex md:w-auto md:items-center/);
+  assert.match(motorLatestSource, /md:min-w-\[220px\] md:justify-center/);
+});

@@ -36,6 +36,23 @@ export function OfferShareModal({
   onShowQrInfo,
   feedback,
 }) {
+  const dialogRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose, open]);
+
   if (!open) return null;
   const primaryOpenAction = onOpenFinalOffer || onOpenIndicativeOffer;
   const helperCopy = onOpenFinalOffer
@@ -43,15 +60,23 @@ export function OfferShareModal({
     : "Gunakan menu di bawah untuk membuka penawaran awal, mengunduh dokumennya, atau membagikannya ke calon tertanggung melalui WhatsApp, email, tautan, atau QR.";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-xl overflow-hidden rounded-[28px] bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => onClose?.()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="offer-share-modal-title"
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-xl overflow-hidden rounded-[28px] bg-white shadow-2xl outline-none"
+      >
         <div className="bg-[linear-gradient(135deg,#0A4D82_0%,#0F5F9C_60%,#1B78B6_100%)] px-5 py-5 text-white">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="inline-flex rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/85">
                 Bagikan Penawaran
               </div>
-              <div className="mt-3 text-[24px] font-bold leading-tight">Penawaran siap dibagikan</div>
+              <div id="offer-share-modal-title" className="mt-3 text-[24px] font-bold leading-tight">Penawaran siap dibagikan</div>
               <div className="mt-2 max-w-[520px] text-sm leading-6 text-white/85">
                 {helperCopy}
               </div>

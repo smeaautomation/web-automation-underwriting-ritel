@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   Sparkles,
   Trash2,
+  Upload,
   User,
   Wallet,
   Waves,
@@ -37,11 +38,12 @@ import ProductionHeader from "./app/ProductionHeader.jsx";
 import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthority, evaluateDocumentRead, summarizeFraudSignals } from "./platform/securityControls.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
 import MultiVehicleFlow from "./vehicle/MultiVehicleFlow.jsx";
-import { createMultiVehicleDraft, isMultiVehicleFlowEnabled } from "./vehicle/multiVehicleDomain.js";
+import { createMultiVehicleDraft, getMinimumVehicleCoverageEndDate, isMultiVehicleFlowEnabled } from "./vehicle/multiVehicleDomain.js";
 import { MULTI_VEHICLE_DEMO_DETAILS_BY_FLOW, MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW } from "./vehicle/multiVehicleDemoData.js";
 import { createMultiVehiclePolicyForm } from "./vehicle/multiVehiclePolicyForm.js";
+import { isVehicleStnkRequirementMet } from "./vehicle/vehicleStepReadiness.js";
 import VehicleFlowModeSwitch from "./vehicle/components/VehicleFlowModeSwitch.jsx";
-import { readVehicleFlowUrlState, replaceVehicleFlowUrlState } from "./vehicleFlowNavigation.js";
+import { readVehicleFlowUrlState, replaceVehicleFlowUrlState, resolveVehicleFlowStep } from "./vehicleFlowNavigation.js";
 
 const CURRENT_YEAR = 2026;
 const MIN_YEAR_TLO = CURRENT_YEAR - 20;
@@ -64,7 +66,7 @@ type VehicleCatalogItem = {
 
 type FlowState = {
   ui: { extOpen: boolean; dataMode: DataMode; stnkMode: DataMode };
-  underwriting: { claimHistory: string; noExistingDamage: boolean; existingDamageStatus: "" | "none" | "yes"; existingDamagePhotoCount: number };
+  underwriting: { claimHistory: string; noExistingDamage: boolean; existingDamageStatus: "" | "none" | "yes"; existingDamageDescription: string; existingDamagePhotoCount: number };
   quote: {
     usage: string;
     vehicleType: string;
@@ -319,7 +321,6 @@ const CAR_COMP_LOADING_DEDUCTIBLE_AMOUNT_CATEGORY_1_5 = 500000;
 const CAR_COMP_LOADING_DEDUCTIBLE_AMOUNT_CATEGORY_6_7 = 750000;
 const COMMERCIAL_CASCO_LOADING_RATE = 0.05;
 const PAYMENT_OPTIONS = ["Virtual Account", "Kartu Kredit", "Transfer Bank"];
-const CLAIM_HISTORY_OPTIONS = ["Tidak Ada", "Ada 1 Klaim", "Ada Lebih dari 1 Klaim"];
 const DEMO_MODEL_LABELS: Record<FlowType, string> = {
   motor: "Yamaha NMAX 155 Connected",
   carComp: "BYD Atto 3 Advanced",
@@ -391,8 +392,14 @@ function normalizeConsentLine(line: string) {
 function createFlowState(type: FlowType): FlowState {
   const isMotor = type === "motor";
   return {
-    ui: { extOpen: false, dataMode: "scan", stnkMode: "scan" },
-    underwriting: { claimHistory: "", noExistingDamage: false, existingDamageStatus: "", existingDamagePhotoCount: 1 },
+    ui: { extOpen: false, dataMode: "manual", stnkMode: "manual" },
+    underwriting: {
+      claimHistory: "",
+      noExistingDamage: false,
+      existingDamageStatus: "",
+      existingDamageDescription: "",
+      existingDamagePhotoCount: 1,
+    },
     quote: {
       usage: "",
       vehicleType: "",
@@ -415,7 +422,7 @@ function createFlowState(type: FlowType): FlowState {
             quake: { enabled: false },
             driverPa: { enabled: false, amount: DEFAULT_CAR_PA_AMOUNT },
             passengerPa: { enabled: false, amount: DEFAULT_CAR_PA_AMOUNT, seats: DEFAULT_CAR_PASSENGER_SEATS },
-            equipment: { enabled: false, amount: "", status: "none", inclusion: "", declaredValue: "", description: "", photoCount: 1 },
+            equipment: { enabled: false, amount: "", status: "", inclusion: "", declaredValue: "", description: "", photoCount: 1 },
             authorizedWorkshop: { enabled: false },
           },
     },
@@ -1067,24 +1074,24 @@ function getVehiclePhotoTitle(name: string) {
   if (name === "Foto motor dari sudut depan samping") return "Foto Tampak Depan";
   if (name === "Foto salah satu sisi motor secara penuh") return "Foto Samping";
   if (name === "Foto panel speedometer saat kontak ON") return "Foto Panel Speedometer";
-  if (name === "Ambil foto bagian depan") return "Depan + plat terlihat";
-  if (name === "Ambil foto bagian belakang") return "Belakang + plat terlihat";
+  if (name === "Ambil foto bagian depan") return "Tampak depan + plat nomor";
+  if (name === "Ambil foto bagian belakang") return "Tampak belakang + plat nomor";
   if (name === "Ambil foto bagian samping kanan") return "Sisi kanan penuh";
   if (name === "Ambil foto bagian samping kiri") return "Sisi kiri penuh";
-  if (name === "Foto interior dashboard dan odometer") return "Interior/dashboard + odometer";
-  if (name === "Foto nomor rangka / VIN") return "Nomor rangka/VIN";
+  if (name === "Foto interior dashboard dan odometer") return "Dashboard + odometer";
+  if (name === "Foto nomor rangka / VIN") return "Nomor rangka / VIN";
   if (isExistingDamageUploadName(name)) return name.replace(CAR_COMP_EXISTING_DAMAGE_PREFIX, "Foto kerusakan");
   if (isEquipmentPhotoName(name)) return name.replace(CAR_EQUIPMENT_PHOTO_PREFIX, "Foto perlengkapan");
   return "Foto kendaraan";
 }
 
 function getVehiclePhotoHelper(name: string) {
-  if (name === "Ambil foto bagian depan") return "Pastikan bagian depan kendaraan dan plat nomor terlihat jelas.";
-  if (name === "Ambil foto bagian belakang") return "Pastikan bagian belakang kendaraan dan plat nomor terlihat jelas.";
-  if (name === "Ambil foto bagian samping kanan") return "Ambil kendaraan sisi kanan secara penuh dari ujung depan sampai belakang.";
-  if (name === "Ambil foto bagian samping kiri") return "Ambil kendaraan sisi kiri secara penuh dari ujung depan sampai belakang.";
-  if (name === "Foto interior dashboard dan odometer") return "Pastikan dashboard dan angka odometer/kilometer terlihat jelas.";
-  if (name === "Foto nomor rangka / VIN") return "Ambil area nomor rangka/VIN kendaraan bila dapat diakses dengan aman.";
+  if (name === "Ambil foto bagian depan") return "Foto tampak depan kendaraan dengan plat nomor terbaca jelas.";
+  if (name === "Ambil foto bagian belakang") return "Foto tampak belakang kendaraan dengan plat nomor terbaca jelas.";
+  if (name === "Ambil foto bagian samping kanan") return "Foto sisi kanan kendaraan utuh, dari ujung depan sampai belakang.";
+  if (name === "Ambil foto bagian samping kiri") return "Foto sisi kiri kendaraan utuh, dari ujung depan sampai belakang.";
+  if (name === "Foto interior dashboard dan odometer") return "Foto dashboard dengan angka odometer terbaca jelas.";
+  if (name === "Foto nomor rangka / VIN") return "Foto nomor rangka/VIN jika aman dan mudah diakses.";
   if (isExistingDamageUploadName(name)) return "Ambil foto area kerusakan dengan jelas. Anda bisa menambahkan lebih dari satu foto.";
   if (isEquipmentPhotoName(name)) return "Ambil foto perlengkapan non-standar yang ingin dicatat atau dijamin.";
   return "Wajib diisi.";
@@ -1239,7 +1246,7 @@ function FieldLabel({ label, required = true, helpText, compact = false }: { lab
   );
 }
 
-function TextInput({ value, onChange, placeholder, icon, type = "text", readOnly = false, listId, inputMode }: any) {
+function TextInput({ value, onChange, placeholder, icon, type = "text", readOnly = false, listId, inputMode, min, className }: any) {
   return (
     <div className="relative">
       {icon ? <div className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">{icon}</div> : null}
@@ -1249,13 +1256,15 @@ function TextInput({ value, onChange, placeholder, icon, type = "text", readOnly
         value={value}
         readOnly={readOnly}
         inputMode={inputMode}
+        min={min}
         onChange={(e) => onChange?.(e.target.value)}
         placeholder={placeholder}
         className={cls(
           "h-[44px] w-full rounded-[8px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500",
           "focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10",
           icon && "pl-10",
-          readOnly && "bg-slate-50"
+          readOnly && "bg-slate-50",
+          className
         )}
       />
     </div>
@@ -1785,6 +1794,7 @@ export default function MotorLatestExact({
   const [paymentPanel, setPaymentPanel] = useState("");
   const [checkoutStatus, setCheckoutStatus] = useState("");
   const [journeyStatus, setJourneyStatus] = useState("");
+  const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showSentOffers, setShowSentOffers] = useState(false);
   const [showOfferShareModal, setShowOfferShareModal] = useState(false);
@@ -1985,7 +1995,7 @@ export default function MotorLatestExact({
         next[type].insured = {
           ...next[type].insured,
           customerType: demoCustomer.type,
-          nik: next[type].insured.nik || "3174********0012",
+          nik: next[type].insured.nik || "3173010101010001",
           fullName: demoCustomer.name,
           lookup: demoLookupValue,
           address: next[type].insured.address || "Jl. Kemang Raya No. 18, Jakarta Selatan",
@@ -2007,6 +2017,7 @@ export default function MotorLatestExact({
     if (isInternalMode) {
       setSelectedCustomers((prev) => ({ ...prev, [type]: demoCustomer }));
     }
+    setShowPremiumDetails(true);
   };
 
   const fillStepTwoDemoData = (type: FlowType) => {
@@ -2044,11 +2055,10 @@ export default function MotorLatestExact({
     setFlows((prev) => {
       const next: any = JSON.parse(JSON.stringify(prev));
       next[type].ui.dataMode = "manual";
-      next[type].ui.stnkMode = "manual";
       next[type].insured = {
         ...next[type].insured,
         customerType: demoCustomer.type,
-        nik: "3174********0012",
+        nik: "3173010101010001",
         fullName: demoCustomer.name,
         lookup: demoLookupValue,
         address: "Jl. Kemang Raya No. 18, Jakarta Selatan",
@@ -2063,8 +2073,9 @@ export default function MotorLatestExact({
       next[type].underwriting = {
         ...next[type].underwriting,
         claimHistory: "Tidak Ada",
-        noExistingDamage: type === "carComp" ? true : next[type].underwriting.noExistingDamage,
-        existingDamageStatus: type === "carComp" ? "none" : next[type].underwriting.existingDamageStatus,
+        noExistingDamage: type === "carComp",
+        existingDamageStatus: type === "carComp" ? "none" : "",
+        existingDamageDescription: "",
         existingDamagePhotoCount: 1,
       };
       next[type].quote = {
@@ -2127,18 +2138,6 @@ export default function MotorLatestExact({
       return {
         ...draft,
         title: `Kendaraan ${index + 1}`,
-        quote: {
-          ...draft.quote,
-          ...demoQuote,
-          vehicleName: catalogItem?.label || demoQuote.vehicleName,
-          vehicleType: catalogItem?.ojkCategory || "",
-          vehicleFuelType: catalogItem?.fuelType || "",
-          vehicleBodyType: catalogItem?.bodyType || "",
-          extensions: {
-            ...draft.quote.extensions,
-            ...((demoQuote as any).extensions || {}),
-          },
-        },
         vehicle: includeAdvancedData
           ? {
               ...draft.vehicle,
@@ -2150,9 +2149,45 @@ export default function MotorLatestExact({
           ? {
               ...draft.underwriting,
               claimHistory: "Tidak Ada",
-              existingDamageStatus: type === "carComp" ? "none" : draft.underwriting.existingDamageStatus,
+              existingDamageStatus: type === "carComp" ? "none" : "",
+              existingDamageDescription: "",
             }
           : draft.underwriting,
+        quote: includeAdvancedData && type !== "motor"
+          ? {
+              ...draft.quote,
+              ...demoQuote,
+              vehicleName: catalogItem?.label || demoQuote.vehicleName,
+              vehicleType: catalogItem?.ojkCategory || "",
+              vehicleFuelType: catalogItem?.fuelType || "",
+              vehicleBodyType: catalogItem?.bodyType || "",
+              extensions: {
+                ...draft.quote.extensions,
+                ...((demoQuote as any).extensions || {}),
+                equipment: {
+                  ...draft.quote.extensions.equipment,
+                  ...(((demoQuote as any).extensions || {}).equipment || {}),
+                  status: "none",
+                  enabled: false,
+                  amount: "",
+                  inclusion: "",
+                  declaredValue: "",
+                  description: "",
+                },
+              },
+            }
+          : {
+              ...draft.quote,
+              ...demoQuote,
+              vehicleName: catalogItem?.label || demoQuote.vehicleName,
+              vehicleType: catalogItem?.ojkCategory || "",
+              vehicleFuelType: catalogItem?.fuelType || "",
+              vehicleBodyType: catalogItem?.bodyType || "",
+              extensions: {
+                ...draft.quote.extensions,
+                ...((demoQuote as any).extensions || {}),
+              },
+            },
         uploads,
       };
     });
@@ -2174,7 +2209,7 @@ export default function MotorLatestExact({
       coverageStartDate: includeAdvancedData ? "2026-05-01" : prev.coverageStartDate,
       coverageEndDate: includeAdvancedData ? addOneYear("2026-05-01") : prev.coverageEndDate,
       selectedCustomerCif: isInternalMode ? demoCustomer.cif : prev.selectedCustomerCif,
-      quoted: prev.quoted,
+      quoted: true,
       paymentStatus: "",
       notice: "",
     }));
@@ -2218,6 +2253,10 @@ export default function MotorLatestExact({
     setJourneyStatus("");
     setCheckoutStatus("");
   };
+
+  useEffect(() => {
+    if (step !== 2) setStepTwoSubmitAttempted(false);
+  }, [flowType, step]);
 
   if (!flowType && screen === "flow") return null;
   const selected = currentData!;
@@ -2417,48 +2456,67 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const visibleUploadNames = selected && flowType ? getVehicleUploadFields(flowType) : [];
   const existingDamageStatus =
     flowType === "carComp"
-      ? (selected?.underwriting.existingDamageStatus || (selected?.underwriting.noExistingDamage ? "none" : ""))
+      ? String(selected?.underwriting.existingDamageStatus || "")
       : "";
   const existingDamagePhotoNames =
     flowType === "carComp" ? getExistingDamagePhotoNames(selected?.underwriting.existingDamagePhotoCount || 1) : [];
+  const existingDamageDescription = String(selected?.underwriting.existingDamageDescription || "").trim();
   const hasExistingDamagePhotos = existingDamagePhotoNames.some((name) => Boolean(selected?.uploads[name]));
   const existingDamageRequirementMet =
-    flowType !== "carComp" || existingDamageStatus === "none" || (existingDamageStatus === "yes" && hasExistingDamagePhotos);
+    flowType !== "carComp" || existingDamageStatus === "none" || (existingDamageStatus === "yes" && Boolean(existingDamageDescription) && hasExistingDamagePhotos);
+  const claimHistoryValue = String(selected?.underwriting.claimHistory || "");
+  const claimHistoryRequirementMet = Boolean(claimHistoryValue);
+  const hasClaimHistory = Boolean(claimHistoryValue && claimHistoryValue !== "Tidak Ada");
   const equipmentState = flowType !== "motor" ? (selected?.quote.extensions.equipment || {}) : {};
   const equipmentStatus =
     flowType !== "motor"
-      ? (equipmentState.status || (equipmentState.enabled || equipmentState.amount || equipmentState.description || equipmentState.inclusion ? "yes" : "none"))
+      ? String(equipmentState.status || (equipmentState.enabled || equipmentState.amount || equipmentState.description || equipmentState.inclusion ? "yes" : ""))
       : "none";
   const equipmentInclusion = String(equipmentState.inclusion || "");
   const equipmentChargeableAmount = Number(equipmentState.amount || 0) || 0;
-  const equipmentPhotoNames = flowType !== "motor" ? getEquipmentPhotoNames(equipmentState.photoCount || 1) : [];
-  const hasEquipmentPhotos = equipmentPhotoNames.some((name) => Boolean(selected?.uploads[name]));
+  const equipmentDeclaredAmount = Number(equipmentState.declaredValue || 0) || 0;
+  const equipmentCap = Number(calc?.details?.equipmentCap || 0) || 0;
+  const equipmentEnteredAmount = Number(equipmentState.enteredAmount || 0) || 0;
+  const equipmentValueExceedsCap = equipmentInclusion === "additional" && equipmentCap > 0 && equipmentEnteredAmount > equipmentCap;
   const equipmentRequirementMet =
     flowType === "motor" ||
-    equipmentStatus !== "yes" ||
+    equipmentStatus === "none" ||
     (
+      equipmentStatus === "yes" &&
       Boolean(String(equipmentState.description || "").trim()) &&
-      (equipmentInclusion === "included" || (equipmentInclusion === "additional" && equipmentChargeableAmount > 0)) &&
-      hasEquipmentPhotos
+      (
+        (equipmentInclusion === "included" && equipmentDeclaredAmount > 0) ||
+        (equipmentInclusion === "additional" && equipmentChargeableAmount > 0)
+      )
     );
   const equipmentPendingMessage =
     flowType !== "motor" && !equipmentRequirementMet
-      ? !String(equipmentState.description || "").trim()
+      ? !equipmentStatus
+        ? "Jawaban aksesori non-standar belum dipilih."
+        : !String(equipmentState.description || "").trim()
         ? "Rincian perlengkapan tambahan belum diisi."
         : !equipmentInclusion
-          ? "Pilih apakah perlengkapan sudah termasuk dalam harga pertanggungan utama."
-          : equipmentInclusion === "additional" && equipmentChargeableAmount <= 0
-            ? "Nilai perlengkapan tambahan yang ingin dijamin belum diisi."
-            : "Unggah minimal satu foto perlengkapan tambahan."
+          ? "Pilih perlakuan nilai perlengkapan tambahan."
+          : equipmentInclusion === "included" && equipmentDeclaredAmount <= 0
+            ? "Total nilai perlengkapan tambahan belum diisi."
+            : equipmentInclusion === "additional" && equipmentChargeableAmount <= 0
+              ? "Total nilai perlengkapan tambahan belum diisi."
+            : null
       : null;
   const requiredUploadNames = visibleUploadNames;
+  const standardVehiclePhotosTaken = selected ? requiredUploadNames.filter((name) => Boolean(selected.uploads[name])).length : 0;
   const uploadsComplete = selected ? requiredUploadNames.every((name) => Boolean(selected.uploads[name])) && existingDamageRequirementMet : false;
-  const stnkPhotoComplete = flowType !== "carComp" || Boolean(selected?.stnkRead);
-  const dataComplete = selected ? !!(selected.insured.customerType && selected.insured.fullName && selected.insured.address && selected.insured.email && selected.insured.phone && selected.vehicle.plateNumber && selected.vehicle.chassisNumber && selected.vehicle.engineNumber) : false;
+  const stnkPhotoComplete = isVehicleStnkRequirementMet(flowType, selected);
+  const idNumberDigits = digitsOnly(selected?.insured.nik || "");
+  const idNumberRequirementMet = selected?.insured.customerType === "Perusahaan / Badan Usaha" ? idNumberDigits.length >= 15 : idNumberDigits.length === 16;
+  const dataComplete = selected ? !!(selected.insured.customerType && idNumberRequirementMet && selected.insured.fullName && selected.insured.address && selected.insured.email && selected.insured.phone && selected.vehicle.plateNumber && selected.vehicle.chassisNumber && selected.vehicle.engineNumber) : false;
   const periodComplete = selected ? !!(selected.quote.coverageStart && selected.quote.coverageEnd) : false;
-  const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
+  const readyForNextStage = !!(selected && calc && uploadsComplete && equipmentRequirementMet && claimHistoryRequirementMet && stnkPhotoComplete && dataComplete && periodComplete && calc.status !== "Need Review");
   const dataConfirmed = Boolean(selected?.dataConfirmed);
   const canCustomerProceedToPayment = readyForNextStage && dataConfirmed;
+  const showStepTwoPendingPrompt = stepTwoSubmitAttempted && !(isInternalMode ? readyForNextStage : canCustomerProceedToPayment);
+  const showKtpUnreadWarning = selected.ui.dataMode === "scan" && !selected.ktpRead && documentChecks[flowType]?.ktp?.status !== "idle";
+  const showStnkUnreadWarning = flowType === "carComp" && selected.ui.stnkMode === "scan" && !selected.stnkRead && documentChecks[flowType]?.stnk?.status !== "idle";
   const isMultiVehicleMode = supportsMultiVehicleMode && vehicleObjectMode === "multi";
   const canOpenStepTwo = isMultiVehicleMode ? Boolean(activeMultiVehiclePolicyForm.quoted) : showPremiumDetails;
   const canOpenStepThree = isMultiVehicleMode ? step > 2 : step > 1 && readyForNextStage;
@@ -2471,12 +2529,17 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     />
   ) : null;
   const canIssue = !!(readyForNextStage && dataConfirmed && selected.agree && selected.paymentMethod);
+
+  useEffect(() => {
+    const resolvedStep = resolveVehicleFlowStep(step, { canOpenStepTwo });
+    if (resolvedStep !== step) setStep(resolvedStep);
+  }, [canOpenStepTwo, step]);
   const coverageEndDate = selected?.quote?.coverageStart ? addOneYear(selected.quote.coverageStart) : "";
   const coverageStartDisplay = selected?.quote?.coverageStart ? formatDisplayDate(new Date(`${selected.quote.coverageStart}T00:00:00`)) : "-";
   const coverageEndDisplay = coverageEndDate ? formatDisplayDate(new Date(`${coverageEndDate}T00:00:00`)) : "-";
-  const coveragePeriodDisplay = selected?.quote?.coverageStart ? `${coverageStartDisplay} - ${coverageEndDisplay}` : "Pilih tanggal mulai pertanggungan";
+  const coveragePeriodDisplay = selected?.quote?.coverageStart ? `${coverageStartDisplay} - ${coverageEndDisplay}` : "Belum diisi";
   const vehicleSummaryCoveragePeriod = selected.quote.coverageStart ? coveragePeriodDisplay : "-";
-  const claimHistorySummary = String(selected.underwriting?.claimHistory || "").trim() || "-";
+  const claimHistorySummary = claimHistoryValue || "-";
   const transactionAuthority = useMemo(
     () =>
       createTransactionAuthority({
@@ -2491,6 +2554,21 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   );
   const shareJourneyKey = flowType === "motor" ? "motor-external" : flowType === "carTlo" ? "car-tlo-external" : "mobil-comp";
   const sharedOfferView = "offer-indicative";
+  const shareCustomerName = isMultiVehicleMode
+    ? String(activeMultiVehiclePolicyForm.insuredName || "").replace(/\s+-\s+[^-]+$/, "").trim()
+    : String(selected?.insured?.fullName || "").trim();
+  const shareOfferPayload = isMultiVehicleMode
+    ? {
+        policyForm: activeMultiVehiclePolicyForm,
+        vehicles: activeMultiVehicles,
+      }
+    : {
+        quote: selected?.quote,
+        underwriting: selected?.underwriting,
+        insured: selected?.insured,
+        vehicle: selected?.vehicle,
+        uploads: selected?.uploads,
+      };
   const shareUrl = getJourneyShareUrl(shareJourneyKey, {
     role: "guest",
     view: sharedOfferView,
@@ -2499,17 +2577,12 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       flowType,
       referral: transactionAuthority.transactionId,
       sender: sessionName,
-      customer: selected?.insured?.fullName || "",
-      offer: {
-        quote: selected?.quote,
-        underwriting: selected?.underwriting,
-        insured: selected?.insured,
-        vehicle: selected?.vehicle,
-        uploads: selected?.uploads,
-      },
+      customer: shareCustomerName,
+      offerMode: isMultiVehicleMode ? "multi" : "single",
+      offer: shareOfferPayload,
     },
   });
-  const shareRecipientName = String(selected?.insured?.fullName || accountIdentity || "").trim() || "Calon Pemegang Polis";
+  const shareRecipientName = String(shareCustomerName || accountIdentity || "").trim() || "Calon Pemegang Polis";
   const shareLabel = activeProduct?.title || "Asuransi Kendaraan";
   const shareSubject = `${shareLabel} - ${shareRecipientName}`;
   const fraudAlerts = useMemo(
@@ -2612,10 +2685,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     if (!sharedOffer || shareData?.flowType !== flowType) {
       const directFlowState = readVehicleFlowUrlState();
       const hasDirectStep = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("step");
+      const directCanOpenStepTwo = directFlowState.mode === "multi" ? Boolean(activeMultiVehiclePolicyForm.quoted) : hasQuoteBasis;
+      const directStep = hasDirectStep
+        ? resolveVehicleFlowStep(directFlowState.step, { canOpenStepTwo: directCanOpenStepTwo })
+        : 1;
       setHasSharedOfferJourney(false);
       setViewerMode("customer");
-      setStep(hasDirectStep ? directFlowState.step : 1);
-      setShowPremiumDetails(hasDirectStep && directFlowState.step > 1);
+      setStep(directStep);
+      setShowPremiumDetails(directStep > 1 && directFlowState.mode !== "multi" && hasQuoteBasis);
       lastHydratedShareKeyRef.current = `${flowType}:self-serve`;
       if (view || viewer || shareData) {
         clearVehicleShareContextFromUrl();
@@ -2788,25 +2865,27 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
   const stepTwoPendingItems = [
     !selected.insured.fullName ? "Nama nasabah belum lengkap." : null,
+    !idNumberRequirementMet ? (selected.insured.customerType === "Perusahaan / Badan Usaha" ? "NPWP belum lengkap." : "NIK belum lengkap.") : null,
     !selected.insured.address ? "Alamat calon pemegang polis belum lengkap." : null,
     !selected.insured.email ? "Alamat email belum lengkap." : null,
     !selected.insured.phone ? "Nomor handphone belum lengkap." : null,
     !selected.vehicle.plateNumber ? "Nomor polisi / TNKB belum lengkap." : null,
     !selected.vehicle.chassisNumber ? "Nomor rangka kendaraan belum lengkap." : null,
     !selected.vehicle.engineNumber ? "Nomor mesin kendaraan belum lengkap." : null,
-    !selected.underwriting.claimHistory ? "Riwayat klaim 3 tahun terakhir belum diisi." : null,
     !periodComplete ? "Tanggal mulai perlindungan belum diisi." : null,
     equipmentPendingMessage,
+    !claimHistoryRequirementMet ? "Riwayat klaim 3 tahun terakhir belum dipilih." : null,
     !uploadsComplete
       ? flowType === "carComp" && !existingDamageRequirementMet
         ? existingDamageStatus === "yes"
-          ? "Unggah minimal satu foto kerusakan sebelum polis aktif."
-          : "Pilih kondisi kendaraan sebelum polis aktif."
-        : "Foto kendaraan belum lengkap."
+          ? !existingDamageDescription
+            ? "Area kerusakan saat ini belum diisi."
+            : "Unggah minimal satu foto kerusakan saat ini."
+          : "Pilih kondisi kendaraan saat ini."
+        : "Foto kondisi kendaraan belum lengkap."
       : null,
-    selected.ui.dataMode === "scan" && !selected.ktpRead ? "Foto KTP belum terbaca." : null,
-    !stnkPhotoComplete ? "Foto STNK wajib diunggah dan terbaca untuk Mobil Comprehensive." : null,
-    flowType !== "carComp" && selected.ui.stnkMode === "scan" && !selected.stnkRead ? "Foto STNK belum terbaca." : null,
+    showKtpUnreadWarning ? "Foto KTP belum terbaca." : null,
+    !stnkPhotoComplete ? "Unggah STNK atau lengkapi data STNK." : null,
     calc?.status === "Need Review" ? "Profil risiko kendaraan masih perlu kami cek lebih lanjut." : null,
   ].filter(Boolean) as string[];
 
@@ -3340,11 +3419,11 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     <ActionCard>
       <div className="space-y-4">
         {journeyStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{journeyStatus}</div> : null}
-        {(selected.ui.dataMode === "scan" && !selected.ktpRead) || ((selected.ui.stnkMode === "scan" || flowType === "carComp") && !selected.stnkRead) ? (
+        {showKtpUnreadWarning || showStnkUnreadWarning ? (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <div className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4" />
-              <div>Dokumen yang dipilih untuk isi otomatis belum terbaca penuh. Anda masih bisa lanjut dengan pengisian manual bila diperlukan.</div>
+              <div>{showStnkUnreadWarning ? "Foto STNK belum terbaca. Data tetap bisa dikoreksi setelah terbaca." : "Foto KTP belum terbaca. Data tetap bisa diisi manual bila diperlukan."}</div>
             </div>
           </div>
         ) : null}
@@ -3361,17 +3440,31 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           </button>
           <button
             onClick={() => {
+              if (!canCustomerProceedToPayment) {
+                setStepTwoSubmitAttempted(true);
+                return;
+              }
               if (canCustomerProceedToPayment) {
                 setJourneyStatus("");
                 setStep(3);
               }
             }}
-            disabled={!canCustomerProceedToPayment}
+            data-disabled={!canCustomerProceedToPayment}
             className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", canCustomerProceedToPayment ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
           >
             Lanjut ke Pembayaran
           </button>
         </div>
+        {showStepTwoPendingPrompt ? (
+          <div className="rounded-[10px] border border-[#E6EDF5] bg-white px-3 py-2.5 text-[12px] leading-5 text-slate-600">
+            <div className="font-semibold text-slate-800">Lengkapi data wajib dan foto kendaraan untuk mengirim penawaran final.</div>
+            {stepTwoPendingItems.length ? (
+              <div className="mt-1 space-y-0.5">
+                {stepTwoPendingItems.map((item) => <div key={item}>{item}</div>)}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {hasSharedOfferJourney ? (
           <div className="mt-3 flex flex-col items-center gap-2">
             <button
@@ -3398,11 +3491,11 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     <ActionCard>
       <div className="space-y-4">
         {journeyStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{journeyStatus}</div> : null}
-        {step === 2 && ((selected.ui.dataMode === "scan" && !selected.ktpRead) || ((selected.ui.stnkMode === "scan" || flowType === "carComp") && !selected.stnkRead)) ? (
+        {step === 2 && (showKtpUnreadWarning || showStnkUnreadWarning) ? (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <div className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4" />
-              <div>Dokumen yang dipilih untuk isi otomatis belum terbaca penuh. Anda masih bisa lanjut dengan pengisian manual bila diperlukan.</div>
+              <div>{showStnkUnreadWarning ? "Foto STNK belum terbaca. Data tetap bisa dikoreksi setelah terbaca." : "Foto KTP belum terbaca. Data tetap bisa diisi manual bila diperlukan."}</div>
             </div>
           </div>
         ) : null}
@@ -3420,9 +3513,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           <button
             type="button"
             onClick={() => {
+              if (!readyForNextStage) {
+                setStepTwoSubmitAttempted(true);
+                return;
+              }
               if (readyForNextStage) handleSendFinalizedOffer();
             }}
-            disabled={!readyForNextStage}
+            data-disabled={!readyForNextStage}
             className={cls(
               "flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm transition",
               readyForNextStage ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
@@ -3431,19 +3528,104 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             Kirim Penawaran Final
           </button>
         </div>
+        {showStepTwoPendingPrompt ? (
+          <div className="rounded-[10px] border border-[#E6EDF5] bg-white px-3 py-2.5 text-[12px] leading-5 text-slate-600">
+            <div className="font-semibold text-slate-800">Lengkapi data wajib dan foto kendaraan untuk mengirim penawaran final.</div>
+            {stepTwoPendingItems.length ? (
+              <div className="mt-1 space-y-0.5">
+                {stepTwoPendingItems.map((item) => <div key={item}>{item}</div>)}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </ActionCard>
   );
 
   const renderStepTwoContent = (showIntroHeader: boolean) => {
-    const ktpConfidenceLabel = documentChecks[flowType].ktp.confidence
-      ? `${Math.round(documentChecks[flowType].ktp.confidence * 100)}%`
-      : "-";
-    const stnkConfidenceLabel = documentChecks[flowType].stnk.confidence
-      ? `${Math.round(documentChecks[flowType].stnk.confidence * 100)}%`
-      : "-";
-    const canShowInsuredStepTwoFields = selected.ui.dataMode !== "scan" || selected.ktpRead;
-    const canShowStnkVehicleFields = selected.ui.stnkMode !== "scan" || selected.stnkRead;
+    const canShowInsuredStepTwoFields = true;
+    const captureKtp = () => {
+      const extractedData = {
+        fullName: "Rizky Pratama",
+        address: "Jl. Pahlawan No. 18, Palmerah, Jakarta Barat",
+        identityNumber: selected.insured.nik || "3173010101010001",
+      };
+      setFlows((prev) => ({
+        ...prev,
+        [flowType]: {
+          ...prev[flowType],
+          ui: {
+            ...prev[flowType].ui,
+            dataMode: "scan",
+          },
+          insured: {
+            ...prev[flowType].insured,
+            nik: prev[flowType].insured.nik || "3173010101010001",
+            fullName: "Rizky Pratama",
+            address: "Jl. Pahlawan No. 18, Palmerah, Jakarta Barat",
+          },
+          ktpRead: true,
+        },
+      }));
+      setDocumentChecks((prev) => ({
+        ...prev,
+        [flowType]: {
+          ...prev[flowType],
+          ktp: evaluateDocumentRead({
+            docType: "KTP",
+            extractedData,
+            expectedData: {
+              fullName: selected.insured.fullName,
+              identityNumber: selected.insured.nik,
+            },
+          }),
+        },
+      }));
+    };
+    const captureStnk = () => {
+      const extractedData = {
+        ownerNameOnStnk: "Rizky Pratama",
+        plateNumber: flowType === "motor" ? "B 4123 UYT" : "B 1234 UYT",
+        chassisNumber: flowType === "motor" ? "MH1JM8112PK123456" : "MHFCBA2J0PK123456",
+        engineNumber: flowType === "motor" ? "JM81E1234567" : "2NRFKE1234567",
+        color: "Hitam",
+      };
+      setFlows((prev) => ({
+        ...prev,
+        [flowType]: {
+          ...prev[flowType],
+          ui: {
+            ...prev[flowType].ui,
+            stnkMode: "scan",
+          },
+          vehicle: {
+            ...prev[flowType].vehicle,
+            ownerNameOnStnk: extractedData.ownerNameOnStnk,
+            plateNumber: extractedData.plateNumber,
+            chassisNumber: extractedData.chassisNumber,
+            engineNumber: extractedData.engineNumber,
+            color: extractedData.color,
+            year: prev[flowType].quote.year,
+            contactOnLocation: prev[flowType].vehicle.contactOnLocation,
+          },
+          stnkRead: true,
+        },
+      }));
+      setDocumentChecks((prev) => ({
+        ...prev,
+        [flowType]: {
+          ...prev[flowType],
+          stnk: evaluateDocumentRead({
+            docType: "STNK",
+            extractedData,
+            expectedData: {
+              plateNumber: selected.vehicle.plateNumber,
+              chassisNumber: selected.vehicle.chassisNumber,
+            },
+          }),
+        },
+      }));
+    };
 
     return (
       <ActionCard className={showIntroHeader ? "rounded-[28px]" : ""}>
@@ -3463,116 +3645,42 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           <div className={showIntroHeader ? "mt-5 space-y-6" : "space-y-6"}>
             <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
               <div className="space-y-4">
-                <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Calon Pemegang Polis</div>
-                <div className="grid gap-2.5 md:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setAt(flowType, "ui.dataMode", "scan")}
-                    className={cls(
-                      "rounded-[14px] border px-4 py-2.5 text-left transition",
-                      selected.ui.dataMode === "scan" ? "border-[#0A4D82] bg-white" : "border-slate-200 bg-white",
-                    )}
-                  >
-                    <div className="text-[14px] font-semibold text-[#0A4D82]">Gunakan Foto KTP</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAt(flowType, "ui.dataMode", "manual")}
-                    className={cls(
-                      "rounded-[14px] border px-4 py-2.5 text-left transition",
-                      selected.ui.dataMode === "manual" ? "border-[#0A4D82] bg-white" : "border-slate-200 bg-white",
-                    )}
-                  >
-                    <div className="text-[14px] font-semibold text-[#0A4D82]">Isi Manual</div>
-                  </button>
-                </div>
-
-                {selected.ui.dataMode === "scan" ? (
-                  <div className="rounded-[16px] border border-[#D8E1EA] bg-white px-4 py-3">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className={cls("text-[13px] font-medium", selected.ktpRead ? "text-emerald-700" : "text-slate-600")}>
-                        {selected.ktpRead ? `Data dari foto KTP berhasil dibaca (${ktpConfidenceLabel})` : "Isi otomatis dengan foto KTP"}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const extractedData = {
-                            fullName: "Rizky Pratama",
-                            address: "Jl. Pahlawan No. 18, Palmerah, Jakarta Barat",
-                            identityNumber: selected.insured.nik || "3174********0012",
-                          };
-                          setFlows((prev) => ({
-                            ...prev,
-                            [flowType]: {
-                              ...prev[flowType],
-                              insured: {
-                                ...prev[flowType].insured,
-                                nik: prev[flowType].insured.nik || "3174********0012",
-                                fullName: "Rizky Pratama",
-                                address: "Jl. Pahlawan No. 18, Palmerah, Jakarta Barat",
-                              },
-                              ktpRead: true,
-                            },
-                          }));
-                          setDocumentChecks((prev) => ({
-                            ...prev,
-                            [flowType]: {
-                              ...prev[flowType],
-                              ktp: evaluateDocumentRead({
-                                docType: "KTP",
-                                extractedData,
-                                expectedData: {
-                                  fullName: selected.insured.fullName,
-                                  identityNumber: selected.insured.nik,
-                                },
-                              }),
-                            },
-                          }));
-                        }}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-bold text-white hover:brightness-105"
-                      >
-                        <Camera className="h-4 w-4" />
-                        Foto KTP
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-
+                <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Calon Pemegang Polis Lanjutan</div>
                 {canShowInsuredStepTwoFields ? (
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <FieldLabel label={selected.insured.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required={false} />
-                      <TextInput value={selected.insured.nik} onChange={(value: string) => setAt(flowType, "insured.nik", value)} placeholder={selected.insured.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} icon={<User className="h-4 w-4" />} />
-                    </div>
-                    <div className="md:col-span-2">
-                      <FieldLabel label="Alamat Calon Pemegang Polis" />
-                      <div className="space-y-2.5">
-                        <TextInput
-                          value={selected.insured.address}
-                          onChange={(value: string) => setAt(flowType, "insured.address", value)}
-                          placeholder="Ketik alamat calon pemegang polis"
-                          icon={<MapPin className="h-4 w-4" />}
-                        />
-                        <div className="flex flex-wrap gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setAt(flowType, "insured.address", "Lokasi calon pemegang polis tersimulasi - Jl. Pahlawan No. 18, Palmerah, Jakarta Barat")}
-                            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <MapPin className="h-4 w-4" />
-                            Ambil Lokasi Sekarang
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAt(flowType, "insured.address", "Pin lokasi calon pemegang polis tersimulasi - Jl. Kemang Raya No. 18, Jakarta Selatan")}
-                            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <MapPin className="h-4 w-4" />
-                            Pilih di Peta
-                          </button>
-                        </div>
+                <div className="md:col-span-2">
+                  <FieldLabel label={selected.insured.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required />
+                  <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                    <TextInput value={selected.insured.nik} onChange={(value: string) => setAt(flowType, "insured.nik", value)} placeholder={selected.insured.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} icon={<User className="h-4 w-4" />} />
+                    <button
+                      type="button"
+                      onClick={captureKtp}
+                      className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {selected.ktpRead ? "Unggah ulang" : "Unggah KTP"}
+                        </button>
                       </div>
                     </div>
+          <div className="md:col-span-2">
+            <FieldLabel label="Alamat Calon Pemegang Polis" />
+            <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+              <TextInput
+                value={selected.insured.address}
+                onChange={(value: string) => setAt(flowType, "insured.address", value)}
+                placeholder="Ketik alamat calon pemegang polis"
+                icon={<MapPin className="h-4 w-4" />}
+              />
+              <button
+                type="button"
+                onClick={() => setAt(flowType, "insured.address", "Pin lokasi calon pemegang polis tersimulasi - Jl. Kemang Raya No. 18, Jakarta Selatan")}
+                className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+              >
+                <MapPin className="h-4 w-4" />
+                Pilih di Peta
+              </button>
+            </div>
+          </div>
                   </div>
                 ) : null}
               </div>
@@ -3580,87 +3688,17 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
             <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
               <div className="space-y-4">
-                <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Kendaraan Lanjutan</div>
-                <div className={cls("grid gap-2.5", flowType === "carComp" ? "md:grid-cols-1" : "md:grid-cols-2")}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Kendaraan Lanjutan</div>
                   <button
                     type="button"
-                    onClick={() => setAt(flowType, "ui.stnkMode", "scan")}
-                    className={cls(
-                      "rounded-[14px] border px-4 py-2.5 text-left transition",
-                      selected.ui.stnkMode === "scan" ? "border-[#0A4D82] bg-white" : "border-slate-200 bg-white",
-                    )}
+                    onClick={captureStnk}
+                    className="inline-flex h-10 w-[124px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-3 text-[12px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
                   >
-                    <div className="text-[14px] font-semibold text-[#0A4D82]">Gunakan Foto STNK</div>
+                    <Upload className="h-3.5 w-3.5" />
+                    {selected.stnkRead ? "Unggah ulang" : "Unggah STNK"}
                   </button>
-                  {flowType !== "carComp" ? (
-                    <button
-                      type="button"
-                      onClick={() => setAt(flowType, "ui.stnkMode", "manual")}
-                      className={cls(
-                        "rounded-[14px] border px-4 py-2.5 text-left transition",
-                        selected.ui.stnkMode === "manual" ? "border-[#0A4D82] bg-white" : "border-slate-200 bg-white",
-                      )}
-                    >
-                      <div className="text-[14px] font-semibold text-[#0A4D82]">Isi Manual</div>
-                    </button>
-                  ) : null}
                 </div>
-                {selected.ui.stnkMode === "scan" ? (
-                  <div className="rounded-[16px] border border-[#D8E1EA] bg-white px-4 py-3">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className={cls("text-[13px] font-medium", selected.stnkRead ? "text-emerald-700" : "text-slate-600")}>
-                        {selected.stnkRead ? `Data dari foto STNK berhasil dibaca (${stnkConfidenceLabel})` : "Isi otomatis dengan foto STNK"}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const extractedData = {
-                            ownerNameOnStnk: "Rizky Pratama",
-                            plateNumber: flowType === "motor" ? "B 4123 UYT" : "B 1234 UYT",
-                            chassisNumber: flowType === "motor" ? "MH1JM8112PK123456" : "MHFCBA2J0PK123456",
-                            engineNumber: flowType === "motor" ? "JM81E1234567" : "2NRFKE1234567",
-                            color: "Hitam",
-                          };
-                          setFlows((prev) => ({
-                            ...prev,
-                            [flowType]: {
-                              ...prev[flowType],
-                              vehicle: {
-                                ...prev[flowType].vehicle,
-                                ownerNameOnStnk: extractedData.ownerNameOnStnk,
-                                plateNumber: extractedData.plateNumber,
-                                chassisNumber: extractedData.chassisNumber,
-                                engineNumber: extractedData.engineNumber,
-                                color: extractedData.color,
-                                year: prev[flowType].quote.year,
-                                contactOnLocation: prev[flowType].vehicle.contactOnLocation,
-                              },
-                              stnkRead: true,
-                            },
-                          }));
-                          setDocumentChecks((prev) => ({
-                            ...prev,
-                            [flowType]: {
-                              ...prev[flowType],
-                              stnk: evaluateDocumentRead({
-                                docType: "STNK",
-                                extractedData,
-                                expectedData: {
-                                  plateNumber: selected.vehicle.plateNumber,
-                                  chassisNumber: selected.vehicle.chassisNumber,
-                                },
-                              }),
-                            },
-                          }));
-                        }}
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#0A4D82] px-4 text-sm font-bold text-white hover:brightness-105"
-                      >
-                        <Camera className="h-4 w-4" />
-                        Foto STNK
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
 
                 <>
                     {selected.insured.customerType === "Perusahaan / Badan Usaha" ? (
@@ -3673,8 +3711,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     ) : null}
 
                     <div className="grid gap-4 md:grid-cols-2">
-                      {canShowStnkVehicleFields ? (
-                        <>
                           <div>
                             <FieldLabel label="Nomor Polisi / TNKB" />
                             <TextInput
@@ -3707,204 +3743,279 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                               placeholder="Masukkan nomor mesin kendaraan"
                             />
                           </div>
-                        </>
-                      ) : null}
                     </div>
                 </>
-              </div>
-            </div>
-          </div>
-          {flowType !== "motor" ? (
-            <div className="rounded-xl border border-[#D8E1EA] bg-white p-3">
-              <div className="space-y-2.5">
+
+                <div className="border-t border-[#D8E1EA] pt-4">
+              <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <div className="text-[14px] font-bold text-slate-900">Perlengkapan Tambahan</div>
-                  <div className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                    Aksesori atau perangkat non-standar yang bukan bawaan pabrik. Pilih apakah nilainya sudah termasuk dalam harga pertanggungan utama agar premi tidak dihitung dua kali.
+                  <FieldLabel label="Jangka Waktu Pertanggungan (Mulai)" required />
+                  <TextInput
+                    value={selected.quote.coverageStart}
+                    onChange={(value: string) => setAt(flowType, "quote.coverageStart", value)}
+                    type="date"
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="Jangka Waktu Pertanggungan (Akhir)" required />
+                  <TextInput
+                    value={selected.quote.coverageEnd}
+                    onChange={(value: string) => setAt(flowType, "quote.coverageEnd", value)}
+                    type="date"
+                    min={getMinimumVehicleCoverageEndDate(selected.quote.coverageStart)}
+                  />
+                  {selected.quote.coverageStart ? <div className="mt-1.5 text-[11px] leading-4 text-slate-500">Minimal 6 bulan sejak tanggal mulai. Boleh lebih dari 1 tahun.</div> : null}
+                </div>
+              </div>
+              </div>
+
+                <div aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2">
+                  <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
+                  {flowType !== "motor" ? (
+                    <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
+              <div className="space-y-2.5">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Aksesori/perlengkapan non-standar pada kendaraan?<span className="text-[#F5A623]"> *</span></div>
+                    <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Contoh: dashcam, audio tambahan, velg non-standar.</div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFlows((prev) => {
+                          const copy: any = JSON.parse(JSON.stringify(prev));
+                          copy[flowType].quote.extensions.equipment = {
+                            ...copy[flowType].quote.extensions.equipment,
+                            enabled: false,
+                            amount: "",
+                            status: "none",
+                            inclusion: "",
+                            declaredValue: "",
+                            enteredAmount: "",
+                            description: "",
+                            photoCount: 1,
+                          };
+                          Object.keys(copy[flowType].uploads || {}).forEach((key) => {
+                            if (isEquipmentPhotoName(key)) copy[flowType].uploads[key] = false;
+                          });
+                          return copy;
+                        });
+                        setEvidence((prev) => {
+                          const next: any = { ...prev, [flowType]: { ...prev[flowType] } };
+                          Object.keys(next[flowType] || {}).forEach((key) => {
+                            if (isEquipmentPhotoName(key)) next[flowType][key] = null;
+                          });
+                          return next;
+                        });
+                      }}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                        equipmentStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Tidak ada
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFlows((prev) => {
+                          const copy: any = JSON.parse(JSON.stringify(prev));
+                          const current = copy[flowType].quote.extensions.equipment || {};
+                          copy[flowType].quote.extensions.equipment = {
+                            ...current,
+                            status: "yes",
+                            inclusion: "",
+                            amount: "",
+                            enabled: false,
+                            photoCount: 1,
+                          };
+                          return copy;
+                        });
+                      }}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                        equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Ada
+                    </button>
                   </div>
                 </div>
 
-                <div className="grid gap-2 md:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlows((prev) => {
-                        const copy: any = JSON.parse(JSON.stringify(prev));
-                        copy[flowType].quote.extensions.equipment = {
-                          ...copy[flowType].quote.extensions.equipment,
-                          enabled: false,
-                          amount: "",
-                          status: "none",
-                          inclusion: "",
-                          declaredValue: "",
-                          description: "",
-                          photoCount: 1,
-                        };
-                        Object.keys(copy[flowType].uploads || {}).forEach((key) => {
-                          if (isEquipmentPhotoName(key)) copy[flowType].uploads[key] = false;
-                        });
-                        return copy;
-                      });
-                      setEvidence((prev) => {
-                        const next: any = { ...prev, [flowType]: { ...prev[flowType] } };
-                        Object.keys(next[flowType] || {}).forEach((key) => {
-                          if (isEquipmentPhotoName(key)) next[flowType][key] = null;
-                        });
-                        return next;
-                      });
-                    }}
-                    className={cls(
-                      "flex min-h-[58px] items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition",
-                      equipmentStatus !== "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                    )}
-                  >
-                    <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", equipmentStatus !== "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                      {equipmentStatus !== "yes" ? <Check className="h-3 w-3" /> : null}
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-bold">Tidak ada perlengkapan tambahan</span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Tidak ada aksesori non-standar yang perlu dicatat atau dijamin.</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlows((prev) => {
-                        const copy: any = JSON.parse(JSON.stringify(prev));
-                        const current = copy[flowType].quote.extensions.equipment || {};
-                        const amount = Math.min(calc?.details?.equipmentCap || 0, Number(current.amount || 0) || 0);
-                        copy[flowType].quote.extensions.equipment = {
-                          ...current,
-                          status: "yes",
-                          inclusion: current.inclusion || "",
-                          amount: current.inclusion === "additional" ? amount : "",
-                          enabled: current.inclusion === "additional" && amount > 0,
-                          photoCount: Math.max(1, Number(current.photoCount || 1)),
-                        };
-                        return copy;
-                      });
-                    }}
-                    className={cls(
-                      "flex min-h-[58px] items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition",
-                      equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                    )}
-                  >
-                    <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", equipmentStatus === "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                      {equipmentStatus === "yes" ? <Check className="h-3 w-3" /> : null}
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-bold">Ada perlengkapan tambahan</span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Isi rincian, status nilai pertanggungan, dan foto perlengkapannya.</span>
-                    </span>
-                  </button>
-                </div>
-
                 {equipmentStatus === "yes" ? (
-                  <div className="space-y-4">
+                  <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
                     <div>
-                      <FieldLabel label="Rincian perlengkapan" />
+                      <FieldLabel label="Rincian" compact required />
                       <TextInput
                         value={String(equipmentState.description || "")}
                         onChange={(value: string) => setAt(flowType, "quote.extensions.equipment.description", value)}
-                        placeholder="Contoh: dashcam depan-belakang, audio tambahan, velg non-standar"
+                        placeholder="Dashcam, audio tambahan, velg"
                       />
                     </div>
 
                     <div>
-                      <div className="text-[13px] font-semibold text-slate-800">Apakah nilainya sudah termasuk dalam harga pertanggungan utama?</div>
-                      <div className="mt-2 grid gap-2.5 md:grid-cols-2">
+                      <div className="mb-1 flex items-center gap-2">
+                        <label className="text-[12px] font-semibold text-slate-800">
+                          Total nilai<span className="text-[#F5A623]"> *</span>
+                          {equipmentValueExceedsCap ? <span className="ml-2 text-[11px] font-medium text-slate-500"> Maks. dijamin {formatRupiah(equipmentCap)}.</span> : null}
+                        </label>
+                      </div>
+                      <TextInput
+                        value={
+                          equipmentInclusion === "additional"
+                            ? equipmentChargeableAmount ? formatRupiah(equipmentChargeableAmount) : ""
+                            : equipmentDeclaredAmount ? formatRupiah(equipmentDeclaredAmount) : ""
+                        }
+                        onChange={(value: string) => {
+                          const raw = Number(String(value).replace(/[^0-9]/g, "")) || 0;
+                          if (equipmentInclusion === "additional") {
+                            const capped = Math.min(equipmentCap, raw);
+                            setAt(flowType, "quote.extensions.equipment.enteredAmount", raw || "");
+                            setAt(flowType, "quote.extensions.equipment.amount", capped || "");
+                            setAt(flowType, "quote.extensions.equipment.enabled", capped > 0);
+                          } else {
+                            setAt(flowType, "quote.extensions.equipment.enteredAmount", raw || "");
+                            setAt(flowType, "quote.extensions.equipment.declaredValue", raw || "");
+                          }
+                        }}
+                        placeholder="Masukkan total nilai"
+                        inputMode="numeric"
+                      />
+                    </div>
+
+                    <div className="grid gap-2 md:col-span-2 md:flex md:items-center md:gap-3">
+                      <div className="text-[12px] font-semibold text-slate-800 md:w-[76px] md:shrink-0">Nilai ini <span className="text-[#F5A623]">*</span></div>
+                      <div className="grid gap-2 md:flex md:w-auto md:items-center">
                         <button
                           type="button"
                           onClick={() => {
+                            if (equipmentChargeableAmount && !equipmentDeclaredAmount) {
+                              setAt(flowType, "quote.extensions.equipment.declaredValue", equipmentChargeableAmount);
+                            }
                             setAt(flowType, "quote.extensions.equipment.inclusion", "included");
                             setAt(flowType, "quote.extensions.equipment.amount", "");
                             setAt(flowType, "quote.extensions.equipment.enabled", false);
                           }}
                           className={cls(
-                            "rounded-[14px] border px-4 py-3 text-left transition",
-                            equipmentInclusion === "included" ? "border-[#0A4D82] bg-white shadow-sm" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                            "flex min-h-9 items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition md:min-w-[220px] md:justify-center",
+                            equipmentInclusion === "included" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
                           )}
                         >
-                          <div className="text-sm font-semibold text-[#0A4D82]">Sudah termasuk</div>
-                          <div className="mt-1 text-xs leading-5 text-slate-500">Tidak menambah premi. Foto tetap dicatat untuk verifikasi.</div>
+                          <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", equipmentInclusion === "included" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                            {equipmentInclusion === "included" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                          </span>
+                          <span className="text-[13px] font-semibold text-slate-900">Sudah masuk nilai kendaraan</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            const amount = Math.min(calc?.details?.equipmentCap || 0, Number(equipmentState.amount || 0) || 0);
+                            const rawAmount = Number(equipmentState.enteredAmount || equipmentState.amount || equipmentState.declaredValue || 0) || 0;
+                            const amount = Math.min(equipmentCap, rawAmount);
                             setAt(flowType, "quote.extensions.equipment.inclusion", "additional");
+                            setAt(flowType, "quote.extensions.equipment.enteredAmount", rawAmount || "");
                             setAt(flowType, "quote.extensions.equipment.amount", amount || "");
                             setAt(flowType, "quote.extensions.equipment.enabled", amount > 0);
                           }}
                           className={cls(
-                            "rounded-[14px] border px-4 py-3 text-left transition",
-                            equipmentInclusion === "additional" ? "border-[#0A4D82] bg-white shadow-sm" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                            "flex min-h-9 items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition md:min-w-[220px] md:justify-center",
+                            equipmentInclusion === "additional" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
                           )}
                         >
-                          <div className="text-sm font-semibold text-[#0A4D82]">Belum termasuk, ingin ikut dijamin</div>
-                          <div className="mt-1 text-xs leading-5 text-slate-500">Nilainya menambah total yang dijamin dan mengubah premi.</div>
+                          <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", equipmentInclusion === "additional" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                            {equipmentInclusion === "additional" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                          </span>
+                          <span className="text-[13px] font-semibold text-slate-900">Tambahkan ke pertanggungan</span>
                         </button>
                       </div>
                     </div>
+                  </div>
+                ) : null}
+              </div>
+                    </div>
+                  ) : null}
+                  {flowType === "carComp" ? (
+                    <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
+              <div className="space-y-2.5">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Kerusakan pada kendaraan saat ini?<span className="text-[#F5A623]"> *</span></div>
+                    <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Contoh: baret, penyok, retak kaca, lampu pecah.</div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFlows((prev) => {
+                          const copy: any = JSON.parse(JSON.stringify(prev));
+                          copy[flowType].underwriting.existingDamageStatus = "none";
+                          copy[flowType].underwriting.noExistingDamage = true;
+                          copy[flowType].underwriting.existingDamageDescription = "";
+                          Object.keys(copy[flowType].uploads || {}).forEach((key) => {
+                            if (isExistingDamageUploadName(key)) copy[flowType].uploads[key] = false;
+                          });
+                          return copy;
+                        });
+                        setEvidence((prev) => {
+                          const next: any = { ...prev, [flowType]: { ...prev[flowType] } };
+                          Object.keys(next[flowType] || {}).forEach((key) => {
+                            if (isExistingDamageUploadName(key)) next[flowType][key] = null;
+                          });
+                          return next;
+                        });
+                      }}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                        existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Tidak ada
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFlows((prev) => {
+                          const copy: any = JSON.parse(JSON.stringify(prev));
+                          copy[flowType].underwriting.existingDamageStatus = "yes";
+                          copy[flowType].underwriting.noExistingDamage = false;
+                          copy[flowType].underwriting.existingDamageDescription = copy[flowType].underwriting.existingDamageDescription || "";
+                          copy[flowType].underwriting.existingDamagePhotoCount = Math.max(1, Number(copy[flowType].underwriting.existingDamagePhotoCount || 1));
+                          return copy;
+                        });
+                      }}
+                      className={cls(
+                        "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                        existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      Ada
+                    </button>
+                  </div>
+                </div>
 
-                    {equipmentInclusion ? (
-                      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
-                        <div>
-                          <FieldLabel
-                            label={equipmentInclusion === "additional" ? "Nilai yang ingin dijamin" : "Estimasi nilai perlengkapan"}
-                            required={equipmentInclusion === "additional"}
-                          />
-                          <TextInput
-                            value={
-                              equipmentInclusion === "additional"
-                                ? equipmentChargeableAmount ? formatRupiah(equipmentChargeableAmount) : ""
-                                : equipmentState.declaredValue ? formatRupiah(Number(equipmentState.declaredValue)) : ""
-                            }
-                            onChange={(value: string) => {
-                              const raw = Number(String(value).replace(/[^0-9]/g, "")) || 0;
-                              if (equipmentInclusion === "additional") {
-                                const capped = Math.min(calc?.details?.equipmentCap || 0, raw);
-                                setAt(flowType, "quote.extensions.equipment.amount", capped || "");
-                                setAt(flowType, "quote.extensions.equipment.enabled", capped > 0);
-                              } else {
-                                setAt(flowType, "quote.extensions.equipment.declaredValue", raw || "");
-                              }
-                            }}
-                            placeholder={
-                              equipmentInclusion === "additional"
-                                ? `Maksimum ${formatRupiah(calc?.details?.equipmentCap || 0)}`
-                                : "Opsional, tidak menambah premi"
-                            }
-                            inputMode="numeric"
-                          />
-                        </div>
-                        <div className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm leading-6 text-slate-600">
-                          {equipmentInclusion === "additional" ? (
-                            <>
-                              Batas maksimal: {formatRupiah(calc?.details?.equipmentCap || 0)}. Nilai kendaraan utama {formatRupiah(Number(selected.quote.marketValue || 0))} + perlengkapan {formatRupiah(equipmentChargeableAmount)}.
-                            </>
-                          ) : (
-                            <>
-                              Premi tidak berubah karena perlengkapan dianggap sudah masuk dalam harga pertanggungan utama {formatRupiah(Number(selected.quote.marketValue || 0))}.
-                            </>
-                          )}
-                        </div>
+                {existingDamageStatus === "yes" ? (
+                  <div className="mt-2.5 space-y-2">
+                    <div>
+                      <FieldLabel label="Area kerusakan" compact required />
+                      <TextInput
+                        value={String(selected.underwriting.existingDamageDescription || "")}
+                        onChange={(value: string) => setAt(flowType, "underwriting.existingDamageDescription", value)}
+                        placeholder="Contoh: bumper depan kiri, pintu kanan, kaca depan"
+                      />
+                      <div className="mt-1 text-[11px] leading-4 text-slate-500">
+                        Kerusakan dicatat sebagai kondisi awal; klaim mengikuti ketentuan polis.
                       </div>
-                    ) : null}
-
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                        {equipmentPhotoNames.map((name) => {
-                          const uploaded = selected.uploads[name];
-                          const photoEvidence = evidence[flowType]?.[name];
-                          return (
-                            <div key={name} className="rounded-xl border border-[#D8E1EA] bg-white p-2.5">
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="text-[13px] font-semibold leading-5 tracking-tight text-slate-900">{getVehiclePhotoTitle(name)}</div>
-                                  <div className="mt-1 text-[12px] leading-5 text-slate-500">{getVehiclePhotoHelper(name)}</div>
-                                </div>
-                                <Camera className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                      {existingDamagePhotoNames.map((name) => {
+                        const uploaded = selected.uploads[name];
+                        const photoIndex = existingDamagePhotoNames.indexOf(name) + 1;
+                        return (
+                          <div key={name} className="rounded-[10px] border border-[#D8E1EA] bg-white p-2.5">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="min-w-0">
+                                <div className="text-[12px] font-semibold leading-5 tracking-tight text-slate-900">{photoIndex === 1 ? "Foto kerusakan" : `Foto tambahan ${photoIndex}`}</div>
+                                <div className="text-[11px] leading-4 text-slate-500">Foto area yang rusak dengan jelas.</div>
                               </div>
                               <button
                                 type="button"
@@ -3919,23 +4030,16 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                   }));
                                 }}
                                 className={cls(
-                                  "mt-2 flex h-28 w-full flex-col items-center justify-center rounded-xl border px-3 text-center transition hover:border-[#0A4D82]/30",
-                                  uploaded
-                                    ? "border-[#D8E1EA] bg-white"
-                                    : "border-dashed border-[#C9D6E4] bg-[linear-gradient(180deg,#FAFCFF_0%,#F4F8FC_100%)]",
+                                  "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border px-3 text-[12px] font-semibold transition",
+                                  uploaded ? "border-[#D8E1EA] bg-white text-slate-700" : "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82] hover:bg-[#E5F1FA]",
                                 )}
                               >
-                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-[#DCE6F0]">
-                                  <Camera className="h-4 w-4 text-[#0A4D82]" />
-                                </span>
-                                <span className="mt-2 text-[13px] font-medium text-slate-700">
-                                  {uploaded ? "Foto sudah diambil" : "Ambil foto"}
-                                </span>
-                                <span className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                                  {uploaded && photoEvidence?.capturedAt ? "Tersimpan untuk verifikasi." : "Ketuk untuk membuka kamera."}
-                                </span>
+                                <Camera className="h-3.5 w-3.5" />
+                                {uploaded ? "Sudah diambil" : "Ambil foto"}
                               </button>
-                              {uploaded ? (
+                            </div>
+                            {uploaded ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -3948,295 +4052,12 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                       },
                                     }));
                                   }}
-                                  className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#D5DDE6] bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  Hapus Foto
+                                  <Trash2 className="h-3 w-3" />
+                                  Hapus
                                 </button>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setAt(flowType, "quote.extensions.equipment.photoCount", Math.max(1, Number(equipmentState.photoCount || 1)) + 1)}
-                        className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
-                      >
-                        <Camera className="h-4 w-4" />
-                        Tambah Foto Perlengkapan
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-          <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
-            <div className="space-y-4">
-              <div className="text-[18px] font-bold tracking-tight text-slate-900">Informasi Pertanggungan</div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <FieldLabel label="Tanggal Mulai Perlindungan" helpText="Perlindungan asuransi berlaku 1 tahun sejak tanggal ini." />
-                  <input
-                    ref={coverageDateFieldRef}
-                    type="date"
-                    value={selected.quote.coverageStart}
-                    onChange={(event) => setAt(flowType, "quote.coverageStart", event.target.value)}
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                  />
-                  <button
-                    type="button"
-                    onClick={openCoverageDatePicker}
-                    className={cls(
-                      "flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[12px] border border-[#D5DDE6] bg-white px-4 py-3 text-left text-[14px] transition hover:border-[#A9C7E3] hover:bg-[#F8FBFE]",
-                      selected.quote.coverageStart ? "text-slate-900 shadow-[0_8px_18px_rgba(15,23,42,0.04)]" : "text-slate-400",
-                    )}
-                  >
-                    <span className={cls("block", selected.quote.coverageStart ? "font-medium text-slate-900" : "font-normal text-slate-400")}>
-                      {coveragePeriodDisplay}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#EEF6FD] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0A4D82]">
-                      1 Tahun
-                    </span>
-                  </button>
-                  {selected.quote.coverageStart ? (
-                    <div className="mt-1.5 text-[12px] leading-5 text-slate-500">
-                      Berlaku sampai pukul 12.00 siang pada {coverageEndDisplay}.
-                    </div>
-                  ) : null}
-                </div>
-                <div className="md:col-span-2">
-                  <FieldLabel
-                    label="Pernah diajukan klaim asuransi dalam 3 tahun terakhir?"
-                    helpText="Klaim asuransi adalah permintaan ganti rugi ke perusahaan asuransi atas kerusakan, kehilangan, atau kejadian lain yang dijamin polis."
-                  />
-                  <SelectInput
-                    value={selected.underwriting.claimHistory}
-                    onChange={(value: string) => setAt(flowType, "underwriting.claimHistory", value)}
-                    options={CLAIM_HISTORY_OPTIONS}
-                    placeholder="Pilih jawaban yang sesuai"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-[16px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4 md:px-5">
-            <div className="space-y-4">
-              <div>
-                <div className="text-[18px] font-bold tracking-tight text-slate-900">Foto Kendaraan</div>
-                {flowType === "carComp" ? (
-                  <div className="mt-1 text-xs leading-5 text-slate-500">
-                    Foto standar untuk memastikan kondisi kendaraan sebelum polis aktif. Kerusakan sebelum polis diisi di section terpisah.
-                  </div>
-                ) : null}
-              </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              {visibleUploadNames.map((name) => {
-                const uploaded = selected.uploads[name];
-                const photoTitle = getVehiclePhotoTitle(name);
-                const helperText = getVehiclePhotoHelper(name);
-                const photoEvidence = evidence[flowType]?.[name];
-                return (
-                  <div
-                    key={name}
-                    className="rounded-xl border border-[#D8E1EA] bg-white p-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold leading-5 tracking-tight text-slate-900">{photoTitle}</div>
-                        <div className="mt-1 text-[12px] leading-5 text-slate-500">{helperText}</div>
-                      </div>
-                      <Camera className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAt(flowType, `uploads.${name}`, true);
-                        setEvidence((prev) => ({
-                          ...prev,
-                          [flowType]: {
-                            ...prev[flowType],
-                            [name]: createVehiclePhotoMetadata(name, selected.insured.address),
-                          },
-                        }));
-                      }}
-                      className={cls(
-                        "mt-2 flex h-28 w-full flex-col items-center justify-center rounded-xl border px-3 text-center transition hover:border-[#0A4D82]/30",
-                        uploaded
-                          ? "border-[#D8E1EA] bg-white"
-                          : "border-dashed border-[#C9D6E4] bg-[linear-gradient(180deg,#FAFCFF_0%,#F4F8FC_100%)]",
-                      )}
-                    >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-[#DCE6F0]">
-                        <Camera className="h-4 w-4 text-[#0A4D82]" />
-                      </span>
-                      <span className="mt-2 text-[13px] font-medium text-slate-700">
-                        {uploaded ? "Foto sudah diambil" : "Ambil foto"}
-                      </span>
-                      <span className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                        {uploaded && photoEvidence?.capturedAt ? "Tersimpan untuk verifikasi." : "Ketuk untuk membuka kamera."}
-                      </span>
-                    </button>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {uploaded ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAt(flowType, `uploads.${name}`, false);
-                            setEvidence((prev) => ({
-                              ...prev,
-                              [flowType]: {
-                                ...prev[flowType],
-                                [name]: null,
-                              },
-                            }));
-                          }}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#D5DDE6] bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Hapus Foto
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-              </div>
-            </div>
-          </div>
-          {flowType === "carComp" ? (
-            <div className="rounded-xl border border-[#D8E1EA] bg-white p-3">
-              <div className="space-y-2.5">
-                <div>
-                  <div className="text-[14px] font-bold text-slate-900">Kondisi Kendaraan Sebelum Polis</div>
-                  <div className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                    Pilih apakah kendaraan sudah memiliki kerusakan sebelum polis aktif. Jika ada, unggah satu atau lebih foto area kerusakan.
-                  </div>
-                </div>
-                <div className="grid gap-2 md:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlows((prev) => {
-                        const copy: any = JSON.parse(JSON.stringify(prev));
-                        copy[flowType].underwriting.existingDamageStatus = "none";
-                        copy[flowType].underwriting.noExistingDamage = true;
-                        Object.keys(copy[flowType].uploads || {}).forEach((key) => {
-                          if (isExistingDamageUploadName(key)) copy[flowType].uploads[key] = false;
-                        });
-                        return copy;
-                      });
-                      setEvidence((prev) => {
-                        const next: any = { ...prev, [flowType]: { ...prev[flowType] } };
-                        Object.keys(next[flowType] || {}).forEach((key) => {
-                          if (isExistingDamageUploadName(key)) next[flowType][key] = null;
-                        });
-                        return next;
-                      });
-                    }}
-                    className={cls(
-                      "flex min-h-[58px] items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition",
-                      existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                    )}
-                  >
-                    <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", existingDamageStatus === "none" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                      {existingDamageStatus === "none" ? <Check className="h-3 w-3" /> : null}
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-bold">Tidak ada kerusakan sebelum polis</span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Tidak perlu unggah foto kerusakan.</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlows((prev) => {
-                        const copy: any = JSON.parse(JSON.stringify(prev));
-                        copy[flowType].underwriting.existingDamageStatus = "yes";
-                        copy[flowType].underwriting.noExistingDamage = false;
-                        copy[flowType].underwriting.existingDamagePhotoCount = Math.max(1, Number(copy[flowType].underwriting.existingDamagePhotoCount || 1));
-                        return copy;
-                      });
-                    }}
-                    className={cls(
-                      "flex min-h-[58px] items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition",
-                      existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-[#D8E1EA] bg-white text-slate-700 hover:border-[#A9C7E3]",
-                    )}
-                  >
-                    <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", existingDamageStatus === "yes" ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300")}>
-                      {existingDamageStatus === "yes" ? <Check className="h-3 w-3" /> : null}
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-bold">Ada kerusakan sebelum polis</span>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">Unggah minimal satu foto, bisa lebih dari satu.</span>
-                    </span>
-                  </button>
-                </div>
-                {existingDamageStatus === "yes" ? (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                      {existingDamagePhotoNames.map((name) => {
-                        const uploaded = selected.uploads[name];
-                        const photoEvidence = evidence[flowType]?.[name];
-                        return (
-                          <div key={name} className="rounded-xl border border-[#D8E1EA] bg-white p-2.5">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="text-[13px] font-semibold leading-5 tracking-tight text-slate-900">{getVehiclePhotoTitle(name)}</div>
-                                <div className="mt-1 text-[12px] leading-5 text-slate-500">{getVehiclePhotoHelper(name)}</div>
                               </div>
-                              <Camera className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAt(flowType, `uploads.${name}`, true);
-                                setEvidence((prev) => ({
-                                  ...prev,
-                                  [flowType]: {
-                                    ...prev[flowType],
-                                    [name]: createVehiclePhotoMetadata(name, selected.insured.address),
-                                  },
-                                }));
-                              }}
-                              className={cls(
-                                "mt-2 flex h-28 w-full flex-col items-center justify-center rounded-xl border px-3 text-center transition hover:border-[#0A4D82]/30",
-                                uploaded
-                                  ? "border-[#D8E1EA] bg-white"
-                                  : "border-dashed border-[#C9D6E4] bg-[linear-gradient(180deg,#FAFCFF_0%,#F4F8FC_100%)]",
-                              )}
-                            >
-                              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-[#DCE6F0]">
-                                <Camera className="h-4 w-4 text-[#0A4D82]" />
-                              </span>
-                              <span className="mt-2 text-[13px] font-medium text-slate-700">
-                                {uploaded ? "Foto sudah diambil" : "Ambil foto"}
-                              </span>
-                              <span className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                                {uploaded && photoEvidence?.capturedAt ? "Tersimpan untuk verifikasi." : "Ketuk untuk membuka kamera."}
-                              </span>
-                            </button>
-                            {uploaded ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAt(flowType, `uploads.${name}`, false);
-                                  setEvidence((prev) => ({
-                                    ...prev,
-                                    [flowType]: {
-                                      ...prev[flowType],
-                                      [name]: null,
-                                    },
-                                  }));
-                                }}
-                                className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#D5DDE6] bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                Hapus Foto
-                              </button>
                             ) : null}
                           </div>
                         );
@@ -4245,16 +4066,159 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     <button
                       type="button"
                       onClick={() => setAt(flowType, "underwriting.existingDamagePhotoCount", Math.max(1, Number(selected.underwriting.existingDamagePhotoCount || 1)) + 1)}
-                      className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
+                      className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-[#D5DDE6] bg-white px-2.5 text-xs font-semibold text-[#0A4D82] hover:bg-[#F8FBFE]"
                     >
-                      <Camera className="h-4 w-4" />
-                      Tambah Foto Kerusakan
+                      <Camera className="h-3.5 w-3.5" />
+                      Tambah foto kerusakan
                     </button>
                   </div>
                 ) : null}
               </div>
+                    </div>
+                  ) : null}
+                  <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
+            <div className="space-y-2.5">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Klaim asuransi kendaraan dalam 3 tahun terakhir?<span className="text-[#F5A623]"> *</span></div>
+                    <div className="mt-0.5 text-[11px] leading-4 text-slate-500">Termasuk klaim yang disetujui, ditolak, atau masih diproses.</div>
+                  </div>
+                <div className="grid grid-cols-2 gap-1.5 md:w-[176px]">
+                  <button
+                    type="button"
+                    onClick={() => setAt(flowType, "underwriting.claimHistory", "Tidak Ada")}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      claimHistoryValue === "Tidak Ada" ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Tidak ada
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAt(flowType, "underwriting.claimHistory", hasClaimHistory ? claimHistoryValue : "Ada 1 Klaim")}
+                    className={cls(
+                      "h-8 rounded-[8px] border px-2 text-[12px] font-medium transition",
+                      hasClaimHistory ? "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82]" : "border-slate-200 bg-white text-slate-700 hover:border-[#A9C7E3]",
+                    )}
+                  >
+                    Ada
+                  </button>
+                </div>
+              </div>
+
+              {hasClaimHistory ? (
+                <div className="mt-2.5 grid gap-2 md:grid-cols-[140px_minmax(0,1fr)] md:items-center">
+                  <div className="text-[12px] font-semibold text-slate-800">Jumlah klaim <span className="text-[#F5A623]">*</span></div>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setAt(flowType, "underwriting.claimHistory", "Ada 1 Klaim")}
+                      className={cls(
+                        "flex min-h-9 items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition",
+                        claimHistoryValue === "Ada 1 Klaim" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", claimHistoryValue === "Ada 1 Klaim" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                        {claimHistoryValue === "Ada 1 Klaim" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                      </span>
+                      <span className="text-[13px] font-semibold text-slate-900">1 klaim</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAt(flowType, "underwriting.claimHistory", "Ada Lebih dari 1 Klaim")}
+                      className={cls(
+                        "flex min-h-9 items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition",
+                        claimHistoryValue === "Ada Lebih dari 1 Klaim" ? "border-[#0A4D82] bg-[#F0F7FD]" : "border-slate-200 bg-white hover:border-[#A9C7E3]",
+                      )}
+                    >
+                      <span className={cls("inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", claimHistoryValue === "Ada Lebih dari 1 Klaim" ? "border-[#0A4D82] bg-[#0A4D82]" : "border-slate-300")}>
+                        {claimHistoryValue === "Ada Lebih dari 1 Klaim" ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                      </span>
+                      <span className="text-[13px] font-semibold text-slate-900">Lebih dari 1 klaim</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2 py-1.5">
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-[12px] font-medium leading-5 text-slate-700 md:text-[13px]">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+                  <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
+                </div>
+              <div aria-label="Daftar foto kendaraan standar" className="mt-1.5 space-y-1.5">
+              {visibleUploadNames.map((name) => {
+                const uploaded = selected.uploads[name];
+                const photoTitle = getVehiclePhotoTitle(name);
+                const helperText = getVehiclePhotoHelper(name);
+                return (
+                  <div
+                    key={name}
+                    className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2"
+                  >
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-2">
+                        <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", uploaded ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
+                          <Check className="h-3 w-3" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[12px] font-semibold leading-4 tracking-tight text-slate-900">{photoTitle}</span>
+                          <span className="block text-[11px] leading-4 text-slate-500">
+                            {helperText}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 gap-1.5 sm:justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAt(flowType, `uploads.${name}`, true);
+                            setEvidence((prev) => ({
+                              ...prev,
+                              [flowType]: {
+                                ...prev[flowType],
+                                [name]: createVehiclePhotoMetadata(name, selected.insured.address),
+                              },
+                            }));
+                          }}
+                          className={cls(
+                            "inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border px-2 text-[11px] font-semibold transition",
+                            uploaded ? "border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50" : "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82] hover:bg-[#E5F1FA]",
+                          )}
+                        >
+                          <Camera className="h-3 w-3" />
+                          {uploaded ? "Ulangi foto" : "Buka kamera"}
+                        </button>
+                        {uploaded ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAt(flowType, `uploads.${name}`, false);
+                              setEvidence((prev) => ({
+                                ...prev,
+                                [flowType]: {
+                                  ...prev[flowType],
+                                  [name]: null,
+                                },
+                              }));
+                            }}
+                            className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Hapus
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              </div>
+              </div>
             </div>
-          ) : null}
+          </div>
           {!isInternalMode ? (
             <button
               type="button"
@@ -4275,6 +4239,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </span>
             </button>
           ) : null}
+          </div>
       </ActionCard>
     );
   };
@@ -4297,7 +4262,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             : null
         }
         onOpenFinalOffer={
-          isInternalMode && step === 2 && readyForNextStage
+          isInternalMode && step === 2 && (isMultiVehicleMode || readyForNextStage)
             ? () => {
                 setShowOfferShareModal(false);
                 openOfferPreview(shareUrl);
@@ -4438,6 +4403,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     vehicleMode={vehicleObjectMode}
                     onSingleVehicleMode={switchToSingleVehicleFlow}
                     onMultiVehicleMode={switchToMultiVehicleFlow}
+                    onSendFinalOffer={handleSendFinalizedOffer}
                   />
                 ) : null}
                 {!isMultiVehicleMode && step === 1 ? (
@@ -4848,7 +4814,15 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     <button
                       onClick={() => {
                         if (isInternalMode) {
+                          if (!readyForNextStage) {
+                            setStepTwoSubmitAttempted(true);
+                            return;
+                          }
                           if (readyForNextStage) handleSendFinalizedOffer();
+                          return;
+                        }
+                        if (!canCustomerProceedToPayment) {
+                          setStepTwoSubmitAttempted(true);
                           return;
                         }
                         if (canCustomerProceedToPayment) {
@@ -4856,11 +4830,21 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           setStep(3);
                         }
                       }}
-                      disabled={isInternalMode ? !readyForNextStage : !canCustomerProceedToPayment}
+                      data-disabled={isInternalMode ? !readyForNextStage : !canCustomerProceedToPayment}
                       className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm", (isInternalMode ? readyForNextStage : canCustomerProceedToPayment) ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
                     >
                       {isInternalMode ? "Kirim Penawaran Final" : "Lanjut ke Pembayaran"}
                     </button>
+                    {showStepTwoPendingPrompt ? (
+                      <div className="rounded-[10px] border border-[#E6EDF5] bg-white px-3 py-2.5 text-[12px] leading-5 text-slate-600">
+                        <div className="font-semibold text-slate-800">Lengkapi data wajib dan foto kendaraan untuk mengirim penawaran final.</div>
+                        {stepTwoPendingItems.length ? (
+                          <div className="mt-1 space-y-0.5">
+                            {stepTwoPendingItems.map((item) => <div key={item}>{item}</div>)}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {!isInternalMode && hasSharedOfferJourney ? (
                       <button
                         type="button"
@@ -4884,7 +4868,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     ) : null}
                   </div>
                 ) : null}
-                {step === 2 && ((selected.ui.dataMode === "scan" && !selected.ktpRead) || ((selected.ui.stnkMode === "scan" || flowType === "carComp") && !selected.stnkRead)) ? <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4" /><div>Dokumen yang dipilih untuk isi otomatis belum terbaca penuh. Anda masih bisa lanjut dengan pengisian manual bila diperlukan.</div></div></div> : null}
+                {step === 2 && (showKtpUnreadWarning || showStnkUnreadWarning) ? <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4" /><div>{showStnkUnreadWarning ? "Foto STNK belum terbaca. Data tetap bisa dikoreksi setelah terbaca." : "Foto KTP belum terbaca. Data tetap bisa diisi manual bila diperlukan."}</div></div></div> : null}
               </aside>
               ) : null}
             </div>

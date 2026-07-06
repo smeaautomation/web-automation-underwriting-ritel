@@ -27,7 +27,7 @@ const DEFAULT_CAR_EXTENSIONS = {
   quake: { enabled: false },
   driverPa: { enabled: false, amount: 10000000 },
   passengerPa: { enabled: false, amount: 10000000, seats: 4 },
-  equipment: { enabled: false, amount: "", status: "none", inclusion: "", declaredValue: "", description: "", photoCount: 1 },
+  equipment: { enabled: false, amount: "", status: "", inclusion: "", declaredValue: "", description: "", photoCount: 1 },
 };
 
 const DEFAULT_CAR_COMP_EXTENSIONS = {
@@ -53,7 +53,7 @@ export const MULTI_VEHICLE_UPLOAD_SLOTS = {
     { key: "rightView", label: "Ambil foto bagian samping kanan" },
     { key: "leftView", label: "Ambil foto bagian samping kiri" },
     { key: "dashboardView", label: "Foto interior dashboard dan odometer" },
-    { key: "stnkView", label: "Foto STNK" },
+    { key: "vinView", label: "Foto nomor rangka / VIN" },
   ],
 };
 
@@ -134,10 +134,11 @@ export function createMultiVehicleDraft(flowType = "motor", index = 0, overrides
     contactOnLocation: "",
   };
   const defaultUnderwriting = {
-    claimHistory: "",
-    existingDamageStatus: "",
-    existingDamagePhotoCount: 1,
-  };
+  claimHistory: "",
+  existingDamageStatus: "",
+  existingDamageDescription: "",
+  existingDamagePhotoCount: 1,
+};
   const quote = { ...defaultQuote, ...(overrides.quote || {}) };
   return {
     id: overrides.id || `vehicle-${vehicleNumber}`,
@@ -232,6 +233,10 @@ function hasCompleteUploads(flowType, uploads = {}) {
   return (MULTI_VEHICLE_UPLOAD_SLOTS[flowType] || []).every((slot) => Boolean(uploads[slot.key]));
 }
 
+function hasPositiveCurrencyValue(value) {
+  return Number(onlyDigits(value)) > 0;
+}
+
 function isValidIdentityNumber(customerType, value) {
   const digits = onlyDigits(value);
   if (customerType === "Perusahaan / Badan Usaha") return digits.length >= 15;
@@ -250,12 +255,23 @@ export function getMultiVehicleStepTwoPendingItems({ flowType = "motor", custome
   vehicles.forEach((vehicle, index) => {
     const label = vehicleLabel(vehicle, index);
     const vehicleData = vehicle.vehicle || {};
+    const equipment = vehicle.quote?.extensions?.equipment || {};
     const underwriting = vehicle.underwriting || {};
     if (!String(vehicleData.plateNumber || "").trim()) items.push(`${label}: nomor polisi / TNKB belum lengkap.`);
     if (!String(vehicleData.chassisNumber || "").trim()) items.push(`${label}: nomor rangka kendaraan belum lengkap.`);
     if (!String(vehicleData.engineNumber || "").trim()) items.push(`${label}: nomor mesin kendaraan belum lengkap.`);
+    if (flowType !== "motor") {
+      if (!String(equipment.status || "").trim()) items.push(`${label}: jawaban aksesori non-standar belum dipilih.`);
+      if (equipment.status === "yes") {
+        if (!String(equipment.description || "").trim()) items.push(`${label}: rincian perlengkapan tambahan belum diisi.`);
+        const equipmentValue = equipment.inclusion === "additional" ? equipment.amount : equipment.declaredValue;
+        if (!equipment.inclusion) items.push(`${label}: perlakuan nilai perlengkapan tambahan belum dipilih.`);
+        else if (!hasPositiveCurrencyValue(equipmentValue)) items.push(`${label}: total nilai perlengkapan tambahan belum diisi.`);
+      }
+    }
     if (!String(underwriting.claimHistory || "").trim()) items.push(`${label}: riwayat klaim 3 tahun terakhir belum diisi.`);
     if (flowType === "carComp" && !String(underwriting.existingDamageStatus || "").trim()) items.push(`${label}: jawaban kerusakan pada kendaraan belum dipilih.`);
+    if (flowType === "carComp" && underwriting.existingDamageStatus === "yes" && !String(underwriting.existingDamageDescription || "").trim()) items.push(`${label}: area kerusakan sebelum polis belum diisi.`);
     if (!hasCompleteUploads(flowType, vehicle.uploads)) items.push(`${label}: foto kendaraan belum lengkap.`);
   });
   return items;

@@ -12,10 +12,11 @@ import {
 } from "../multiVehicleDomain.js";
 
 describe("multiVehicleDomain", () => {
-  it("does not request a chassis number photo for comprehensive cars", () => {
+  it("uses VIN as the sixth condition photo for comprehensive cars", () => {
     const carCompSlots = MULTI_VEHICLE_UPLOAD_SLOTS.carComp.map((slot) => slot.label);
 
-    assert.equal(carCompSlots.some((label) => label.toLowerCase().includes("rangka") || label.toLowerCase().includes("vin")), false);
+    assert.equal(carCompSlots.some((label) => label.toLowerCase().includes("stnk")), false);
+    assert.equal(carCompSlots.some((label) => label.toLowerCase().includes("rangka") || label.toLowerCase().includes("vin")), true);
   });
 
   it("enables multi vehicle flow for all vehicle products", () => {
@@ -175,6 +176,9 @@ describe("multiVehicleDomain", () => {
     const vehicle = createMultiVehicleDraft("carComp", 0, {
       quote: {
         vehicleName: "BYD Atto 3 Advanced",
+        extensions: {
+          equipment: { status: "none" },
+        },
       },
       vehicle: {
         plateNumber: "B 1458 NZX",
@@ -189,7 +193,7 @@ describe("multiVehicleDomain", () => {
         rightView: true,
         leftView: true,
         dashboardView: true,
-        stnkView: true,
+        vinView: true,
       },
     });
 
@@ -207,6 +211,158 @@ describe("multiVehicleDomain", () => {
     });
 
     assert.deepEqual(result, ["BYD Atto 3 Advanced: jawaban kerusakan pada kendaraan belum dipilih."]);
+  });
+
+  it("requires an explicit equipment answer for multi car vehicles", () => {
+    const vehicle = createMultiVehicleDraft("carTlo", 0, {
+      quote: {
+        vehicleName: "Toyota Avanza 1.5 G",
+      },
+      vehicle: {
+        plateNumber: "B 1458 NZX",
+        chassisNumber: "MHYKZE81SCJ123456",
+        engineNumber: "2NRFKE1234567",
+        color: "Putih",
+      },
+      underwriting: { claimHistory: "Tidak Ada" },
+      uploads: {
+        frontView: true,
+        rightView: true,
+        leftView: true,
+        backView: true,
+      },
+    });
+
+    const result = getMultiVehicleStepTwoPendingItems({
+      flowType: "carTlo",
+      insuredName: "Rama",
+      customerType: "Pribadi",
+      idNumber: "3173010101010001",
+      address: "Jl. Kemang Raya No. 18, Jakarta Selatan",
+      email: "rama@example.com",
+      phone: "081234567890",
+      coverageStartDate: "2026-05-01",
+      coverageEndDate: "2026-11-01",
+      vehicles: [vehicle],
+    });
+
+    assert.deepEqual(result, ["Toyota Avanza 1.5 G: jawaban aksesori non-standar belum dipilih."]);
+  });
+
+  it("requires existing damage area for multi comprehensive cars with prior damage", () => {
+    const vehicle = createMultiVehicleDraft("carComp", 0, {
+      quote: {
+        vehicleName: "BYD Atto 3 Advanced",
+        extensions: {
+          equipment: { status: "none" },
+        },
+      },
+      vehicle: {
+        plateNumber: "B 1458 NZX",
+        chassisNumber: "LGXCE4CB8R1234567",
+        engineNumber: "ATTO3EV123456",
+        color: "Putih",
+      },
+      underwriting: { claimHistory: "Tidak Ada", existingDamageStatus: "yes", existingDamageDescription: "" },
+      uploads: {
+        frontView: true,
+        backView: true,
+        rightView: true,
+        leftView: true,
+        dashboardView: true,
+        vinView: true,
+      },
+    });
+
+    vehicle.quote.extensions.equipment.status = "none";
+
+    const result = getMultiVehicleStepTwoPendingItems({
+      flowType: "carComp",
+      insuredName: "Rama",
+      customerType: "Pribadi",
+      idNumber: "3173010101010001",
+      address: "Jl. Kemang Raya No. 18, Jakarta Selatan",
+      email: "rama@example.com",
+      phone: "081234567890",
+      coverageStartDate: "2026-05-01",
+      coverageEndDate: "2026-11-01",
+      vehicles: [vehicle],
+    });
+
+    assert.deepEqual(result, ["BYD Atto 3 Advanced: area kerusakan sebelum polis belum diisi."]);
+  });
+
+  it("requires equipment detail and total value when additional equipment is declared", () => {
+    const baseVehicle = createMultiVehicleDraft("carTlo", 0, {
+      quote: {
+        vehicleName: "Toyota Avanza 1.5 G",
+      },
+      vehicle: {
+        plateNumber: "B 1458 NZX",
+        chassisNumber: "MHYKZE81SCJ123456",
+        engineNumber: "2NRFKE1234567",
+        color: "Putih",
+      },
+      underwriting: { claimHistory: "Tidak Ada" },
+      uploads: {
+        frontView: true,
+        rightView: true,
+        leftView: true,
+        backView: true,
+      },
+    });
+    const basePolicy = {
+      flowType: "carTlo",
+      insuredName: "Rama",
+      customerType: "Pribadi",
+      idNumber: "3173010101010001",
+      address: "Jl. Kemang Raya No. 18, Jakarta Selatan",
+      email: "rama@example.com",
+      phone: "081234567890",
+      coverageStartDate: "2026-05-01",
+      coverageEndDate: "2026-11-01",
+    };
+
+    assert.deepEqual(
+      getMultiVehicleStepTwoPendingItems({
+        ...basePolicy,
+        vehicles: [
+          {
+            ...baseVehicle,
+            quote: {
+              ...baseVehicle.quote,
+              extensions: {
+                ...baseVehicle.quote.extensions,
+                equipment: { status: "yes", inclusion: "included", description: "", declaredValue: "" },
+              },
+            },
+          },
+        ],
+      }),
+      [
+        "Toyota Avanza 1.5 G: rincian perlengkapan tambahan belum diisi.",
+        "Toyota Avanza 1.5 G: total nilai perlengkapan tambahan belum diisi.",
+      ],
+    );
+
+    assert.deepEqual(
+      getMultiVehicleStepTwoPendingItems({
+        ...basePolicy,
+        vehicles: [
+          {
+            ...baseVehicle,
+            quote: {
+              ...baseVehicle.quote,
+              extensions: {
+                ...baseVehicle.quote.extensions,
+                equipment: { status: "yes", inclusion: "included", description: "Dashcam", declaredValue: "2500000" },
+              },
+            },
+          },
+        ],
+      }),
+      [],
+    );
   });
 
   it("requires a multi vehicle coverage period of at least six months", () => {
@@ -254,3 +410,4 @@ describe("multiVehicleDomain", () => {
     ]);
   });
 });
+
