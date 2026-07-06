@@ -360,19 +360,15 @@ function mainCoverText(flowType) {
 
 function mainDeductibleText(flowType) {
   if (flowType === "motor") return "Kerugian total: Rp150.000. Kehilangan karena pencurian: 5% dari harga pertanggungan.";
-  return "Mengikuti kategori kendaraan. Kehilangan karena pencurian: 5% dari harga pertanggungan.";
+  return "Kerugian Sebagian / Kerugian Total Konstruktif: Rp300.000; Kerugian Total Akibat Pencurian: 5% dari harga pertanggungan.";
 }
 
 function extensionDeductibleText(flowType, itemId) {
-  if (itemId === "tpl" || itemId === "driverPa" || itemId === "passengerPa") return "Tanpa risiko sendiri saat klaim.";
+  if (itemId === "tpl" || itemId === "driverPa" || itemId === "passengerPa") return "Tidak dikenakan.";
   if (itemId === "srcc" || itemId === "ts") return "10% dari nilai yang disetujui, paling sedikit Rp500.000,- per kejadian.";
   if (itemId === "flood" || itemId === "quake") return "10% dari nilai kerugian, minimum Rp500.000,-- untuk setiap kejadian.";
   if (itemId === "equipment" || itemId === "authorizedWorkshop") return "Mengikuti ketentuan pertanggungan utama.";
   return flowType === "motor" ? "" : "Mengikuti ketentuan pertanggungan utama.";
-}
-
-function deductibleIsDirectText(text) {
-  return String(text || "").trim().toLowerCase().startsWith("tanpa risiko sendiri");
 }
 
 function VehicleAutocomplete({ flowType, vehicle, onUpdateQuote }) {
@@ -634,7 +630,7 @@ function ExtensionGuaranteeRow({ item, premium, coverageAmount, enabled, expande
           <div className="whitespace-pre-line text-[12.5px] leading-5 text-slate-700">{detail}</div>
           {deductible ? (
             <div className="mt-2 text-[12px] leading-5 text-slate-600">
-              {deductibleIsDirectText(deductible) ? deductible : <><span className="font-medium text-slate-700">Risiko sendiri saat klaim:</span> {deductible}</>}
+              <span className="font-medium text-slate-700">Risiko sendiri saat klaim:</span> {deductible}
             </div>
           ) : null}
           {extra ? <div className="mt-3 rounded-xl border border-[#D8E1EA] bg-white/85 p-3">{extra}</div> : null}
@@ -719,22 +715,24 @@ function MultiVehicleCoverageSection({ flowType, vehicles, policyTotals, onUpdat
           <div className="mt-3">
             <GuaranteeCard title={mainCoverTitle(flowType)} premium={`Rp ${formatRupiah(policyTotals.mainPremium)}`} expanded={Boolean(expandedRows.main)} onToggle={() => toggleRow("main")}>
               <div className="whitespace-pre-line text-[12.5px] leading-5 text-slate-700">{mainCoverText(flowType)}</div>
-              <div className="mt-2 text-[12px] leading-5 text-slate-600">
-                <span className="font-medium text-slate-700">Risiko sendiri saat klaim:</span> {mainDeductibleText(flowType)}
-              </div>
               <div className="mt-3 border-t border-slate-200 pt-3">
-                <div className="text-[12px] font-medium leading-5 text-slate-600">Rincian premi per kendaraan</div>
-                <div className="mt-2 divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100">
                   {vehicles.map((vehicle, index) => {
                     const quote = policyTotals.vehicleQuotes[index] || {};
                     const label = String(vehicle.quote.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
                     return (
-                      <div key={vehicle.id} className="flex items-start justify-between gap-3 py-1.5">
-                        <div className="font-semibold text-slate-900">{label}</div>
-                        <div className="shrink-0 text-right font-bold text-[#0A4D82]">Rp {formatRupiah(quote.mainPremium)}</div>
+                      <div key={vehicle.id} className="grid grid-cols-[minmax(0,1fr)_145px] items-center gap-3 py-1 text-[12px] leading-4 sm:grid-cols-[minmax(0,1fr)_160px]">
+                        <div className="min-w-0 truncate font-medium text-slate-700">{label}</div>
+                        <div className="grid grid-cols-[42px_minmax(0,1fr)] gap-1 text-right text-slate-500">
+                          <span>Premi</span>
+                          <span className="font-medium text-[#0A4D82]">Rp {formatRupiah(quote.mainPremium)}</span>
+                        </div>
                       </div>
                     );
                   })}
+                </div>
+                <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[12px] leading-5 text-slate-500">
+                  <span className="font-medium text-slate-700">Risiko sendiri:</span> {mainDeductibleText(flowType)}
                 </div>
               </div>
             </GuaranteeCard>
@@ -922,11 +920,8 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
     flowType === "carComp" && !String(existingDamageStatus || "").trim() ? "kondisi belum dipilih" : "",
     !String(claimHistoryValue || "").trim() ? "klaim belum dipilih" : "",
   ].filter(Boolean);
-  const statusParts = [
-    missingCoreItems[0] || (materialFactItems.length ? materialFactItems[0] : "Data utama lengkap"),
-    `${uploadCount}/${slots.length} foto`,
-  ];
-  const closedSummary = statusParts.filter(Boolean).join(" - ");
+  const missingDataCount = missingCoreItems.length + materialFactItems.length;
+  const closedSummary = `${missingDataCount ? `${missingDataCount} data belum lengkap` : "Data lengkap"} · ${uploadCount}/${slots.length} foto`;
   return (
     <div className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
       <div className="flex items-center gap-3 px-3.5 py-3">
@@ -1393,7 +1388,7 @@ export default function MultiVehicleFlow({
         </ActionCard>
         <SectionCard title="Informasi Calon Pemegang Polis Lanjutan">
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="md:col-span-2">
               <FieldLabel label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required />
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                 <TextInput

@@ -1017,13 +1017,13 @@ function calcCarComp(q: any) {
 function deductibleText(flowType: FlowType, vehicleType: string, itemId: string) {
   if (flowType === "motor") {
     if (itemId === "main") return "Rp150.000.";
-  if (itemId === "tpl") return "Tanpa risiko sendiri saat klaim.";
+    if (itemId === "tpl") return "Tidak dikenakan.";
     if (itemId === "srcc" || itemId === "ts") return "10% dari nilai yang disetujui, paling sedikit Rp500.000,- per kejadian.";
     if (itemId === "flood" || itemId === "quake") return "10% dari nilai kerugian, minimum Rp500.000,-- untuk setiap kejadian.";
     return "";
   }
   if (itemId === "main") return getCarCategory(vehicleType) === "Angkutan Penumpang" ? "Rp300.000." : "Rp500.000.";
-  if (itemId === "tpl" || itemId === "driverPa" || itemId === "passengerPa") return "Tanpa risiko sendiri saat klaim.";
+  if (itemId === "tpl" || itemId === "driverPa" || itemId === "passengerPa") return "Tidak dikenakan.";
   if (itemId === "srcc" || itemId === "ts") return "10% dari nilai yang disetujui, paling sedikit Rp500.000,- per kejadian.";
   if (itemId === "flood" || itemId === "quake") return "10% dari nilai kerugian, minimum Rp500.000,-- untuk setiap kejadian.";
   if (itemId === "equipment") return "Mengikuti ketentuan pertanggungan utama.";
@@ -1085,26 +1085,7 @@ function secondaryMainCoverText(flowType: FlowType) {
 
 function mainDeductibleText(flowType: FlowType, vehicleType: string, quote?: any) {
   if (flowType === "motor") return "Kerugian total: Rp150.000. Kehilangan karena pencurian: 5% dari harga pertanggungan.";
-  if (flowType === "carTlo") {
-    return getCarCategory(vehicleType) === "Angkutan Penumpang"
-      ? "Kerugian total: Rp300.000. Kehilangan karena pencurian: 5% dari harga pertanggungan."
-      : "Kerugian total: Rp500.000. Kehilangan karena pencurian: 5% dari harga pertanggungan.";
-  }
-  if (usesCarCompLoadingDeductibleSubstitution(quote)) {
-    const deductibleAmount = Math.max(
-      getCarCompLoadingDeductibleAmount(vehicleType),
-      Number(quote?.mainDeductibleOverrideAmount || 0),
-    );
-    return `Kerugian sebagian dan kerugian total: ${formatRupiah(deductibleAmount)} per kejadian. Kehilangan karena pencurian: 5% dari harga pertanggungan.`;
-  }
-  return getCarCategory(vehicleType) === "Angkutan Penumpang"
-    ? "Kerugian sebagian dan kerugian total: Rp300.000 per kejadian. Kehilangan karena pencurian: 5% dari harga pertanggungan."
-    : "Kerugian sebagian dan kerugian total: Rp500.000 per kejadian. Kehilangan karena pencurian: 5% dari harga pertanggungan.";
-}
-
-function vehicleDeductibleIsDirectText(value: string) {
-  const text = String(value || "").trim().toLowerCase();
-  return ["tanpa risiko sendiri", "tidak dikenakan risiko sendiri", "tidak ada risiko sendiri"].some((token) => text.startsWith(token));
+  return "Kerugian Sebagian / Kerugian Total Konstruktif: Rp300.000; Kerugian Total Akibat Pencurian: 5% dari harga pertanggungan.";
 }
 
 function VehicleGuaranteeDetailCard({
@@ -1148,14 +1129,8 @@ function VehicleGuaranteeDetailCard({
           <div className="whitespace-pre-line text-[12.5px] leading-5 text-slate-700">{detail}</div>
           {deductible ? (
             <div className="mt-2 text-[12px] leading-5 text-slate-600">
-              {vehicleDeductibleIsDirectText(deductible) ? (
-                <span>{String(deductible || "")}</span>
-              ) : (
-                <>
-                  <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
-                  <span>{String(deductible || "")}</span>
-                </>
-              )}
+              <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
+              <span>{String(deductible || "")}</span>
             </div>
           ) : null}
         </div>
@@ -1655,14 +1630,8 @@ function PreviewGuaranteeOption({
           {expanded ? <div className={cls("text-[12.5px] leading-5 text-slate-600", coverageAmount ? "mt-1 pl-[30px]" : "mt-1.5 pl-[30px]")}>{detail}</div> : null}
           {expanded && deductible ? (
             <div className="mt-2 pl-[30px] text-[12px] leading-5 text-slate-600">
-              {vehicleDeductibleIsDirectText(deductible) ? (
-                <span>{String(deductible || "")}</span>
-              ) : (
-                <>
-                  <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
-                  <span>{String(deductible || "")}</span>
-                </>
-              )}
+              <span className="font-medium text-slate-700">Risiko sendiri saat klaim: </span>
+              <span>{String(deductible || "")}</span>
             </div>
           ) : null}
         </div>
@@ -1724,7 +1693,7 @@ function AccordionRiskRow({
       {expanded ? (
         <div className="border-t border-[#D6E0EA] px-3.5 py-3">
           <div className="whitespace-pre-line text-[12.5px] leading-5 text-slate-700">{summary}</div>
-              {deductible ? <div className="mt-2 text-[12px] leading-5 text-slate-600">{vehicleDeductibleIsDirectText(deductible) ? deductible : <><span className="font-medium text-slate-700">Risiko sendiri saat klaim:</span> {deductible}</>}</div> : null}
+              {deductible ? <div className="mt-2 text-[12px] leading-5 text-slate-600"><span className="font-medium text-slate-700">Risiko sendiri saat klaim:</span> {deductible}</div> : null}
           {detail ? <div className="mt-2 whitespace-pre-line text-[12px] leading-5 text-slate-500">{detail}</div> : null}
           {extra ? (
             <div className="mt-3 rounded-xl border border-[#D8E1EA] bg-white/85 p-3">
