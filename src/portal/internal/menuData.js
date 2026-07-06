@@ -15,11 +15,11 @@ export const PRODUCTS = [
   { title: "Edu Protect", category: "Kecelakaan Diri", desc: "Perlindungan aktivitas pendidikan dan pembelajaran.", image: PRODUCT_IMAGES["Edu Protect"] },
   { title: "Travel Safe", category: "Kecelakaan Diri", desc: "Perlindungan perjalanan domestik dan internasional.", image: PRODUCT_IMAGES["Travel Safe"] },
   { title: "Life Guard", category: "Kecelakaan Diri", desc: "Perlindungan aktivitas harian terhadap risiko kecelakaan diri.", image: PRODUCT_IMAGES["Life Guard"] },
-  { title: "Asuransi Kebakaran", category: "Harta Benda", desc: "Perlindungan bangunan dan isi properti dari risiko kebakaran.", image: PRODUCT_IMAGES["Asuransi Kebakaran"] },
-  { title: "Property All Risk", category: "Harta Benda", desc: "Perlindungan properti dengan jaminan all risk.", image: PRODUCT_IMAGES["Property All Risk"] },
-  { title: "Asuransi Sepeda Motor - Total Loss", category: "Kendaraan", desc: "Perlindungan sepeda motor terhadap kehilangan atau kerusakan total.", image: PRODUCT_IMAGES["Asuransi Sepeda Motor - Total Loss"] },
-  { title: "Asuransi Mobil - Total Loss", category: "Kendaraan", desc: "Perlindungan mobil terhadap kehilangan atau kerusakan total.", image: PRODUCT_IMAGES["Asuransi Mobil - Total Loss"] },
-  { title: "Asuransi Mobil - Komprehensif", category: "Kendaraan", desc: "Perlindungan menyeluruh untuk mobil dari kerusakan sebagian hingga total.", image: PRODUCT_IMAGES["Asuransi Mobil - Komprehensif"] },
+  { title: "Asuransi Kebakaran", category: "Harta Benda", desc: "Melindungi bangunan dan isi properti dari risiko kebakaran yang dijamin polis.", image: PRODUCT_IMAGES["Asuransi Kebakaran"] },
+  { title: "Property All Risk", category: "Harta Benda", desc: "Melindungi bangunan dan isi properti dari berbagai risiko kerusakan atau kehilangan yang dijamin polis.", image: PRODUCT_IMAGES["Property All Risk"] },
+  { title: "Asuransi Sepeda Motor Total Loss Only", category: "Kendaraan", desc: "Melindungi motor jika mengalami kerusakan berat atau hilang karena pencurian.", image: PRODUCT_IMAGES["Asuransi Sepeda Motor - Total Loss"] },
+  { title: "Asuransi Mobil Total Loss Only", category: "Kendaraan", desc: "Melindungi mobil jika mengalami kerusakan berat atau hilang karena pencurian.", image: PRODUCT_IMAGES["Asuransi Mobil - Total Loss"] },
+  { title: "Asuransi Mobil - Komprehensif", category: "Kendaraan", desc: "Melindungi mobil dari kerusakan ringan hingga berat, termasuk kehilangan karena pencurian dan risiko kebakaran.", image: PRODUCT_IMAGES["Asuransi Mobil - Komprehensif"] },
 ];
 
 export const TASKS = [

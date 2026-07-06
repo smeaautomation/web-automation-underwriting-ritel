@@ -815,9 +815,9 @@ function getVehiclePhotoTitle(label = "") {
   if (label === "Ambil foto bagian samping kiri") return "Sisi kiri penuh";
   if (label === "Foto interior dashboard dan odometer") return "Dashboard + odometer";
   if (label === "Foto nomor rangka / VIN") return "Nomor rangka / VIN";
-  if (label === "Foto motor dari sudut depan samping") return "Foto tampak depan";
-  if (label === "Foto salah satu sisi motor secara penuh") return "Foto sisi kendaraan";
-  if (label === "Foto panel speedometer saat kontak ON") return "Panel speedometer";
+  if (label === "Foto motor dari sudut depan samping") return "Tampak depan + plat nomor";
+  if (label === "Foto salah satu sisi motor secara penuh") return "Sisi motor penuh";
+  if (label === "Foto panel speedometer saat kontak ON") return "Panel speedometer + odometer";
   return label || "Foto kendaraan";
 }
 
@@ -845,7 +845,7 @@ function UploadButton({ vehicle, slot, onCapture, onRemove }) {
           </span>
           <span className="min-w-0">
             <span className="block text-[12px] font-semibold leading-4 tracking-tight text-slate-900">{getVehiclePhotoTitle(slot.label)}</span>
-            <span className="block text-[11px] leading-4 text-slate-500">{getVehiclePhotoHelper(slot.label)}</span>
+            <span className="block text-[12px] leading-4 text-slate-500">{getVehiclePhotoHelper(slot.label)}</span>
           </span>
         </div>
         <div className="flex shrink-0 gap-1.5 sm:justify-end">
@@ -864,7 +864,7 @@ function UploadButton({ vehicle, slot, onCapture, onRemove }) {
             <button
               type="button"
               onClick={onRemove}
-              className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-transparent bg-transparent px-2 text-[11px] font-medium text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-700"
             >
               <Trash2 className="h-3 w-3" />
               Hapus
@@ -993,7 +993,7 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             </div>
           </div>
           <div className="mt-4 space-y-2">
-            <div className="text-[14px] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
+            <div className="text-[14px] font-semibold tracking-tight text-slate-900">Kondisi & riwayat kendaraan</div>
           {flowType !== "motor" ? (
             <div className="rounded-[10px] border border-[#D8E1EA] bg-white px-2.5 py-2">
               <div className="space-y-2.5">
@@ -1190,9 +1190,9 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             </div>
           </div>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 pt-1">
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-[14px] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
+              <div className="text-[14px] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
               <div className={cls("text-[11px] font-semibold leading-4", uploadCount === slots.length ? "text-emerald-700" : "text-slate-500")}>
                 {uploadCount}/{slots.length} foto lengkap
               </div>

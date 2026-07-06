@@ -116,7 +116,7 @@ test("single vehicle standard photos are the fourth condition card", () => {
   assert.ok(photoIndex > claimIndex, "standard photo card should follow the claim history card");
   assert.ok(photoListIndex > photoIndex, "standard photo list should be inside the standard photo card");
   assert.ok(groupEndIndex > photoListIndex, "standard photos should stay inside the condition/history area");
-  assert.match(motorLatestSource, /<div className="space-y-2">\s*<div className="flex flex-col gap-0\.5 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span><\/div>/);
+  assert.match(motorLatestSource, /<div className="space-y-2 pt-1">\s*<div className="flex flex-col gap-0\.5 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span><\/div>/);
   assert.doesNotMatch(motorLatestSource, /Foto Kondisi Kendaraan Saat Pengajuan/);
   assert.doesNotMatch(motorLatestSource, /<div className="border-t border-\[#D8E1EA\] pt-3">\s*<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">\s*<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<\/div>/);
   assert.doesNotMatch(motorLatestSource, /Buka kamera untuk mencatat kondisi kendaraan saat pengajuan\./);
@@ -124,7 +124,7 @@ test("single vehicle standard photos are the fourth condition card", () => {
 });
 
 test("single vehicle advanced questions use compact spacing", () => {
-  assert.match(motorLatestSource, /aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2"/);
+  assert.match(motorLatestSource, /aria-label="Pertanyaan kendaraan lanjutan" className="space-y-2 pt-1"/);
   assert.match(motorLatestSource, /rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2\.5 py-2/);
   assert.match(motorLatestSource, /text-\[12px\] font-medium leading-5 text-slate-700 md:text-\[13px\]/);
   assert.match(motorLatestSource, /grid grid-cols-2 gap-1\.5 md:w-\[176px\]/);
@@ -249,7 +249,7 @@ test("single vehicle material facts are compact without a subsection title", () 
   assert.doesNotMatch(motorLatestSource, /Fakta Material Kendaraan/);
   assert.doesNotMatch(motorLatestSource, /Jawab 3 pertanyaan berikut sesuai kondisi kendaraan\./);
   assert.doesNotMatch(motorLatestSource, /Centang hanya jika kondisi berikut berlaku\./);
-  assert.match(motorLatestSource, /<div className="text-\[14px\] font-bold tracking-tight text-slate-900">Kondisi & riwayat kendaraan<\/div>/);
+  assert.match(motorLatestSource, /<div className="text-\[14px\] font-semibold tracking-tight text-slate-900">Kondisi & riwayat kendaraan<\/div>/);
   assert.doesNotMatch(motorLatestSource, /text-\[11px\] font-semibold uppercase tracking-\[0\.12em\] text-slate-400">Kondisi & riwayat kendaraan/);
 
   const vehicleSectionIndex = motorLatestSource.indexOf("Informasi Kendaraan Lanjutan");
@@ -358,7 +358,7 @@ test("single vehicle standard photos use compact copy and layout", () => {
   assert.match(motorLatestSource, /Foto nomor rangka\/VIN jika aman dan mudah diakses\./);
   assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar"/);
   assert.match(motorLatestSource, /rounded-\[10px\] border border-\[#D8E1EA\] bg-white px-2\.5 py-2/);
-  assert.match(motorLatestSource, /text-\[14px\] font-bold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini/);
+  assert.match(motorLatestSource, /text-\[14px\] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini/);
   assert.match(motorLatestSource, /aria-label="Daftar foto kendaraan standar" className="space-y-1\.5"/);
   assert.match(motorLatestSource, /uploaded \? "Ulangi foto" : "Buka kamera"/);
   assert.doesNotMatch(motorLatestSource, /grid grid-cols-1 gap-2 md:grid-cols-3/);

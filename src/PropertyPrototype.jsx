@@ -1735,7 +1735,7 @@ function UnderwritingSections({
   );
 }
 
-function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali ke Produk", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {} }) {
+function ExternalProposalPage({ mode, customerName, form, setFormField = () => {}, uwForm, propertyType, occupancy, setOccupancy = () => {}, occupancyOptions = OCCUPANCY_OPTIONS, objectRows, updateObjectRow = () => {}, addObjectRow = () => {}, removeObjectRow = () => {}, totalValue, estimatedTotal, basePremium, extensionPremium, stampDuty, selectedGuarantees, setSelectedGuarantees, expandedRows, setExpandedRows, constructionClass, onBack, backLabel = "Kembali", showBackButton = true, onPrimary, onSecondary, canProceed, preparedBy, operatingRecord, transactionAuthority, productConfig, extensionOptions, viewerMode = "customer", senderName = "", onViewerModeChange = () => {}, onNavigateProducts = () => {} }) {
   const isIndicative = mode === "indicative";
   const isInternalPreview = viewerMode === "internal";
   const activeVariant = productConfig || getPropertyVariant("property-safe");
@@ -1771,9 +1771,6 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const offerPhoneFieldError = form.phone.trim() && !isValidPhone(form.phone) ? "Nomor handphone harus 10-15 digit angka." : "";
   const offerEmailFieldError = form.email.trim() && !isValidEmail(form.email) ? "Alamat email harus memakai format nama@domain." : "";
   const customerDisplay = customerName || "-";
-  const greetingRecipientName = customerDisplay && customerDisplay !== "-"
-    ? String(customerDisplay).trim().split(/\s+/)[0]
-    : "Calon Tertanggung";
   const coverageValue = "Rp " + formatRupiah(totalValue);
   const objectTypeSummary = objectRows.length
     ? Array.from(new Set(objectRows.map((row) => String(row.type || "").trim()).filter(Boolean))).join(", ")
@@ -1800,7 +1797,6 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const selectedStockTypeMeta = STOCK_TYPE_OPTIONS.find((item) => item.label === uwForm.stockType);
   const stockTypeSummary = selectedStockTypeMeta ? `${selectedStockTypeMeta.label} (${selectedStockTypeMeta.risk})` : uwForm.stockType || "-";
   const [viewerMenuOpen, setViewerMenuOpen] = useState(false);
-  const headerUserLabel = senderName || "Taqwim (Internal)";
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
       <PublicEsppaHeader
@@ -1828,10 +1824,7 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
           ) : null}
 
           <div className="mt-5 text-center text-white">
-            <div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">
-              {isInternalPreview ? `Selamat datang kembali, ${headerUserLabel}` : `Halo, ${greetingRecipientName}`}
-            </div>
-            <h1 className="mt-4 text-[32px] font-bold tracking-tight md:text-[40px]">{activeVariant.title}</h1>
+            <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{activeVariant.title}</h1>
             <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeVariant.heroSubtitle}</p>
           </div>
 
@@ -2226,7 +2219,7 @@ function ExternalPaymentPage({
         <div className="mx-auto max-w-[1040px] px-4 pt-[58px] text-center text-white">
           <h1 className="text-[28px] font-bold leading-tight md:text-[32px]">{productTitle || activeVariant.title}</h1>
           <p className="mx-auto mt-3 max-w-[860px] text-[15px] font-semibold leading-6 text-white/92">
-            Perlindungan harta benda untuk risiko kebakaran dan perluasan jaminan lain sesuai kebutuhan perlindungan properti.
+            Melindungi bangunan dan isi properti dari risiko kebakaran yang dijamin polis.
           </p>
         </div>
 
@@ -2508,7 +2501,7 @@ function ExternalDeclinedPage({ customerName, reason, onBackHome }) {
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={onBackHome} className="inline-flex h-[48px] items-center justify-center rounded-[12px] bg-[#F5A623] px-5 text-sm font-bold uppercase tracking-wide text-white shadow-sm hover:brightness-105">
-                Kembali ke Produk
+                Tutup
               </button>
             </div>
           </div>
@@ -3321,7 +3314,7 @@ export default function PropertyStepOneFrontendCompact({
             }
             setExternalView("");
           }}
-          backLabel={isSharedOfferUrl ? "Kembali ke Penawaran" : "Kembali ke Produk"}
+          backLabel={isSharedOfferUrl ? "Kembali ke Penawaran" : "Kembali"}
           onPrimary={() => {
             pushFlowState({ step: 2, view: "external-underwriting" });
             setExternalView("external-underwriting");
@@ -3516,15 +3509,8 @@ export default function PropertyStepOneFrontendCompact({
         <div className={cls("pb-12", !isInternalMode && "bg-[#4F83A4]")}>
           <div className={cls(!isInternalMode ? "bg-[#4F83A4] pb-7" : "bg-[#0A4D82] pb-10")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
-              {isInternalMode ? (
-                <div className="flex items-center justify-between gap-3">
-                  <button type="button" onClick={() => { if (embedded && onExit) onExit(); else setScreen("catalog"); }} className="inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
-                  <button type="button" tabIndex={-1} aria-hidden="true" className="pointer-events-none invisible inline-flex items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white"><ArrowLeft className="h-4 w-4" />Kembali ke Produk</button>
-                </div>
-              ) : null}
-              <div className={cls("text-center text-white", isInternalMode ? "mt-6" : "mt-12")}>
-                {isInternalMode ? <div className="inline-flex rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90">Selamat datang kembali, {sessionName}</div> : null}
-                <h1 className={cls("font-bold tracking-tight", isInternalMode ? "mt-4 text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
+              <div className={cls("text-center text-white", isInternalMode ? "mt-2" : "mt-12")}>
+                <h1 className={cls("font-bold tracking-tight", isInternalMode ? "text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
                 <p className={cls("mx-auto mt-3 max-w-4xl text-[14px] font-semibold leading-6 text-white/95 md:text-[17px]", isInternalMode && "font-normal text-white/90")}>{activeVariant.heroSubtitle}</p>
               </div>
               <div className={cls("mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]", !isInternalMode && "hidden")}>
