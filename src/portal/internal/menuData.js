@@ -72,7 +72,6 @@ export const STAFF_CLAIMS = [
 ];
 
 const TOKEN = "tk8f3x9q2m";
-const BASE_URL = "https://esppa.asuransijasindo.co.id/product";
 
 export function productRoute(product) {
   const routeMap = {
@@ -89,10 +88,29 @@ export function productRoute(product) {
   return routeMap[product.title] || product.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+export function productJourney(product) {
+  const journeyMap = {
+    "Trip Guard": "trip-guard-internal",
+    "Life Guard": "life-guard-internal",
+    "Edu Protect": "edu-protect-internal",
+    "Travel Safe": "travel-safe-internal",
+    "Asuransi Kebakaran": "property-internal",
+    "Property All Risk": "property-all-risk-internal",
+    "Asuransi Sepeda Motor - Total Loss": "motor-internal",
+    "Asuransi Sepeda Motor Total Loss Only": "motor-internal",
+    "Asuransi Mobil - Total Loss": "car-tlo-internal",
+    "Asuransi Mobil Total Loss Only": "car-tlo-internal",
+    "Asuransi Mobil - Komprehensif": "car-comp-internal",
+    "Asuransi Mobil Komprehensif": "car-comp-internal",
+  };
+  return journeyMap[product.title] || productRoute(product);
+}
+
 export function productBaseUrl(product) {
-  return `${BASE_URL}/${productRoute(product)}`;
+  const basePath = typeof window !== "undefined" ? `${window.location.origin}/dashboard` : "/dashboard";
+  return `${basePath}?journey=${encodeURIComponent(productJourney(product))}`;
 }
 
 export function productTrackedUrl(product) {
-  return `${productBaseUrl(product)}/${TOKEN}`;
+  return `${productBaseUrl(product)}&token=${encodeURIComponent(TOKEN)}`;
 }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Bike, Building2, Car, ClipboardList, FileText, Grid2X2, List, Search, User } from "lucide-react";
+import { Bike, Building2, Car, ClipboardList, Copy, ExternalLink, FileText, Grid2X2, List, Mail, MessageCircle, QrCode, Search, User, X } from "lucide-react";
 
 import { PRODUCTS, productBaseUrl } from "../menuData.js";
 import { ProductCategoryIcon } from "../menuShared.jsx";
@@ -23,15 +23,176 @@ function matchesCategory(product, category) {
   return !["Harta Benda", "Kecelakaan Diri", "Kendaraan"].includes(product.category);
 }
 
-function OfferProductCard({ product }) {
+function productShareText(product) {
+  return `Buat penawaran ${product.title}: ${productBaseUrl(product)}`;
+}
+
+function productQrUrl(product) {
+  return `https://quickchart.io/qr?text=${encodeURIComponent(productBaseUrl(product))}&size=480&margin=2&format=png`;
+}
+
+function handleWhatsApp(product) {
+  window.open(`https://web.whatsapp.com/send?text=${encodeURIComponent(productShareText(product))}`, "_blank", "noopener,noreferrer");
+}
+
+function handleEmail(product) {
+  const subject = `Penawaran ${product.title}`;
+  window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(productShareText(product))}`;
+}
+
+function handleQr(product) {
+  window.open(productQrUrl(product), "_blank", "noopener,noreferrer");
+}
+
+function OfferActionButtons({ product, layout = "modal" }) {
+  const [copied, setCopied] = useState(false);
+  const offerUrl = productBaseUrl(product);
+  const isList = layout === "list";
+
+  const copyLink = async () => {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(offerUrl);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = offerUrl;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      document.body.removeChild(input);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
+  if (isList) {
+    return (
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2">
+        <a
+          href={offerUrl}
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F2A62A] px-3 text-[12px] font-bold text-white hover:bg-[#DF9620]"
+        >
+          Buat Penawaran
+        </a>
+        <button
+          type="button"
+          onClick={() => handleWhatsApp(product)}
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#C7D7E8] bg-white px-3 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          WhatsApp
+        </button>
+        <button
+          type="button"
+          onClick={() => handleEmail(product)}
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#C7D7E8] bg-white px-3 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          Email
+        </button>
+        <button
+          type="button"
+          onClick={copyLink}
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#C7D7E8] bg-white px-3 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          {copied ? "Tersalin" : "Salin link"}
+        </button>
+        <button
+          type="button"
+          onClick={() => handleQr(product)}
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[#C7D7E8] bg-white px-3 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA] sm:col-span-2"
+        >
+          Lihat QR Code
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <a
-      href={productBaseUrl(product)}
-      target="_blank"
-      rel="noopener noreferrer"
+    <div className="grid gap-2">
+      <a
+        href={offerUrl}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#004B78] px-4 text-[12px] font-bold text-white hover:bg-[#003A5F]"
+      >
+        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        Buat Penawaran
+      </a>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => handleWhatsApp(product)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#C7D7E8] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          WhatsApp
+        </button>
+        <button
+          type="button"
+          onClick={() => handleEmail(product)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#C7D7E8] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          <Mail className="h-4 w-4" aria-hidden="true" />
+          Email
+        </button>
+        <button
+          type="button"
+          onClick={copyLink}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#C7D7E8] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          <Copy className="h-4 w-4" aria-hidden="true" />
+          {copied ? "Tersalin" : "Salin"}
+        </button>
+        <button
+          type="button"
+          onClick={() => handleQr(product)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#C7D7E8] bg-white px-4 text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]"
+        >
+          <QrCode className="h-4 w-4" aria-hidden="true" />
+          QR
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OfferActionModal({ product, onClose }) {
+  if (!product) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="offer-action-title">
+      <div className="w-full max-w-[640px] overflow-hidden rounded-2xl border border-[#D9E1EA] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E4ECF5] px-5 py-4">
+          <div className="min-w-0">
+            <div id="offer-action-title" className="truncate text-[18px] font-bold leading-6 text-[#041E42]">
+              {product.title}
+            </div>
+            <div className="mt-1 text-[12px] font-bold text-[#5F7A99]">{product.category}</div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#C7D7E8] text-[#5F7A99] hover:bg-[#EEF5FA] hover:text-[#004B78]"
+            aria-label="Tutup pilihan penawaran"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="px-5 py-4">
+          <OfferActionButtons product={product} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OfferProductCard({ product, onOpen }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(product)}
       className="production-product-card block min-w-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004B78] focus:ring-offset-2"
       style={{ width: "min(100%, 300px)", height: "225px" }}
-      aria-label={`Buat penawaran ${product.title}`}
+      aria-label={`Buka pilihan penawaran ${product.title}`}
     >
       <img src={product.image} alt="" width="640" height="480" loading="lazy" decoding="async" className="production-product-card__image" />
       <span className="production-product-card__shade" />
@@ -40,18 +201,13 @@ function OfferProductCard({ product }) {
         <span>{product.category}</span>
       </span>
       <span className="production-product-card__title">{product.title}</span>
-    </a>
+    </button>
   );
 }
 
 function OfferProductListItem({ product }) {
   return (
-    <a
-      href={productBaseUrl(product)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-white p-3 transition hover:border-[#004B78]/50 hover:bg-[#F8FAFC] md:grid-cols-[150px_minmax(0,1fr)_140px] md:items-center"
-    >
+    <div className="grid gap-3 rounded-xl border border-[#D9E1EA] bg-white p-3 transition hover:border-[#004B78]/50 hover:bg-[#F8FAFC] md:grid-cols-[150px_minmax(0,1fr)_minmax(260px,396px)] md:items-center">
       <img src={product.image} alt="" className="h-[120px] w-full rounded-lg object-cover md:h-[96px]" loading="lazy" decoding="async" />
       <div className="min-w-0">
         <div className="inline-flex items-center gap-1.5 rounded-md bg-[#EEF5FA] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#004B78]">
@@ -61,10 +217,8 @@ function OfferProductListItem({ product }) {
         <div className="mt-2 text-[14px] font-bold leading-5 text-[#041E42] md:text-[15px]">{product.title}</div>
         <div className="mt-1 text-[12px] leading-5 text-[#5F7A99]">{product.desc}</div>
       </div>
-      <span className="inline-flex h-9 items-center justify-center rounded-lg bg-[#F2A62A] px-3 text-[12px] font-bold text-white hover:bg-[#DF9620]">
-        Buat Penawaran
-      </span>
-    </a>
+      <OfferActionButtons product={product} layout="list" />
+    </div>
   );
 }
 
@@ -72,6 +226,7 @@ export default function OfferMenu() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState("card");
+  const [actionProduct, setActionProduct] = useState(null);
 
   const filteredProducts = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -156,7 +311,7 @@ export default function OfferMenu() {
           viewMode === "card" ? (
             <div className="grid grid-cols-1 justify-start gap-3 sm:grid-cols-[repeat(auto-fill,300px)]">
               {filteredProducts.map((product) => (
-                <OfferProductCard key={product.title} product={product} />
+                <OfferProductCard key={product.title} product={product} onOpen={setActionProduct} />
               ))}
             </div>
           ) : (
@@ -173,6 +328,7 @@ export default function OfferMenu() {
           </div>
         )}
       </section>
+      <OfferActionModal product={actionProduct} onClose={() => setActionProduct(null)} />
     </div>
   );
 }

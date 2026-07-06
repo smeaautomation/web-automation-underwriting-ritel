@@ -162,16 +162,6 @@ function formatRange(start, end) {
   return `${startDate.toLocaleDateString("id-ID", { day: "numeric", month: "short" })} ------------------ ${endDate.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-function getInitials(name) {
-  return String(name || "AY")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((item) => item[0])
-    .join("")
-    .toUpperCase();
-}
-
 function statusClass(tone = "default") {
   const tones = {
     success: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -246,7 +236,7 @@ function TopBar({ sessionName, onGoHome }) {
   );
 }
 
-function Sidebar({ activeMenu, setActiveMenu, navItems, sessionName, staffRole, onLogout }) {
+function Sidebar({ activeMenu, setActiveMenu, navItems, onLogout }) {
   return (
     <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
       <nav className="flex-1 space-y-2 px-3 py-5">
@@ -271,19 +261,19 @@ function Sidebar({ activeMenu, setActiveMenu, navItems, sessionName, staffRole, 
         })}
       </nav>
       <div className="border-t border-[#D9E1EA] p-3">
-        <div className="rounded-xl border border-[#D9E1EA] bg-[#F8FAFC] p-3">
-          <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#004B78] text-[12px] font-black text-white">{getInitials(sessionName)}</div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-black text-[#041E42]">{sessionName}</div>
-              <div className="mt-0.5 text-[12px] font-bold text-[#5F7A99]">({staffRole})</div>
-              <button type="button" onClick={onLogout} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#D9E1EA] bg-white text-[12px] font-bold text-[#004B78] hover:bg-[#EEF5FA]">
-                <LogOut className="h-4 w-4" />
-                Logout
-              </button>
+        <div className="rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] p-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#004B78] text-[12px] font-black text-white">RI</div>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-black leading-4 text-[#041E42]">Ridho Priutomo</div>
+              <div className="mt-0.5 truncate text-[11px] font-medium leading-4 text-[#304B68]">ridho02789@asuransijasindo.co.id</div>
             </div>
           </div>
         </div>
+        <button type="button" onClick={onLogout} className="mt-3 inline-flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] font-medium text-red-500 hover:bg-red-50">
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
       </div>
     </aside>
   );

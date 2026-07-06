@@ -70,6 +70,7 @@ type FlowState = {
   underwriting: { claimHistory: string; noExistingDamage: boolean; existingDamageStatus: "" | "none" | "yes"; existingDamageDescription: string; existingDamagePhotoCount: number };
   quote: {
     usage: string;
+    commercialUsage: string;
     vehicleType: string;
     plateRegion: string;
     vehicleName: string;
@@ -234,6 +235,16 @@ const PLATES = [
 ];
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
+const COMMERCIAL_USAGE_OPTIONS = [
+  "Angkutan Umum Bertrayek",
+  "Transportasi Online",
+  "Taksi / Charter / Antar-Jemput Berbayar",
+  "Travel / Shuttle",
+  "Rental/Sewa dengan Pengemudi",
+  "Rental/Sewa Lepas Kunci",
+  "Kurir / Delivery Berbayar",
+  "Lainnya",
+];
 type MockCustomer = {
   name: string;
   cif: string;
@@ -403,6 +414,7 @@ function createFlowState(type: FlowType): FlowState {
     },
     quote: {
       usage: "",
+      commercialUsage: "",
       vehicleType: "",
       plateRegion: "",
       vehicleName: "",
@@ -539,6 +551,7 @@ function downloadVehicleOfferPdf({
   vehicleName,
   plateRegion,
   usage,
+  commercialUsage,
   year,
   marketValue,
   tariffInfo,
@@ -602,6 +615,7 @@ function downloadVehicleOfferPdf({
     drawLabelValue("Tahun Kendaraan", year || "-");
     drawLabelValue("Harga Pertanggungan", formatRupiah(Number(marketValue || 0)));
     drawLabelValue("Penggunaan Kendaraan", usage || "-");
+    if (usage === "Komersial") drawLabelValue("Detail Penggunaan Komersial", commercialUsage || "-");
     if (tariffInfo) drawLabelValue("Wilayah Tarif dan Kategori Tarif", tariffInfo);
     y += 4;
 
@@ -1142,6 +1156,99 @@ function VehicleGuaranteeDetailCard({
   );
 }
 
+type VehicleTermsItem = {
+  key: string;
+  title: string;
+};
+
+function TermsGroupAccordion({
+  title,
+  items,
+  subtitle,
+  icon: Icon = Shield,
+  defaultExpanded = false,
+}: {
+  title: string;
+  items: VehicleTermsItem[];
+  subtitle?: string;
+  icon?: any;
+  defaultExpanded?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const description = subtitle || `${items.length} ketentuan berlaku untuk penawaran ini.`;
+
+  return (
+    <div className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
+      <button type="button" onClick={() => setExpanded((prev) => !prev)} className="flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-[#0A4D82]">
+            <Icon className="h-4 w-4 shrink-0" />
+            <div className="text-[14px] font-medium leading-[1.35] text-slate-900">{title}</div>
+          </div>
+          <div className="mt-1 text-[12px] leading-5 text-slate-500">{description}</div>
+        </div>
+        <ChevronDown className={cls("mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="space-y-2 border-t border-[#D6E0EA] px-3.5 py-3">
+          {items.map((item) => (
+            <div key={item.key} className="rounded-lg border border-[#DDE7F1] bg-white px-3 py-2.5">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0A4D82]" />
+                <div className="min-w-0 text-[12.5px] leading-5 text-slate-800">{item.title}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function buildVehicleTerms({
+  flowType,
+  quote,
+}: {
+  flowType: FlowType;
+  quote: any;
+}) {
+  const clauses: VehicleTermsItem[] = [
+    { key: "spau-definition", title: "Klausul Definisi Surat Permohonan Asuransi Umum (SPAU)" },
+    { key: "communicable-disease", title: "Klausul Endorsemen Penyakit Menular (LMA 5393)" },
+    { key: "electronic-policy", title: "Klausul Polis Elektronik" },
+  ];
+
+  if (quote?.extensions?.srcc?.enabled || quote?.extensions?.ts?.enabled) {
+    clauses.push({
+      key: "rscc-endorsement",
+      title: "Endorsemen Kerusuhan, Pemogokan, Perbuatan Jahat, dan Huru-Hara",
+    });
+  }
+
+  if (quote?.extensions?.flood?.enabled) {
+    clauses.push({
+      key: "flood-endorsement",
+      title: "Endorsemen Banjir, Angin Topan, Badai dan Kerusakan Akibat Air",
+    });
+  }
+
+  if (quote?.extensions?.quake?.enabled) {
+    clauses.push({
+      key: "quake-endorsement",
+      title: "Endorsemen Gempa Bumi, Tsunami, dan Letusan Gunung Berapi",
+    });
+  }
+
+  if (flowType !== "motor" && quote?.extensions?.authorizedWorkshop?.enabled) {
+    clauses.push({
+      key: "authorized-workshop",
+      title: "Klausul Perbaikan di Bengkel Authorized sesuai merek kendaraan",
+    });
+  }
+
+  return { clauses };
+}
+
 function secondaryCoverTitle(flowType: FlowType) {
   return "Risiko Kehilangan";
 }
@@ -1220,6 +1327,38 @@ function TextInput({ value, onChange, placeholder, icon, type = "text", readOnly
           className
         )}
       />
+    </div>
+  );
+}
+
+function VehicleSumInsuredHint() {
+  const [open, setOpen] = useState(false);
+  const termClass = "rounded-[4px] px-0.5 font-semibold text-[#0A4D82] underline decoration-[#0A4D82]/30 underline-offset-2 hover:bg-[#EAF4FD] focus:bg-[#EAF4FD] focus:outline-none focus:ring-2 focus:ring-[#0A4D82]/20";
+  const trigger = (
+    <button
+      type="button"
+      className={termClass}
+      onClick={() => setOpen(true)}
+      onMouseEnter={() => setOpen(true)}
+      onFocus={() => setOpen(true)}
+      aria-expanded={open}
+    >
+      harga jual kendaraan Anda saat ini
+    </button>
+  );
+
+  return (
+    <div className="relative mt-1.5" onMouseLeave={() => setOpen(false)}>
+      <div className="text-[11px] leading-4 text-slate-500">
+        Isi sesuai perkiraan {trigger}.
+      </div>
+      {open ? (
+        <div className="absolute bottom-[calc(100%+6px)] right-0 z-30 w-[min(760px,calc(100vw-48px))] rounded-[10px] border border-[#C8D6E5] bg-white px-3 py-2 text-[11px] leading-4 text-slate-600 shadow-[0_14px_34px_rgba(15,23,42,0.16)]">
+          <div className="font-semibold text-slate-800">Harga jual kendaraan Anda saat ini</div>
+          <div className="mt-1">Perkiraan nilai kendaraan di pasar bebas dengan merek, tipe, model, tahun, dan kondisi yang sama.</div>
+          <div className="mt-1.5 font-medium text-slate-700">Jika nilainya terlalu rendah, klaim dapat dibayar secara proporsional. Jika terlalu tinggi, premi bisa lebih besar, tetapi pembayaran klaim tetap mengikuti nilai kendaraan yang sebenarnya sesuai polis.</div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1907,24 +2046,27 @@ export default function MotorLatestExact({
     const demoCustomer = VEHICLE_MOCK_CIF_BY_FLOW[type][0];
     const demoLookupValue = allowCustomerLookup ? `${demoCustomer.name} - ${demoCustomer.cif}` : demoCustomer.name;
 
-    const baseQuoteByFlow: Record<FlowType, { plateRegion: string; year: string; marketValue: string; usage: string }> = {
+    const baseQuoteByFlow: Record<FlowType, { plateRegion: string; year: string; marketValue: string; usage: string; commercialUsage: string }> = {
       motor: {
         plateRegion: "B - Jakarta/Depok/Tangerang/Bekasi",
         year: "2025",
         marketValue: "36500000",
         usage: "Pribadi",
+        commercialUsage: "",
       },
       carComp: {
         plateRegion: "B - Jakarta/Depok/Tangerang/Bekasi",
         year: "2024",
         marketValue: "465000000",
         usage: "Pribadi",
+        commercialUsage: "",
       },
       carTlo: {
         plateRegion: "D - Bandung",
         year: "2023",
         marketValue: "248000000",
         usage: "Pribadi",
+        commercialUsage: "",
       },
     };
 
@@ -2315,6 +2457,7 @@ export default function MotorLatestExact({
     && Boolean(String(selected.quote.marketValue || "").trim())
     && validateMaxHP(flowType, Number(selected.quote.marketValue || 0))
     && Boolean(selected.quote.usage)
+    && (selected.quote.usage !== "Komersial" || Boolean(String(selected.quote.commercialUsage || "").trim()))
     && Boolean(String(selected.quote.vehicleName || "").trim())
     && (flowType === "motor" || Boolean(selected.quote.vehicleType));
   const quoteReady = hasQuoteBasis;
@@ -2369,6 +2512,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const vehicleSummaryPlateNumber = String(selected.vehicle.plateNumber || "").trim() || "-";
   const vehicleSummaryYear = String(selected.quote.year || "").trim() || "-";
   const vehicleSummaryUsage = String(selected.quote.usage || "").trim() || "-";
+  const vehicleSummaryCommercialUsage = selected.quote.usage === "Komersial" ? String(selected.quote.commercialUsage || "").trim() || "-" : "";
   const vehicleSummaryValue = String(selected.quote.marketValue || "").trim()
     ? formatRupiah(Number(selected.quote.marketValue || 0))
     : "-";
@@ -2486,6 +2630,10 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const coveragePeriodDisplay = selected?.quote?.coverageStart ? `${coverageStartDisplay} - ${coverageEndDisplay}` : "Belum diisi";
   const vehicleSummaryCoveragePeriod = selected.quote.coverageStart ? coveragePeriodDisplay : "-";
   const claimHistorySummary = claimHistoryValue || "-";
+  const vehicleTerms = buildVehicleTerms({
+    flowType,
+    quote: selected.quote,
+  });
   const transactionAuthority = useMemo(
     () =>
       createTransactionAuthority({
@@ -2666,6 +2814,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         ...prev,
         ...(sharedOffer.policyForm || {}),
         quoted: true,
+        requiresDataConfirmation: true,
       }));
       setActiveMultiVehicles(Array.isArray(sharedOffer.vehicles) ? sharedOffer.vehicles : []);
       return;
@@ -2806,6 +2955,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       vehicleName: selected.quote.vehicleName,
       plateRegion: selected.quote.plateRegion,
       usage: selected.quote.usage,
+      commercialUsage: selected.quote.commercialUsage,
       year: selected.quote.year,
       marketValue: selected.quote.marketValue,
       tariffInfo: isInternalMode ? tariffInfoValue : "",
@@ -3136,16 +3286,35 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       placeholder={flowType === "motor" ? "Berapa harga pertanggungan sepeda motor ini?" : "Berapa harga pertanggungan mobil ini?"}
                       inputMode="numeric"
                     />
+                    <VehicleSumInsuredHint />
                   </div>
                 </div>
                 <div className="md:max-w-[760px]">
-                  <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
-                  <SelectInput
-                    value={selected.quote.usage}
-                    onChange={(value: string) => setAt(flowType, "quote.usage", value)}
-                    options={["Pribadi", "Komersial"]}
-                    placeholder="Kendaraan ini digunakan untuk apa?"
-                  />
+                  <div className={cls("grid gap-3", selected.quote.usage === "Komersial" && "md:grid-cols-2")}>
+                    <div className="min-w-0">
+                      <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
+                      <SelectInput
+                        value={selected.quote.usage}
+                        onChange={(value: string) => {
+                          setAt(flowType, "quote.usage", value);
+                          if (value !== "Komersial") setAt(flowType, "quote.commercialUsage", "");
+                        }}
+                        options={["Pribadi", "Komersial"]}
+                        placeholder="Kendaraan ini digunakan untuk apa?"
+                      />
+                    </div>
+                    {selected.quote.usage === "Komersial" ? (
+                      <div className="min-w-0">
+                        <FieldLabel label="Detail penggunaan komersial" />
+                        <SelectInput
+                          value={selected.quote.commercialUsage}
+                          onChange={(value: string) => setAt(flowType, "quote.commercialUsage", value)}
+                          options={COMMERCIAL_USAGE_OPTIONS}
+                          placeholder="Pilih jenis komersial"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                   {selected.quote.usage === "Pribadi" ? (
                     <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-600">
                       <span className="font-semibold text-slate-800">Penggunaan Pribadi</span> berarti kendaraan digunakan untuk keperluan pribadi dan bukan untuk disewakan atau menerima balas jasa, misalnya untuk ojek, kurir berbayar, layanan antar, atau sewa kendaraan.
@@ -3177,6 +3346,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 <OfferSummaryKeyValue label="Kode wilayah plat / TNKB" value={vehicleSummaryPlateRegion} />
                 <OfferSummaryKeyValue label="Tahun Pembuatan Kendaraan" value={vehicleSummaryYear} />
                 <OfferSummaryKeyValue label="Penggunaan Kendaraan" value={vehicleSummaryUsage} />
+                <OfferSummaryKeyValue label="Detail Penggunaan Komersial" value={vehicleSummaryCommercialUsage} />
                 <OfferSummaryKeyValue label="Harga Pertanggungan" value={vehicleSummaryValue} />
               </div>
             )}
@@ -4460,13 +4630,35 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                         <div>
                           <FieldLabel label="Harga Pertanggungan" helpText="Harga pertanggungan adalah nilai kendaraan yang diasuransikan. Isi sesuai harga pasar wajar kendaraan saat ini, karena nilai ini menjadi dasar perhitungan premi dan batas ganti rugi sesuai ketentuan polis." />
                           <TextInput value={selected.quote.marketValue ? formatRupiah(Number(String(selected.quote.marketValue).replace(/[^0-9]/g, ""))) : ""} onChange={(value: string) => setAt(flowType, "quote.marketValue", String(value).replace(/[^0-9]/g, ""))} placeholder={flowType === "motor" ? "Berapa harga pertanggungan sepeda motor ini?" : "Berapa harga pertanggungan mobil ini?"} inputMode="numeric" />
+                          <VehicleSumInsuredHint />
                           {String(selected.quote.marketValue || "").trim() && !validateMaxHP(flowType, Number(selected.quote.marketValue || 0)) ? <div className="mt-2 text-xs font-medium text-[#E8A436]">{maxHPText(flowType)}</div> : null}
                         </div>
                         <div className="md:col-span-2">
                           <div className="md:max-w-[760px]">
-                            <div className="min-w-0">
-                              <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
-                              <SelectInput value={selected.quote.usage} onChange={(value: string) => setAt(flowType, "quote.usage", value)} options={["Pribadi", "Komersial"]} placeholder="Kendaraan ini digunakan untuk apa?" />
+                            <div className={cls("grid gap-3", selected.quote.usage === "Komersial" && "md:grid-cols-2")}>
+                              <div className="min-w-0">
+                                <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
+                                <SelectInput
+                                  value={selected.quote.usage}
+                                  onChange={(value: string) => {
+                                    setAt(flowType, "quote.usage", value);
+                                    if (value !== "Komersial") setAt(flowType, "quote.commercialUsage", "");
+                                  }}
+                                  options={["Pribadi", "Komersial"]}
+                                  placeholder="Kendaraan ini digunakan untuk apa?"
+                                />
+                              </div>
+                              {selected.quote.usage === "Komersial" ? (
+                                <div className="min-w-0">
+                                  <FieldLabel label="Detail penggunaan komersial" />
+                                  <SelectInput
+                                    value={selected.quote.commercialUsage}
+                                    onChange={(value: string) => setAt(flowType, "quote.commercialUsage", value)}
+                                    options={COMMERCIAL_USAGE_OPTIONS}
+                                    placeholder="Pilih jenis komersial"
+                                  />
+                                </div>
+                              ) : null}
                             </div>
                             {selected.quote.usage === "Pribadi" && vehicleUsageSummaryText ? (
                               <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-600">
@@ -4551,6 +4743,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                               <OfferSummaryKeyValue label="Kode wilayah plat / TNKB" value={vehicleSummaryPlateRegion} />
                               <OfferSummaryKeyValue label="Tahun Pembuatan Kendaraan" value={vehicleSummaryYear} />
                               <OfferSummaryKeyValue label="Penggunaan Kendaraan" value={vehicleSummaryUsage} />
+                              <OfferSummaryKeyValue label="Detail Penggunaan Komersial" value={vehicleSummaryCommercialUsage} />
                               <OfferSummaryKeyValue label="Harga Pertanggungan" value={vehicleSummaryValue} />
                               <OfferSummaryKeyValue label="Riwayat Klaim 3 Tahun Terakhir" value={claimHistorySummary} />
                               <OfferSummaryKeyValue label="Periode Perlindungan" value={vehicleSummaryCoveragePeriod} />
@@ -4601,6 +4794,17 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                   </div>
                                 ) : null}
                               </div>
+                              <div className="space-y-2 text-left">
+                                <div className="text-[13px] font-bold text-slate-900">Syarat dan Ketentuan Lainnya</div>
+                                <TermsGroupAccordion
+                                  title="Klausul dan/atau Endorsement yang Melekat"
+                                  items={vehicleTerms.clauses}
+                                  icon={Shield}
+                                  defaultExpanded={true}
+                                  subtitle={`${vehicleTerms.clauses.length} klausul dan/atau endorsement berlaku untuk penawaran ini.`}
+                                />
+                                <div className="text-[12px] text-slate-500">{vehicleTerms.clauses.length} syarat dan ketentuan ditampilkan berdasarkan data penawaran.</div>
+                              </div>
                             </div>
                           </OfferSummarySection>
 
@@ -4613,6 +4817,21 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             </PremiumBreakdown>
                           </OfferSummarySection>
                         </div>
+                      </div>
+                    </SectionCard>
+
+                    <SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini.">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={selected.promoCode || ""}
+                          onChange={(event) => setAt(flowType, "promoCode", event.target.value)}
+                          placeholder="Masukkan kode promo yang tersedia"
+                          className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+                        />
+                        <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">
+                          Cek Promo
+                        </button>
                       </div>
                     </SectionCard>
 

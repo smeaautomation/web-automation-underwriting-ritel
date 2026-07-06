@@ -343,6 +343,66 @@ test("single vehicle coverage period follows multi vehicle date fields", () => {
   assert.doesNotMatch(motorLatestSource, /Informasi Pertanggungan/);
 });
 
+test("single vehicle sum insured field shows current sale value helper", () => {
+  assert.match(motorLatestSource, /function VehicleSumInsuredHint\(\)/);
+  assert.match(motorLatestSource, /Isi sesuai perkiraan \{trigger\}\./);
+  assert.match(motorLatestSource, /harga jual kendaraan Anda saat ini/);
+  assert.match(motorLatestSource, /Perkiraan nilai kendaraan di pasar bebas dengan merek, tipe, model, tahun, dan kondisi yang sama\./);
+  assert.match(motorLatestSource, /<VehicleSumInsuredHint \/>/);
+});
+
+test("commercial vehicle usage asks for commercial detail in single and multi flows", () => {
+  assert.match(motorLatestSource, /const COMMERCIAL_USAGE_OPTIONS = \[/);
+  assert.match(motorLatestSource, /Angkutan Umum Bertrayek/);
+  assert.match(motorLatestSource, /Rental\/Sewa Lepas Kunci/);
+  assert.match(motorLatestSource, /selected\.quote\.usage === "Komersial" && "md:grid-cols-2"/);
+  assert.match(motorLatestSource, /FieldLabel label="Detail penggunaan komersial"/);
+  assert.match(motorLatestSource, /setAt\(flowType, "quote\.commercialUsage", ""\)/);
+  assert.match(motorLatestSource, /selected\.quote\.usage !== "Komersial" \|\| Boolean\(String\(selected\.quote\.commercialUsage/);
+
+  assert.match(multiVehicleSource, /const COMMERCIAL_USAGE_OPTIONS = \[/);
+  assert.match(multiVehicleSource, /vehicle\.quote\.usage === "Komersial" && "md:grid-cols-2"/);
+  assert.match(multiVehicleSource, /FieldLabel label="Detail penggunaan komersial" required/);
+  assert.match(multiVehicleSource, /updateQuote\(\{ usage: value, commercialUsage: value === "Komersial" \? vehicle\.quote\.commercialUsage : "" \}\)/);
+});
+
+test("vehicle separates step two SPAU confirmation from step three legal consent", () => {
+  assert.match(motorLatestSource, /Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini\./);
+  assert.match(motorLatestSource, /Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan\./);
+  assert.match(multiVehicleSource, /Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini\./);
+  assert.match(multiVehicleSource, /Konfirmasi ini mencakup data yang telah terisi sebelumnya, data yang saya ubah, serta data yang saya lengkapi atau tambahkan\./);
+
+  assert.match(motorLatestSource, /seluruh informasi\/keterangan yang dicantumkan dalam SPAU ini dibuat dengan sejujurnya/);
+  assert.match(motorLatestSource, /Pelanggaran tersebut mengakibatkan ditolaknya setiap klaim yang diajukan/);
+  assert.match(motorLatestSource, /detailLinkLabel: "Kebijakan Privasi"/);
+  assert.doesNotMatch(motorLatestSource, /Persetujuan ini berlaku atas data SPAU elektronik yang telah Anda periksa pada langkah Data Lanjutan/);
+
+  assert.match(multiVehicleSource, /import \{ ConsentModal \} from "\.\.\/vehicleFlowUi";/);
+  assert.match(multiVehicleSource, /const \[policyConsentOpen, setPolicyConsentOpen\] = React\.useState\(false\);/);
+  assert.match(multiVehicleSource, /onClick=\{\(\) => setPolicyConsentOpen\(true\)\} className="inline p-0 font-medium text-\[#0A4D82\] underline underline-offset-2 hover:text-\[#0D5B98\]">Syarat dan Ketentuan Persetujuan/);
+  assert.match(multiVehicleSource, /<ConsentModal\s+open=\{policyConsentOpen\}/);
+});
+
+test("vehicle step three adds promo code and keeps SPAU consent inside continue payment", () => {
+  assert.match(motorLatestSource, /function TermsGroupAccordion\(/);
+  assert.match(motorLatestSource, /function buildVehicleTerms\(/);
+  assert.match(motorLatestSource, /Klausul dan\/atau Endorsement yang Melekat/);
+  assert.match(motorLatestSource, /Tambah(?:kan)? Perluasan Jaminan/);
+  assert.match(motorLatestSource, /SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini\."/);
+  assert.match(motorLatestSource, /value=\{selected\.promoCode \|\| ""\}/);
+  assert.match(motorLatestSource, /SectionCard title="Pilih Metode Pembayaran"/);
+  assert.ok(motorLatestSource.indexOf('SectionCard title="Kode Promo"') < motorLatestSource.indexOf('SectionCard title="Pilih Metode Pembayaran"'));
+  assert.match(motorLatestSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
+  assert.match(motorLatestSource, /requiresSharedOfferDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.doesNotMatch(motorLatestSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+
+  assert.match(multiVehicleSource, /SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini\."/);
+  assert.match(multiVehicleSource, /value=\{policyForm\.promoCode \|\| ""\}/);
+  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
+  assert.doesNotMatch(multiVehicleSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+  assert.match(readFileSync(new URL("../multiVehiclePolicyForm.js", import.meta.url), "utf8"), /promoCode: ""/);
+});
+
 test("single vehicle standard photos use compact copy and layout", () => {
   assert.match(motorLatestSource, /Foto Kondisi Kendaraan Saat Ini<span className="text-\[#F5A623\]"> \*<\/span>/);
   assert.match(motorLatestSource, /standardVehiclePhotosTaken/);
@@ -482,10 +542,13 @@ test("external self serve purchase does not require SPAU confirmation checklist"
   assert.match(motorLatestSource, /if \(requiresSharedOfferDataConfirmation && !selected\.agree\)/);
   assert.doesNotMatch(motorLatestSource, /if \(!selected\.agree\) paymentPendingItems\.push/);
 
-  assert.match(multiVehicleSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;/);
+  assert.match(multiVehicleSource, /const requiresSharedOfferDataConfirmation = !isInternalMode && Boolean\(sharedPreview \|\| policyForm\.requiresDataConfirmation \|\| policyForm\.preparedByInternal \|\| policyForm\.sharedOfferSnapshot\);/);
+  assert.match(motorLatestSource, /requiresDataConfirmation: true,/);
   assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation \|\| Boolean\(policyForm\.consentApproved\);/);
   assert.match(multiVehicleSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation \? <SectionCard title="Persetujuan SPAU Elektronik">/);
+  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresSharedOfferDataConfirmation \?/);
+  assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
+  assert.match(multiVehicleSource, /if \(requiresSharedOfferDataConfirmation && !policyForm\.consentApproved\) paymentPendingItems\.push\("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini\."\);/);
   assert.match(multiVehicleSource, /requiresSharedOfferDataConfirmation && !policyForm\.consentApproved/);
   assert.doesNotMatch(multiVehicleSource, /const canPay = Boolean\(dataConfirmed && policyForm\.consentApproved/);
 

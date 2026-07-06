@@ -12,6 +12,7 @@ export function createMultiVehiclePolicyForm() {
     quoted: false,
     dataConfirmed: false,
     consentApproved: false,
+    promoCode: "",
     paymentMethod: "",
     paymentStatus: "",
     notice: "",

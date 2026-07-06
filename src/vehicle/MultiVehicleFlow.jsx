@@ -35,6 +35,7 @@ import {
   MULTI_VEHICLE_UPLOAD_SLOTS,
   onlyDigits,
 } from "./multiVehicleDomain.js";
+import { ConsentModal } from "../vehicleFlowUi";
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
 const CURRENT_YEAR = 2026;
@@ -42,6 +43,16 @@ const MIN_YEAR_TLO = CURRENT_YEAR - 20;
 const MIN_YEAR_COMP = CURRENT_YEAR - 15;
 const PAYMENT_OPTIONS = ["Virtual Account", "Kartu Kredit", "Transfer Bank"];
 const VEHICLE_USAGES = ["Pribadi", "Komersial"];
+const COMMERCIAL_USAGE_OPTIONS = [
+  "Angkutan Umum Bertrayek",
+  "Transportasi Online",
+  "Taksi / Charter / Antar-Jemput Berbayar",
+  "Travel / Shuttle",
+  "Rental/Sewa dengan Pengemudi",
+  "Rental/Sewa Lepas Kunci",
+  "Kurir / Delivery Berbayar",
+  "Lainnya",
+];
 const DEFAULT_CAR_TPL_AMOUNT = 25000000;
 const DEFAULT_CAR_PA_AMOUNT = 10000000;
 const DEFAULT_MOTOR_TPL_AMOUNT = 1000000;
@@ -502,7 +513,8 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
   const [confirmRemove, setConfirmRemove] = React.useState(false);
   const vehicleLabel = String(vehicle.quote.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
   const VehicleIcon = flowType === "motor" ? Bike : Car;
-  const closedSummary = [vehicle.quote.vehicleName, vehicle.quote.plateRegion, quote.marketValue > 0 ? `Rp ${formatRupiah(quote.marketValue)}` : ""].filter(Boolean).join(" - ");
+  const usageSummary = vehicle.quote.usage === "Komersial" && vehicle.quote.commercialUsage ? `${vehicle.quote.usage}: ${vehicle.quote.commercialUsage}` : vehicle.quote.usage;
+  const closedSummary = [vehicle.quote.vehicleName, vehicle.quote.plateRegion, usageSummary, quote.marketValue > 0 ? `Rp ${formatRupiah(quote.marketValue)}` : ""].filter(Boolean).join(" - ");
   const updateQuote = (patch) => onUpdateVehicle({ quote: { ...vehicle.quote, ...patch } });
   const tariffRegionLabel = getTariffRegionLabel(vehicle.quote.plateRegion);
   const tariffCategoryLabel = getTariffCategoryLabel(flowType, vehicle.quote);
@@ -593,9 +605,27 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
             </div>
             <div className="md:col-span-2">
               <div className="md:max-w-[760px]">
-                <div className="min-w-0">
-                  <FieldLabel label="Penggunaan Kendaraan" required helpText={VEHICLE_USAGE_HELP_TEXT} />
-                  <SelectInput value={vehicle.quote.usage} onChange={(value) => updateQuote({ usage: value })} options={VEHICLE_USAGES} placeholder="Kendaraan ini digunakan untuk apa?" />
+                <div className={cls("grid gap-3", vehicle.quote.usage === "Komersial" && "md:grid-cols-2")}>
+                  <div className="min-w-0">
+                    <FieldLabel label="Penggunaan Kendaraan" required helpText={VEHICLE_USAGE_HELP_TEXT} />
+                    <SelectInput
+                      value={vehicle.quote.usage}
+                      onChange={(value) => updateQuote({ usage: value, commercialUsage: value === "Komersial" ? vehicle.quote.commercialUsage : "" })}
+                      options={VEHICLE_USAGES}
+                      placeholder="Kendaraan ini digunakan untuk apa?"
+                    />
+                  </div>
+                  {vehicle.quote.usage === "Komersial" ? (
+                    <div className="min-w-0">
+                      <FieldLabel label="Detail penggunaan komersial" required />
+                      <SelectInput
+                        value={vehicle.quote.commercialUsage}
+                        onChange={(value) => updateQuote({ commercialUsage: value })}
+                        options={COMMERCIAL_USAGE_OPTIONS}
+                        placeholder="Pilih jenis komersial"
+                      />
+                    </div>
+                  ) : null}
                 </div>
                 <VehicleUsageHint usage={vehicle.quote.usage} />
                 {tariffInfoSummary ? (
@@ -1288,7 +1318,7 @@ export default function MultiVehicleFlow({
   const canQuote = stepOnePendingItems.length === 0;
   const canAdvanceStepOne = canQuote && policyForm.quoted;
   const dataConfirmed = Boolean(policyForm.dataConfirmed);
-  const requiresSharedOfferDataConfirmation = !isInternalMode && sharedPreview;
+  const requiresSharedOfferDataConfirmation = !isInternalMode && Boolean(sharedPreview || policyForm.requiresDataConfirmation || policyForm.preparedByInternal || policyForm.sharedOfferSnapshot);
   const hasRequiredDataConfirmation = !requiresSharedOfferDataConfirmation || dataConfirmed;
   const hasRequiredSpauConsent = !requiresSharedOfferDataConfirmation || Boolean(policyForm.consentApproved);
   const canAdvanceStepTwo = stepTwoBlockingItems.length === 0;
@@ -1325,6 +1355,11 @@ export default function MultiVehicleFlow({
   const [quoteAttempted, setQuoteAttempted] = React.useState(false);
   const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = React.useState(false);
   const [editingSection, setEditingSection] = React.useState("");
+  const [policyConsentOpen, setPolicyConsentOpen] = React.useState(false);
+  const paymentPendingItems = [];
+  if (requiresSharedOfferDataConfirmation && !dataConfirmed) paymentPendingItems.push("Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.");
+  if (!policyForm.paymentMethod) paymentPendingItems.push("Pilih salah satu metode pembayaran terlebih dahulu.");
+  if (requiresSharedOfferDataConfirmation && !policyForm.consentApproved) paymentPendingItems.push("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini.");
   const canPay = Boolean(hasRequiredDataConfirmation && hasRequiredSpauConsent && policyForm.paymentMethod && !policyForm.paymentStatus);
   const customerKeyword = String(policyForm.insuredName || "").trim().toLowerCase();
   const allowCustomerLookup = customerOptions.length > 0;
@@ -1538,6 +1573,8 @@ export default function MultiVehicleFlow({
               <OfferSummarySection title="Ringkasan Informasi Calon Pemegang Polis">
                 <div className="space-y-2.5">
                   <OfferSummaryKeyValue label="Nama Calon Pemegang Polis" value={policyForm.insuredName || "-"} />
+                  <OfferSummaryKeyValue label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} value={policyForm.idNumber || "-"} />
+                  <OfferSummaryKeyValue label="Alamat Calon Pemegang Polis" value={policyForm.address || "-"} />
                   <OfferSummaryKeyValue label="Alamat Email" value={policyForm.email || "-"} />
                   <OfferSummaryKeyValue label="Nomor Handphone" value={policyForm.phone || "-"} />
                 </div>
@@ -1563,38 +1600,45 @@ export default function MultiVehicleFlow({
             </div>
           </div>
         </SectionCard>
-        <SectionCard title="Detail Kendaraan Pertanggungan" subtitle="Daftar ini menjadi detail pendukung; total pembayaran tetap diringkas di atas.">
+        <SectionCard title="Detail Kendaraan Pertanggungan">
           <div className="space-y-3">
             {vehicles.map((vehicle, index) => {
               const quote = policyTotals.vehicleQuotes[index];
+              const usageSummary = vehicle.quote.usage === "Komersial" && vehicle.quote.commercialUsage ? `${vehicle.quote.usage}: ${vehicle.quote.commercialUsage}` : vehicle.quote.usage;
               return (
                 <div key={vehicle.id} className="rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4">
-                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                    <div>
-                      <div className="font-bold text-slate-900">{vehicle.title}</div>
-                      <div className="mt-1 text-sm leading-6 text-slate-600">{vehicle.quote.vehicleName || "-"}</div>
-                      <div className="mt-1 text-sm text-slate-500">{[vehicle.vehicle.plateNumber, vehicle.quote.year, vehicle.quote.usage].filter(Boolean).join(" - ") || "-"}</div>
-                    </div>
-                    <div className="text-left md:text-right">
-                      <div className="text-sm text-slate-500">Harga Pertanggungan</div>
-                      <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.marketValue)}</div>
-                      <div className="mt-2 text-sm text-slate-500">Premi Kendaraan</div>
-                      <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(quote.totalBeforeStamp)}</div>
-                    </div>
+                  <div className="mb-3 flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+                    <div className="font-bold text-slate-900">{vehicle.title}</div>
+                    <div className="text-sm font-bold text-[#0A4D82]">Premi: Rp {formatRupiah(quote.totalBeforeStamp)}</div>
+                  </div>
+                  <div className="space-y-2.5">
+                    <OfferSummaryKeyValue label={flowType === "motor" ? "Merek / Tipe Motor" : "Merek / Tipe Kendaraan"} value={vehicle.quote.vehicleName || "-"} />
+                    <OfferSummaryKeyValue label="Nomor Polisi / TNKB" value={vehicle.vehicle.plateNumber || "-"} />
+                    <OfferSummaryKeyValue label="Kode wilayah plat / TNKB" value={vehicle.quote.plateRegion || "-"} />
+                    <OfferSummaryKeyValue label="Tahun Pembuatan Kendaraan" value={vehicle.quote.year || "-"} />
+                    <OfferSummaryKeyValue label="Penggunaan Kendaraan" value={usageSummary || "-"} />
+                    <OfferSummaryKeyValue label="Harga Pertanggungan" value={`Rp ${formatRupiah(quote.marketValue)}`} />
+                    <OfferSummaryKeyValue label="Riwayat Klaim 3 Tahun Terakhir" value={vehicle.underwriting?.claimHistory || "-"} />
                   </div>
                 </div>
               );
             })}
           </div>
         </SectionCard>
-        {requiresSharedOfferDataConfirmation ? <SectionCard title="Persetujuan SPAU Elektronik">
-          <button type="button" onClick={() => updatePolicy({ consentApproved: !policyForm.consentApproved })} className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-left">
-            <span className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            </span>
-            <span className="text-sm leading-6 text-slate-700">Saya telah membaca dan menyetujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik untuk beberapa kendaraan pertanggungan ini.</span>
-          </button>
-        </SectionCard> : null}
+        <SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini.">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={policyForm.promoCode || ""}
+              onChange={(event) => updatePolicy({ promoCode: event.target.value })}
+              placeholder="Masukkan kode promo yang tersedia"
+              className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+            />
+            <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">
+              Cek Promo
+            </button>
+          </div>
+        </SectionCard>
         <SectionCard title="Pilih Metode Pembayaran">
           <div className="grid gap-3 md:grid-cols-3">
             {PAYMENT_OPTIONS.map((item) => (
@@ -1605,18 +1649,21 @@ export default function MultiVehicleFlow({
           </div>
         </SectionCard>
         {policyForm.paymentStatus ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.paymentStatus}</div> : null}
-        {!policyForm.paymentStatus && ((requiresSharedOfferDataConfirmation && (!dataConfirmed || !policyForm.consentApproved)) || !policyForm.paymentMethod) ? (
-          <div className="rounded-xl border border-[#F0D8A8] bg-[#FFF7E8] p-3 text-[12px] leading-[1.45] text-[#8A6830]">
-            <div className="font-semibold text-[#8A6830]">Yang masih perlu dilengkapi</div>
-            <div className="mt-1.5 space-y-1.5">
-              {requiresSharedOfferDataConfirmation && !dataConfirmed ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Periksa dan konfirmasi seluruh data dalam SPAU elektronik terlebih dahulu.</span></div> : null}
-              {!policyForm.paymentMethod ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></div> : null}
-              {requiresSharedOfferDataConfirmation && !policyForm.consentApproved ? <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C1892E]" /><span>Setujui Persetujuan SPAU Elektronik terlebih dahulu.</span></div> : null}
+        <SectionCard title="Lanjutkan Pembayaran" subtitle={requiresSharedOfferDataConfirmation ? "Selesaikan persetujuan atas SPAU elektronik ini terlebih dahulu, lalu lanjutkan pembayaran." : "Pilih metode pembayaran untuk melanjutkan proses polis."}>
+          {requiresSharedOfferDataConfirmation ? <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+            <div className="flex items-start gap-3">
+              <button type="button" onClick={() => (policyForm.consentApproved ? updatePolicy({ consentApproved: false }) : setPolicyConsentOpen(true))} className={cls("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition", policyForm.consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]")} aria-label="Setujui SPAU elektronik">
+                <Check className="h-3.5 w-3.5" />
+              </button>
+              <div className="min-w-0 text-sm leading-6 text-slate-700">
+                <span>Saya telah membaca dan menyetujui </span>
+                <button type="button" onClick={() => setPolicyConsentOpen(true)} className="inline p-0 font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">Syarat dan Ketentuan Persetujuan</button>
+                <span> atas SPAU elektronik ini.</span>
+              </div>
             </div>
-          </div>
-        ) : null}
-        <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          </div> : null}
+          {!policyForm.paymentStatus ? <div className="mt-4"><PendingItems items={paymentPendingItems} /></div> : null}
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
               Kembali ke Data Lanjutan
             </button>
@@ -1626,11 +1673,22 @@ export default function MultiVehicleFlow({
               onClick={() => updatePolicy({ paymentStatus: `Pembayaran ${productTitle} berhasil disimulasikan. Total pembayaran beberapa kendaraan Rp ${formatRupiah(policyTotals.totalPremium)}.` })}
               className={cls("flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold text-white shadow-sm transition", canPay ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400")}
             >
-              Bayar Premi
+              {policyForm.paymentStatus ? "Pembayaran Selesai" : "Lanjutkan Pembayaran"}
             </button>
           </div>
+        </SectionCard>
+        <div className="space-y-3">
           <PolicySummaryPanel title={productTitle} policyTotals={policyTotals} showPricing={showPricing} />
         </div>
+        <ConsentModal
+          open={policyConsentOpen}
+          agreed={policyForm.consentApproved}
+          onClose={() => setPolicyConsentOpen(false)}
+          onAgree={() => {
+            updatePolicy({ consentApproved: true });
+            setPolicyConsentOpen(false);
+          }}
+        />
       </div>
     );
   }

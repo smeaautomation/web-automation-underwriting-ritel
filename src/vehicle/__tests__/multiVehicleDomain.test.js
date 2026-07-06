@@ -118,6 +118,35 @@ describe("multiVehicleDomain", () => {
     ]);
   });
 
+  it("requires commercial usage detail when usage is commercial", () => {
+    const vehicle = createMultiVehicleDraft("carTlo", 0, {
+      quote: {
+        plateRegion: "B - Jakarta/Depok/Tangerang/Bekasi",
+        year: "2023",
+        usage: "Komersial",
+        commercialUsage: "",
+        vehicleName: "Toyota Avanza 1.5 G",
+        vehicleType: "Angkutan Penumpang",
+        marketValue: "248000000",
+      },
+    });
+
+    const base = {
+      flowType: "carTlo",
+      insuredName: "Rama",
+      phone: "081234567890",
+      email: "rama@example.com",
+      vehicles: [vehicle],
+    };
+
+    assert.deepEqual(getMultiVehicleStepOnePendingItems(base), [
+      "Toyota Avanza 1.5 G: pilih detail penggunaan komersial.",
+    ]);
+
+    vehicle.quote.commercialUsage = "Transportasi Online";
+    assert.deepEqual(getMultiVehicleStepOnePendingItems(base), []);
+  });
+
   it("returns step two pending items per vehicle", () => {
     const completeVehicle = createMultiVehicleDraft("motor", 0, {
       vehicle: {

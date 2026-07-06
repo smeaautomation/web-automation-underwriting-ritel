@@ -115,6 +115,7 @@ export function createMultiVehicleDraft(flowType = "motor", index = 0, overrides
     plateRegion: "",
     year: "",
     usage: "",
+    commercialUsage: "",
     vehicleType: "",
     vehicleName: "",
     vehicleFuelType: "",
@@ -223,6 +224,7 @@ export function getMultiVehicleStepOnePendingItems({ flowType = "motor", insured
     if (!isYearEligible(flowType, quote.year)) items.push(`${label}: tahun kendaraan melewati batas usia produk.`);
     if (!isValidSumInsured(flowType, quote.marketValue)) items.push(`${label}: isi harga pertanggungan yang valid.`);
     if (!String(quote.usage || "").trim()) items.push(`${label}: pilih penggunaan kendaraan.`);
+    if (quote.usage === "Komersial" && !String(quote.commercialUsage || "").trim()) items.push(`${label}: pilih detail penggunaan komersial.`);
     if (flowType !== "motor" && !String(quote.vehicleType || "").trim()) items.push(`${label}: pilih merek / tipe kendaraan dari database.`);
   });
   return items;

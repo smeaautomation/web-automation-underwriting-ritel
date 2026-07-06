@@ -2,7 +2,7 @@ export const MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW = {
   motor: [
     { vehicleName: "Honda BeAT CBS", plateRegion: "B - Jakarta/Depok/Tangerang/Bekasi", year: "2025", marketValue: "20000000", usage: "Pribadi" },
     { vehicleName: "Yamaha NMAX 155 Connected", plateRegion: "D - Bandung", year: "2024", marketValue: "36500000", usage: "Pribadi", extensions: { tpl: { enabled: true, amount: 1000000 } } },
-    { vehicleName: "Honda Vario 125 CBS", plateRegion: "L - Surabaya", year: "2023", marketValue: "28000000", usage: "Komersial", extensions: { srcc: { enabled: true } } },
+    { vehicleName: "Honda Vario 125 CBS", plateRegion: "L - Surabaya", year: "2023", marketValue: "28000000", usage: "Komersial", commercialUsage: "Kurir / Delivery Berbayar", extensions: { srcc: { enabled: true } } },
   ],
   carTlo: [
     { vehicleName: "Toyota Avanza 1.5 G", plateRegion: "B - Jakarta/Depok/Tangerang/Bekasi", year: "2023", marketValue: "248000000", usage: "Pribadi", extensions: { tpl: { enabled: true, amount: 25000000 } } },
