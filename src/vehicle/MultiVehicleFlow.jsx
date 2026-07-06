@@ -328,6 +328,76 @@ function OfferSummaryKeyValue({ label, value }) {
   );
 }
 
+function TermsGroupAccordion({ title, items, subtitle, icon: Icon = Shield, defaultExpanded = false }) {
+  const [expanded, setExpanded] = React.useState(defaultExpanded);
+  const description = subtitle || `${items.length} ketentuan berlaku untuk penawaran ini.`;
+
+  return (
+    <div className="rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]">
+      <button type="button" onClick={() => setExpanded((value) => !value)} className="flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-[#0A4D82]">
+            <Icon className="h-4 w-4 shrink-0" />
+            <div className="text-[14px] font-medium leading-[1.35] text-slate-900">{title}</div>
+          </div>
+          <div className="mt-1 text-[12px] leading-5 text-slate-500">{description}</div>
+        </div>
+        <ChevronDown className={cls("mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition", expanded && "rotate-180")} />
+      </button>
+      {expanded ? (
+        <div className="space-y-2 border-t border-[#D6E0EA] px-3.5 py-3">
+          {items.map((item) => (
+            <div key={item.key} className="rounded-lg border border-[#DDE7F1] bg-white px-3 py-2.5">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0A4D82]" />
+                <div className="min-w-0 text-[12.5px] leading-5 text-slate-800">{item.title}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function buildMultiVehicleTerms(flowType, vehicles = []) {
+  const clauses = [
+    { key: "spau-definition", title: "Klausul Definisi Surat Permohonan Asuransi Umum (SPAU)" },
+    { key: "communicable-disease", title: "Klausul Endorsemen Penyakit Menular (LMA 5393)" },
+    { key: "electronic-policy", title: "Klausul Polis Elektronik" },
+  ];
+  const hasExtension = (id) => vehicles.some((vehicle) => Boolean(vehicle?.quote?.extensions?.[id]?.enabled));
+
+  if (hasExtension("srcc") || hasExtension("ts")) {
+    clauses.push({ key: "rscc-endorsement", title: "Endorsemen Kerusuhan, Pemogokan, Perbuatan Jahat, dan Huru-Hara" });
+  }
+  if (hasExtension("flood")) {
+    clauses.push({ key: "flood-endorsement", title: "Endorsemen Banjir, Angin Topan, Badai dan Kerusakan Akibat Air" });
+  }
+  if (hasExtension("quake")) {
+    clauses.push({ key: "quake-endorsement", title: "Endorsemen Gempa Bumi, Tsunami, dan Letusan Gunung Berapi" });
+  }
+  if (flowType !== "motor" && hasExtension("authorizedWorkshop")) {
+    clauses.push({ key: "authorized-workshop", title: "Klausul Perbaikan di Bengkel Authorized sesuai merek kendaraan" });
+  }
+
+  const claimHistoryValues = vehicles
+    .map((vehicle, index) => {
+      const value = String(vehicle?.underwriting?.claimHistory || "").trim();
+      if (!value) return "";
+      return `${vehicle.title || `Kendaraan ${index + 1}`}: ${value}`;
+    })
+    .filter(Boolean);
+
+  const warranties = [
+    { key: "vehicle-use", title: "Setiap kendaraan digunakan sesuai peruntukan dan penggunaan yang dicantumkan dalam SPAU." },
+    { key: "vehicle-condition", title: "Tertanggung wajib menjaga kondisi kendaraan dan menyampaikan perubahan fakta material yang dapat memengaruhi risiko." },
+    { key: "claim-history", title: claimHistoryValues.length ? `Riwayat klaim 3 tahun terakhir dicatat sebagai bagian dari penilaian risiko: ${claimHistoryValues.join("; ")}.` : "Riwayat klaim 3 tahun terakhir dicatat sebagai bagian dari penilaian risiko." },
+  ];
+
+  return { clauses, warranties };
+}
+
 function compactVehiclePendingItems(items = []) {
   const grouped = new Map();
   const compacted = [];
@@ -1285,6 +1355,8 @@ export default function MultiVehicleFlow({
 }) {
   const isInternalMode = entryMode === "internal";
   const policyTotals = useMemo(() => calculateMultiVehiclePolicy(flowType, vehicles), [flowType, vehicles]);
+  const vehicleTerms = useMemo(() => buildMultiVehicleTerms(flowType, vehicles), [flowType, vehicles]);
+  const totalVehicleTerms = vehicleTerms.clauses.length + vehicleTerms.warranties.length;
   const stepOnePendingItems = useMemo(
     () =>
       getMultiVehicleStepOnePendingItems({
@@ -1587,6 +1659,65 @@ export default function MultiVehicleFlow({
                   <OfferSummaryKeyValue label="Total Harga Pertanggungan" value={`Rp ${formatRupiah(policyTotals.marketValue)}`} />
                   <OfferSummaryKeyValue label="Total Premi" value={`Rp ${formatRupiah(policyTotals.totalPremium)}`} />
                   <OfferSummaryKeyValue label="Periode Perlindungan" value={policyForm.coverageStartDate && policyForm.coverageEndDate ? `${policyForm.coverageStartDate} - ${policyForm.coverageEndDate}` : "-"} />
+                </div>
+              </OfferSummarySection>
+
+              <OfferSummarySection title="Ringkasan Syarat dan Ketentuan">
+                <div className="space-y-4">
+                  <div>
+                    <div className="mb-2 text-left text-[12px] font-medium text-slate-500">Risiko yang dijamin</div>
+                    <div className="rounded-xl border border-[#D8E1EA] bg-white px-3.5 py-3">
+                      <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-semibold text-slate-900">{mainCoverTitle(flowType)}</div>
+                          <div className="mt-1 whitespace-pre-line text-[12.5px] leading-5 text-slate-600">{mainCoverText(flowType)}</div>
+                          <div className="mt-2 text-[12px] leading-5 text-slate-500">
+                            <span className="font-medium text-slate-700">Risiko sendiri:</span> {mainDeductibleText(flowType)}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-left md:text-right">
+                          <div className="text-[12px] text-slate-500">Premi</div>
+                          <div className="font-bold text-[#0A4D82]">Rp {formatRupiah(policyTotals.mainPremium)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <div className="text-[13px] font-medium text-slate-500">Perluasan Jaminan</div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep(1);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="text-[12px] font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]"
+                      >
+                        Ubah Perluasan Jaminan
+                      </button>
+                    </div>
+                    <div className="text-[12.5px] leading-5 text-slate-600">
+                      {policyTotals.extensionPremium ? `Premi perluasan yang dipilih: Rp ${formatRupiah(policyTotals.extensionPremium)}.` : "Tidak ada perluasan yang dipilih."}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-[13px] font-medium text-slate-500">Syarat dan Ketentuan Lainnya</div>
+                    <TermsGroupAccordion
+                      title="Klausul dan/atau Endorsement yang Melekat"
+                      items={vehicleTerms.clauses}
+                      icon={Shield}
+                      defaultExpanded={true}
+                      subtitle={`${vehicleTerms.clauses.length} klausul dan/atau endorsement berlaku untuk penawaran ini.`}
+                    />
+                    <TermsGroupAccordion
+                      title="Ketentuan Tambahan"
+                      items={vehicleTerms.warranties}
+                      icon={AlertTriangle}
+                      defaultExpanded={false}
+                      subtitle={`${vehicleTerms.warranties.length} Ketentuan berlaku untuk penawaran ini.`}
+                    />
+                    <div className="text-[12px] text-slate-500">{totalVehicleTerms} syarat dan ketentuan ditampilkan berdasarkan data penawaran.</div>
+                  </div>
                 </div>
               </OfferSummarySection>
 

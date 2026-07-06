@@ -1340,6 +1340,21 @@ export default function MultiPropertyFlow({
             </div>
           </SectionCard>
 
+          <SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini.">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={policyForm.promoCode || ""}
+                onChange={(event) => updatePolicy({ promoCode: event.target.value })}
+                placeholder="Masukkan kode promo yang tersedia"
+                className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+              />
+              <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">
+                Cek Promo
+              </button>
+            </div>
+          </SectionCard>
+
           <SectionCard title="Pilih Metode Pembayaran">
             <div className="space-y-7">
               {PAYMENT_METHOD_GROUPS.map((group) => (

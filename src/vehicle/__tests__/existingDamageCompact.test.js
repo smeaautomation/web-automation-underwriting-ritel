@@ -619,6 +619,33 @@ test("equipment cap helper is rendered beside the total value label", () => {
   assert.doesNotMatch(motorLatestSource, /<TextInput[\s\S]*?<\/TextInput>[\s\S]*?Maks\. dijamin/);
 });
 
+test("vehicle payment terms include property-style additional terms without removing vehicle clauses", () => {
+  assert.match(motorLatestSource, /return \{ clauses, warranties \};/);
+  assert.match(motorLatestSource, /title="Klausul dan\/atau Endorsement yang Melekat"[\s\S]*?items=\{vehicleTerms\.clauses\}/);
+  assert.match(motorLatestSource, /title="Ketentuan Tambahan"[\s\S]*?items=\{vehicleTerms\.warranties\}/);
+  assert.match(motorLatestSource, /vehicleTerms\.clauses\.length \+ vehicleTerms\.warranties\.length/);
+
+  assert.match(multiVehicleSource, /function buildMultiVehicleTerms\(flowType, vehicles = \[\]\)/);
+  assert.match(multiVehicleSource, /<OfferSummarySection title="Ringkasan Syarat dan Ketentuan">/);
+  assert.match(multiVehicleSource, /title="Klausul dan\/atau Endorsement yang Melekat"[\s\S]*?items=\{vehicleTerms\.clauses\}/);
+  assert.match(multiVehicleSource, /title="Ketentuan Tambahan"[\s\S]*?items=\{vehicleTerms\.warranties\}/);
+  assert.match(multiVehicleSource, /totalVehicleTerms/);
+});
+
+test("property promo code follows vehicle promo layout", () => {
+  for (const source of [propertyPrototypeSource, multiPropertySource]) {
+    assert.match(source, /Kode Promo/);
+    assert.match(source, /Masukkan kode promo yang tersedia untuk penawaran ini\./);
+    assert.match(source, /flex flex-col gap-2 sm:flex-row/);
+    assert.match(source, /focus:border-\[#0A4D82\] focus:ring-4 focus:ring-\[#0A4D82\]\/10/);
+    assert.match(source, /bg-\[#F5A623\][\s\S]*?Cek Promo/);
+  }
+  assert.match(propertyPrototypeSource, /promoCode=\{promoCode\}/);
+  assert.match(propertyPrototypeSource, /onPromoCodeChange=\{setPromoCode\}/);
+  assert.match(multiPropertySource, /value=\{policyForm\.promoCode \|\| ""\}/);
+  assert.match(multiPropertySource, /updatePolicy\(\{ promoCode: event\.target\.value \}\)/);
+});
+
 test("equipment value treatment keeps mobile stacked and desktop compact", () => {
   assert.match(motorLatestSource, /grid gap-2 md:col-span-2 md:flex md:items-center md:gap-3/);
   assert.match(motorLatestSource, /grid gap-2 md:flex md:w-auto md:items-center/);

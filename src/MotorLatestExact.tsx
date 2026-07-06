@@ -1208,9 +1208,11 @@ function TermsGroupAccordion({
 function buildVehicleTerms({
   flowType,
   quote,
+  claimHistorySummary,
 }: {
   flowType: FlowType;
   quote: any;
+  claimHistorySummary?: string;
 }) {
   const clauses: VehicleTermsItem[] = [
     { key: "spau-definition", title: "Klausul Definisi Surat Permohonan Asuransi Umum (SPAU)" },
@@ -1246,7 +1248,13 @@ function buildVehicleTerms({
     });
   }
 
-  return { clauses };
+  const warranties: VehicleTermsItem[] = [
+    { key: "vehicle-use", title: "Kendaraan digunakan sesuai peruntukan dan penggunaan yang dicantumkan dalam SPAU." },
+    { key: "vehicle-condition", title: "Tertanggung wajib menjaga kondisi kendaraan dan menyampaikan perubahan fakta material yang dapat memengaruhi risiko." },
+    { key: "claim-history", title: `Riwayat klaim 3 tahun terakhir dicatat sebagai bagian dari penilaian risiko${claimHistorySummary && claimHistorySummary !== "-" ? `: ${claimHistorySummary}.` : "."}` },
+  ];
+
+  return { clauses, warranties };
 }
 
 function secondaryCoverTitle(flowType: FlowType) {
@@ -2634,6 +2642,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   const vehicleTerms = buildVehicleTerms({
     flowType,
     quote: selected.quote,
+    claimHistorySummary,
   });
   const transactionAuthority = useMemo(
     () =>
@@ -4803,7 +4812,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                   defaultExpanded={true}
                                   subtitle={`${vehicleTerms.clauses.length} klausul dan/atau endorsement berlaku untuk penawaran ini.`}
                                 />
-                                <div className="text-[12px] text-slate-500">{vehicleTerms.clauses.length} syarat dan ketentuan ditampilkan berdasarkan data penawaran.</div>
+                                <TermsGroupAccordion
+                                  title="Ketentuan Tambahan"
+                                  items={vehicleTerms.warranties}
+                                  icon={AlertTriangle}
+                                  defaultExpanded={false}
+                                  subtitle={`${vehicleTerms.warranties.length} Ketentuan berlaku untuk penawaran ini.`}
+                                />
+                                <div className="text-[12px] text-slate-500">{vehicleTerms.clauses.length + vehicleTerms.warranties.length} syarat dan ketentuan ditampilkan berdasarkan data penawaran.</div>
                               </div>
                             </div>
                           </OfferSummarySection>

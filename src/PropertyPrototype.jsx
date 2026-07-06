@@ -2145,6 +2145,8 @@ function ExternalPaymentPage({
   basePremium,
   extensionPremium = 0,
   stampDuty = 0,
+  promoCode = "",
+  onPromoCodeChange = () => {},
   paymentMethod,
   onSelectMethod,
   onBack,
@@ -2352,12 +2354,16 @@ function ExternalPaymentPage({
           </section>
 
           <section className="mt-5 border-t border-dotted border-[#C8D4E0] pt-5 text-left">
-            <div className="mb-3 flex items-center gap-2 text-[18px] font-bold text-slate-900">
-              <Package className="h-4 w-4" />
-              Kode Promo
-            </div>
-            <div className="flex gap-2">
-              <input className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400" placeholder="Masukkan kode promo yang tersedia" />
+            <div className="mb-2 text-[18px] font-bold text-slate-900">Kode Promo</div>
+            <div className="mb-3 text-[13px] leading-5 text-slate-500">Masukkan kode promo yang tersedia untuk penawaran ini.</div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={promoCode}
+                onChange={(event) => onPromoCodeChange(event.target.value)}
+                className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10"
+                placeholder="Masukkan kode promo yang tersedia"
+              />
               <button type="button" className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">Cek Promo</button>
             </div>
           </section>
@@ -2556,6 +2562,7 @@ export default function PropertyStepOneFrontendCompact({
   const [rejectReason, setRejectReason] = useState("");
   const [rejectCustomReason, setRejectCustomReason] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [promoCode, setPromoCode] = useState("");
   const [policyConsentApproved, setPolicyConsentApproved] = useState(false);
   const [propertyDataConfirmed, setPropertyDataConfirmed] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
@@ -3370,6 +3377,8 @@ export default function PropertyStepOneFrontendCompact({
           basePremium={basePremiumNumber}
           extensionPremium={additionalPremiumNumber}
           stampDuty={stampDutyNumber}
+          promoCode={promoCode}
+          onPromoCodeChange={setPromoCode}
           paymentMethod={paymentMethod}
           onSelectMethod={(value) => {
             setPaymentMethod(value);
