@@ -652,6 +652,26 @@ video {
   font-size: 16px;
 }
 
+.internal-workspace-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  min-height: 96px;
+  height: 96px;
+  background:
+    linear-gradient(180deg, rgba(0, 75, 120, 0.92) 0%, rgba(102, 145, 170, 0.84) 100%),
+    linear-gradient(90deg, rgba(0, 70, 116, 0.18) 0%, rgba(255, 255, 255, 0.08) 62%, rgba(0, 70, 116, 0.14) 100%);
+  box-shadow: 0 16px 34px rgba(4, 30, 66, 0.16);
+}
+
+.staff-workspace-sidebar {
+  top: 96px;
+}
+
+.staff-workspace-main {
+  padding-top: 96px;
+}
+
 .production-home-copy {
   position: relative;
   z-index: 1;
@@ -1113,6 +1133,19 @@ video {
 
   .production-home-nav__actions {
     justify-content: flex-end;
+  }
+
+  .internal-workspace-header {
+    height: auto;
+    min-height: 112px;
+  }
+
+  .staff-workspace-sidebar {
+    top: 112px;
+  }
+
+  .staff-workspace-main {
+    padding-top: 112px;
   }
 
   .production-home-copy {
