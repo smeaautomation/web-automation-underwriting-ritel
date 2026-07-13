@@ -5,7 +5,7 @@ import { PRODUCTION_ASSETS } from "./productionAssets.js";
 const DUMMY_INTERNAL_USERS = [
   { crmid: "taqwim", name: "Taqwim", staffRole: "Maker", branch: "RO Jakarta", email: "taqwim@asuransijasindo.co.id", password: "taqwim123" },
   { crmid: "resdy", name: "Resdy", staffRole: "Checker", branch: "Head Office - Graha Jasindo", email: "resdy@asuransijasindo.co.id", password: "resdy123" },
-  { crmid: "ridho", name: "Ridho", staffRole: "Approver", branch: "Head Office - Graha Jasindo", email: "ridho@asuransijasindo.co.id", password: "ridho123" },
+  { crmid: "ridho", name: "Ridho Priutomo", staffRole: "Approver", branch: "Head Office - Graha Jasindo", email: "ridho02789@asuransijasindo.co.id", password: "ridho123" },
 ];
 
 function findDummyInternalUser(crmid, password) {

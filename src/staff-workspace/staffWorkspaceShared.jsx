@@ -41,6 +41,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { roleOptionsForStaffRole } from "./staffWorkspaceNavigation.js";
 
 const TOKEN = "tk8f3x9q2m";
 const BASE_URL = "https://esppa.asuransijasindo.co.id/product";
@@ -236,7 +237,26 @@ function TopBar({ sessionName, onGoHome }) {
   );
 }
 
-function Sidebar({ activeMenu, setActiveMenu, navItems, onLogout }) {
+function profileInitials(name) {
+  const words = String(name || "Ridho Priutomo").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "RI";
+  return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+}
+
+function Sidebar({
+  activeMenu,
+  setActiveMenu,
+  navItems,
+  sessionName = "Ridho Priutomo",
+  staffRole = "Maker",
+  assignedStaffRole = "Maker",
+  onStaffRoleChange = () => {},
+  onLogout,
+}) {
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const roleOptions = roleOptionsForStaffRole(assignedStaffRole);
+  const canSwitchRole = roleOptions.length > 1;
+
   return (
     <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
       <nav className="flex-1 space-y-2 px-3 py-5">
@@ -261,12 +281,55 @@ function Sidebar({ activeMenu, setActiveMenu, navItems, onLogout }) {
         })}
       </nav>
       <div className="border-t border-[#D9E1EA] p-3">
-        <div className="rounded-lg border border-[#D9E1EA] bg-[#F8FAFC] p-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#004B78] text-[12px] font-black text-white">RI</div>
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-black leading-4 text-[#041E42]">Ridho Priutomo</div>
-              <div className="mt-0.5 truncate text-[11px] font-medium leading-4 text-[#304B68]">ridho02789@asuransijasindo.co.id</div>
+        <div className="relative rounded-xl border border-[#D9E1EA] bg-white p-2.5 shadow-[0_8px_20px_rgba(4,30,66,0.06)]">
+          {roleMenuOpen ? (
+            <div role="menu" className="absolute bottom-[calc(100%+8px)] left-0 right-0 z-30 rounded-xl border border-[#D9E1EA] bg-white p-1.5 shadow-[0_16px_38px_rgba(4,30,66,0.16)]">
+              {roleOptions.map((role) => {
+                const selected = role === staffRole;
+                return (
+                  <button
+                    key={role}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      onStaffRoleChange(role);
+                      setRoleMenuOpen(false);
+                    }}
+                    className={cls(
+                      "flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-left text-[12px] font-bold transition",
+                      selected ? "bg-[#EEF5FA] text-[#004B78]" : "text-[#304B68] hover:bg-[#F8FAFC]",
+                    )}
+                  >
+                    <span>{role}</span>
+                    {selected ? <CheckCircle2 className="h-4 w-4" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#004B78] text-[15px] font-black text-white">{profileInitials(sessionName)}</div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-black leading-5 text-[#041E42]">{sessionName}</div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (canSwitchRole) setRoleMenuOpen((current) => !current);
+                }}
+                className={cls(
+                  "mt-1 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition",
+                  canSwitchRole ? "border-[#CFE0EE] bg-[#EEF5FA] text-[#004B78] hover:border-[#AFC6DC] hover:bg-white" : "cursor-default border-[#E3EAF2] bg-[#F8FAFC] text-[#004B78]",
+                )}
+                aria-label={`Role saat ini ${staffRole}`}
+                aria-expanded={canSwitchRole ? roleMenuOpen : undefined}
+                aria-haspopup={canSwitchRole ? "menu" : undefined}
+                disabled={!canSwitchRole}
+              >
+                <span className="truncate">{staffRole}</span>
+                {canSwitchRole ? <ChevronDown className={cls("h-3.5 w-3.5 shrink-0 transition", roleMenuOpen && "rotate-180")} /> : null}
+              </button>
             </div>
           </div>
         </div>
