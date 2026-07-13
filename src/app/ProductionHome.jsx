@@ -1,12 +1,39 @@
-import { Building2, Car, Home, LogIn, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Car, ChevronDown, Home, LogIn, ShieldCheck, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { buildPersonalCatalog, buildPropertyCatalog, buildVehicleCatalog } from "./catalogData.js";
 import ProductionFooter from "./ProductionFooter.jsx";
 import ProductionProductSection from "./ProductionProductSection.jsx";
 import { clearSharedJourneyParams } from "./journeyAccess.js";
 import { PRODUCTION_ASSETS, productionImageFor } from "./productionAssets.js";
+import { SESSION_OPTIONS } from "./sessionConfig.js";
 
-function HomeLikeHeader({ activeView, onOpenHome, onOpenProducts, onGuestLogin }) {
+const HOME_SESSION_OPTIONS = SESSION_OPTIONS.map((item) =>
+  item.key === "guest" ? { ...item, label: "Tanpa login" } : item,
+);
+
+function resolveHomeSessionLabel(sessionRole) {
+  return HOME_SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa login";
+}
+
+function HomeLikeHeader({
+  activeView,
+  sessionRole,
+  onOpenHome,
+  onOpenProducts,
+  onSelectRole,
+  onGuestLogin,
+  onOpenJourney,
+}) {
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const selectedRoleLabel = resolveHomeSessionLabel(sessionRole);
+  const openSessionDestination = () => {
+    if (sessionRole === "guest") {
+      onGuestLogin();
+      return;
+    }
+    onOpenJourney(sessionRole === "internal" ? "internal-workspace" : "self-care-portal");
+  };
+
   return (
     <header className={`production-home-nav ${activeView === "home" ? "production-home-nav--home" : "production-home-nav--products"}`}>
       <div className="production-home-nav__brand">
@@ -24,11 +51,43 @@ function HomeLikeHeader({ activeView, onOpenHome, onOpenProducts, onGuestLogin }
         </button>
       </nav>
       <div className="production-home-nav__actions">
+        <div className="production-view-as">
+          <button
+            type="button"
+            className="production-view-as__button"
+            aria-label={`Pilih akses: ${selectedRoleLabel}`}
+            aria-expanded={roleMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setRoleMenuOpen((value) => !value)}
+          >
+            <span className="production-view-as__label">Akses</span>
+            <span className="production-view-as__value">{selectedRoleLabel}</span>
+            <ChevronDown size={15} strokeWidth={2.4} className={`production-view-as__chevron ${roleMenuOpen ? "is-open" : ""}`} aria-hidden="true" />
+          </button>
+          {roleMenuOpen ? (
+            <div className="production-menu production-menu--role" role="menu" aria-label="Pilih akses">
+              {HOME_SESSION_OPTIONS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={sessionRole === item.key}
+                  onClick={() => {
+                    setRoleMenuOpen(false);
+                    onSelectRole(item.key);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <button type="button" className="production-home-language" aria-label="Bahasa Indonesia">
           <span className="production-language__flag" aria-hidden="true" />
           <span>ID</span>
         </button>
-        <button type="button" className="production-home-login" onClick={onGuestLogin}>
+        <button type="button" className="production-home-login" onClick={openSessionDestination}>
           <LogIn size={18} strokeWidth={2.4} aria-hidden="true" />
           <span>Masuk</span>
         </button>
@@ -40,6 +99,7 @@ function HomeLikeHeader({ activeView, onOpenHome, onOpenProducts, onGuestLogin }
 export default function ProductionHome({
   sessionRole,
   onOpenJourney,
+  onSelectRole,
   onGuestLogin,
 }) {
   const [activeView, setActiveView] = useState("home");
@@ -82,7 +142,15 @@ export default function ProductionHome({
         <main className="production-home-stage" aria-label="Beranda Asuransi Jasindo">
           <img src={PRODUCTION_ASSETS.homeHero} alt="" className="production-home-stage__image" />
           <div className="production-home-stage__overlay" aria-hidden="true" />
-          <HomeLikeHeader activeView={activeView} onOpenHome={openHome} onOpenProducts={openProducts} onGuestLogin={onGuestLogin} />
+          <HomeLikeHeader
+            activeView={activeView}
+            sessionRole={sessionRole}
+            onOpenHome={openHome}
+            onOpenProducts={openProducts}
+            onSelectRole={onSelectRole}
+            onGuestLogin={onGuestLogin}
+            onOpenJourney={onOpenJourney}
+          />
           <section className="production-home-copy">
             <h1>#MelengkapiHidupmu</h1>
             <p>Hidup penuh rencana, lebih tenang terjaga</p>
@@ -91,7 +159,15 @@ export default function ProductionHome({
         </main>
       ) : (
         <>
-          <HomeLikeHeader activeView={activeView} onOpenHome={openHome} onOpenProducts={openProducts} onGuestLogin={onGuestLogin} />
+          <HomeLikeHeader
+            activeView={activeView}
+            sessionRole={sessionRole}
+            onOpenHome={openHome}
+            onOpenProducts={openProducts}
+            onSelectRole={onSelectRole}
+            onGuestLogin={onGuestLogin}
+            onOpenJourney={onOpenJourney}
+          />
           <main className="production-main production-main--with-home-header">
             <h1>Pilihan Produk Asuransi Jasindo</h1>
             <ProductionProductSection
