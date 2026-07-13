@@ -17,6 +17,30 @@ const PORTAL_MENU_KEYS = STAFF_NAV_ITEMS.map((item) => item.key);
 const PORTAL_MENU_SLUGS = STAFF_NAV_ITEMS.reduce((map, item) => ({ ...map, [item.key]: item.slug }), {});
 const STAFF_WORKSPACE_BASE_PATH = "/dashboard";
 
+export function normalizeStaffRole(value) {
+  const role = String(value || "Maker").trim().toLowerCase();
+  if (role === "checker") return "Checker";
+  if (role === "approver") return "Approver";
+  return "Maker";
+}
+
+export function roleOptionsForStaffRole(assignedRole) {
+  const role = normalizeStaffRole(assignedRole);
+  if (role === "Checker" || role === "Approver") return [role, "Maker"];
+  return ["Maker"];
+}
+
+export function canAccessStaffMenu(staffRole, menuKey) {
+  const role = normalizeStaffRole(staffRole);
+  if (menuKey === "buat-penawaran") return role === "Maker";
+  if (menuKey === "master-data" || menuKey === "settings" || menuKey === "add-user") return role !== "Maker";
+  return true;
+}
+
+export function getAvailableStaffNavItems(staffRole) {
+  return STAFF_NAV_ITEMS.filter((item) => canAccessStaffMenu(staffRole, item.key));
+}
+
 function isRekananConfigPath(url) {
   const pathParts = url.pathname.split("/").filter(Boolean);
   return pathParts[0] === "dashboard" && pathParts[1] === "rekanan";

@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { STAFF_NAV_ITEMS, portalMenuUrlFromUrl, readPortalMenuFromUrl } from "../staffWorkspaceNavigation.js";
+import {
+  STAFF_NAV_ITEMS,
+  getAvailableStaffNavItems,
+  portalMenuUrlFromUrl,
+  readPortalMenuFromUrl,
+  roleOptionsForStaffRole,
+} from "../staffWorkspaceNavigation.js";
 
 test("workspace entry ignores stale menu path and opens dashboard", () => {
   const menu = readPortalMenuFromUrl("http://localhost/promotion?journey=internal-workspace&role=internal", "dashboard");
@@ -42,4 +48,22 @@ test("workspace menu preserves Rekanan product path while staying on Rekanan", (
   assert.equal(url.pathname, "/dashboard/rekanan/life-guard");
   assert.equal(url.searchParams.get("journey"), "internal-workspace");
   assert.equal(url.searchParams.has("menu"), false);
+});
+
+test("staff role options allow checker and approver to switch down to maker only", () => {
+  assert.deepEqual(roleOptionsForStaffRole("Approver"), ["Approver", "Maker"]);
+  assert.deepEqual(roleOptionsForStaffRole("Checker"), ["Checker", "Maker"]);
+  assert.deepEqual(roleOptionsForStaffRole("Maker"), ["Maker"]);
+});
+
+test("staff menus follow active role permissions", () => {
+  const makerMenus = getAvailableStaffNavItems("Maker").map((item) => item.key);
+  const approverMenus = getAvailableStaffNavItems("Approver").map((item) => item.key);
+
+  assert.equal(makerMenus.includes("buat-penawaran"), true);
+  assert.equal(makerMenus.includes("master-data"), false);
+  assert.equal(makerMenus.includes("settings"), false);
+  assert.equal(approverMenus.includes("buat-penawaran"), false);
+  assert.equal(approverMenus.includes("master-data"), true);
+  assert.equal(approverMenus.includes("settings"), true);
 });

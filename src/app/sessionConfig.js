@@ -35,12 +35,12 @@ export function resolveSessionProfile(sessionRole) {
   if (sessionRole === "internal") {
     return {
       authenticated: true,
-      name: "Taqwim",
+      name: "Ridho Priutomo",
       customerType: "Nasabah Perorangan",
       phone: "081277700011",
-      email: "taqwim@asuransijasindo.co.id",
-      staffRole: "Maker",
-      branch: "RO Jakarta",
+      email: "ridho02789@asuransijasindo.co.id",
+      staffRole: "Approver",
+      branch: "Head Office - Graha Jasindo",
     };
   }
 
