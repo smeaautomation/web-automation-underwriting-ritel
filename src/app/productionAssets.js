@@ -2,6 +2,7 @@ export const PRODUCTION_ASSETS = {
   danantara: "/production-assets/danantara.57629308.png",
   jasindoWhite: "/production-assets/jasindo-white-all.814f5299.png",
   jasindoPositive: "/production-assets/Jasindo_Positive-2.adb9525c.png",
+  homeHero: "/production-assets/home-hero-family.png",
   iso: "/production-assets/iso-jasindo.0f9f4aa7.png",
   mari: "/production-assets/logo-mari-berasuransi.803b8b56.png",
   lifeGuard: "/production-assets/life-guard.dbed72c2.webp",
