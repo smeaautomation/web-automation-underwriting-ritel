@@ -20,6 +20,7 @@ import {
   Headphones,
   List,
   ListTodo,
+  LogIn,
   LogOut,
   Home,
   Lock,
@@ -41,6 +42,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { SESSION_OPTIONS } from "../app/sessionConfig.js";
 import { roleOptionsForStaffRole } from "./staffWorkspaceNavigation.js";
 
 const TOKEN = "tk8f3x9q2m";
@@ -49,6 +51,9 @@ const PRODUCTION_ASSETS = {
   danantara: "/production-assets/danantara.57629308.png",
   jasindoWhite: "/production-assets/jasindo-white-all.814f5299.png",
 };
+const HEADER_SESSION_OPTIONS = SESSION_OPTIONS.map((item) =>
+  item.key === "guest" ? { ...item, label: "Tanpa login" } : item,
+);
 
 const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dasbor", icon: Gauge },
@@ -175,14 +180,16 @@ function statusClass(tone = "default") {
 
 function AppLogo() {
   return (
-    <div className="production-header__brand">
+    <div className="production-home-nav__brand">
       <img src={PRODUCTION_ASSETS.danantara} alt="Danantara Indonesia" />
       <img src={PRODUCTION_ASSETS.jasindoWhite} alt="Asuransi Jasindo" />
     </div>
   );
 }
 
-function TopBar({ sessionName, onGoHome }) {
+function TopBar({ sessionRole = "internal", onSelectSessionRole = () => {}, onGoHome }) {
+  const [accessMenuOpen, setAccessMenuOpen] = useState(false);
+  const selectedSessionLabel = HEADER_SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Internal";
   const openProducts = () => {
     if (typeof window !== "undefined") {
       const nextUrl = new URL(window.location.href);
@@ -194,44 +201,66 @@ function TopBar({ sessionName, onGoHome }) {
   };
 
   return (
-    <header className="production-header fixed left-0 right-0 top-0 z-30 h-[76px] shadow-sm">
-      <div className="production-header__inner h-full">
-        <AppLogo />
+    <header className="production-home-nav production-home-nav--products internal-workspace-header">
+      <AppLogo />
 
-        <nav className="production-nav hidden md:flex" aria-label="Navigasi utama">
+      <nav className="production-home-nav__center" aria-label="Navigasi utama">
+        <button
+          type="button"
+          onClick={() => {
+            window.location.href = "https://esppa.asuransijasindo.co.id/";
+          }}
+        >
+          <Home size={16} strokeWidth={2.4} aria-hidden="true" />
+          <span>Beranda</span>
+        </button>
+        <button type="button" className="is-active" onClick={openProducts}>
+          <Share2 size={16} strokeWidth={2.4} aria-hidden="true" />
+          <span>Produk</span>
+        </button>
+      </nav>
+
+      <div className="production-home-nav__actions">
+        <div className="production-view-as">
           <button
             type="button"
-            className="production-nav__item"
-            onClick={() => {
-              window.location.href = "https://esppa.asuransijasindo.co.id/";
-            }}
+            className="production-view-as__button"
+            aria-label={`Pilih akses: ${selectedSessionLabel}`}
+            aria-expanded={accessMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setAccessMenuOpen((value) => !value)}
           >
-            <Home size={16} strokeWidth={2.2} aria-hidden="true" />
-            <span>Beranda</span>
+            <span className="production-view-as__label">Akses</span>
+            <span className="production-view-as__value">{selectedSessionLabel}</span>
+            <ChevronDown size={15} strokeWidth={2.4} className={cls("production-view-as__chevron", accessMenuOpen && "is-open")} aria-hidden="true" />
           </button>
-          <button type="button" className="production-nav__item is-active" onClick={openProducts}>
-            <Share2 size={16} strokeWidth={2.2} aria-hidden="true" />
-            <span>Produk</span>
-          </button>
-        </nav>
-
-        <div className="production-actions">
-          <button type="button" className="production-language" aria-label="Bahasa Indonesia">
-            <span className="production-language__flag" aria-hidden="true" />
-            <span>ID</span>
-          </button>
-          <div className="production-account">
-            <button
-              type="button"
-              className="production-profile"
-              aria-label={`Akun ${sessionName}`}
-              onClick={() => {}}
-            >
-              <span className="production-profile__badge">ID</span>
-              <span>{sessionName}</span>
-            </button>
-          </div>
+          {accessMenuOpen ? (
+            <div className="production-menu production-menu--role" role="menu" aria-label="Pilih akses">
+              {HEADER_SESSION_OPTIONS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={sessionRole === item.key}
+                  onClick={() => {
+                    setAccessMenuOpen(false);
+                    onSelectSessionRole(item.key);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
+        <button type="button" className="production-home-language" aria-label="Bahasa Indonesia">
+          <span className="production-language__flag" aria-hidden="true" />
+          <span>ID</span>
+        </button>
+        <button type="button" className="production-home-login" onClick={() => onSelectSessionRole(sessionRole)}>
+          <LogIn size={18} strokeWidth={2.4} aria-hidden="true" />
+          <span>Masuk</span>
+        </button>
       </div>
     </header>
   );
@@ -258,7 +287,7 @@ function Sidebar({
   const canSwitchRole = roleOptions.length > 1;
 
   return (
-    <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
+    <aside className="staff-workspace-sidebar fixed bottom-0 left-0 z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
       <nav className="flex-1 space-y-2 px-3 py-5">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -362,7 +391,7 @@ function WorkspaceFilters({ activeMenu, setActiveMenu, navItems }) {
 
 function PageShell({ children }) {
   return (
-    <main className="min-h-screen bg-white pt-[76px] md:pl-[270px]">
+    <main className="staff-workspace-main min-h-screen bg-white md:pl-[270px]">
       <div className="px-3 py-3 md:px-[22px] md:py-5">{children}</div>
     </main>
   );

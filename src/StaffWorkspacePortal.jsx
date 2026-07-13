@@ -28,9 +28,11 @@ import StaffSettingsView from "./staff-workspace/views/StaffSettingsView";
 import TasklistView from "./staff-workspace/views/TasklistView";
 
 export default function StaffWorkspacePortal({
+  sessionRole = "internal",
   sessionName = "Budi Santoso",
   sessionProfile,
   onGoHome,
+  onSelectSessionRole = () => {},
   onExit,
   defaultTab = "dashboard",
 }) {
@@ -94,7 +96,7 @@ export default function StaffWorkspacePortal({
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]" style={{ fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif' }}>
-      <TopBar sessionName={staffSessionName} onGoHome={onGoHome} />
+      <TopBar sessionRole={sessionRole} onSelectSessionRole={onSelectSessionRole} onGoHome={onGoHome} />
       <Sidebar
         activeMenu={effectiveActiveMenu}
         setActiveMenu={handleMenuChange}

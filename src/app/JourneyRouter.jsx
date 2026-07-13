@@ -110,8 +110,10 @@ export default function JourneyRouter({
     return (
       <Suspense fallback={<JourneyFallback />}>
         <StaffWorkspacePortal
+          sessionRole={sessionRole}
           sessionName={activeSessionName}
           sessionProfile={activeSessionProfile}
+          onSelectSessionRole={onSelectRole}
           onGoHome={returnToProducts}
           onExit={onLogout || returnToProducts}
         />
@@ -431,4 +433,3 @@ export default function JourneyRouter({
 
   return fallback;
 }
-
