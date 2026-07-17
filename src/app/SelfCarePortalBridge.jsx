@@ -372,7 +372,7 @@ function GuestLookupPortal({ onGoHome, sessionName }) {
   );
 }
 
-export default function SelfCarePortalBridge({ sessionRole = "external", sessionName = "Dita (External)", sessionRoleLabel = "Eksternal", onGoHome, onExit }) {
+export default function SelfCarePortalBridge({ sessionRole = "external", sessionName = "Dita (External)", sessionRoleLabel = "Eksternal", onGoHome, onExit, onSelectRole }) {
   if (sessionRole === "guest") {
     return <GuestLookupPortal sessionName={sessionName} onGoHome={onGoHome || onExit} />;
   }
@@ -388,9 +388,12 @@ export default function SelfCarePortalBridge({ sessionRole = "external", session
   return (
     <PersonalPolicyPortal
       sessionName={portalModel.sessionName}
+      sessionRole={sessionRole}
       sessionRoleLabel={sessionRoleLabel}
       onGoHome={onGoHome}
+      onGoProducts={onGoHome}
       onExit={onExit}
+      onSelectRole={onSelectRole}
       policies={portalModel.policies}
       claims={portalModel.claims}
       billingItems={portalModel.billingItems}
