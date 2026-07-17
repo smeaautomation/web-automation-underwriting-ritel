@@ -27,14 +27,24 @@ function readSsoSession() {
   }
 }
 
+function readInitialLoginRole() {
+  if (typeof window === "undefined") return "";
+  const url = new URL(window.location.href);
+  if (url.pathname !== "/login") return "";
+  const requestedRole = url.searchParams.get("role") || "guest";
+  return requestedRole === "guest" || requestedRole === "guest-internal" ? requestedRole : "";
+}
+
 export default function App() {
   const initialNavigationState = useMemo(() => resolveInitialNavigationState(), []);
   const initialSsoSession = useMemo(() => readSsoSession(), []);
+  const initialLoginRole = useMemo(() => readInitialLoginRole(), []);
   const [currentPath, setCurrentPath] = useState(() => (typeof window !== "undefined" ? window.location.pathname : "/"));
   const [activeJourney, setActiveJourney] = useState(initialNavigationState.activeJourney);
   const [sessionRole, setSessionRole] = useState(initialSsoSession?.sessionRole || initialNavigationState.sessionRole);
   const [ssoSession, setSsoSession] = useState(initialSsoSession);
-  const [showSsoLogin, setShowSsoLogin] = useState(false);
+  const [showSsoLogin, setShowSsoLogin] = useState(Boolean(initialLoginRole));
+  const [loginRole, setLoginRole] = useState(initialLoginRole || "internal");
   const allowSharedOfferJourney = useMemo(() => hasMatchingShareContext(activeJourney), [activeJourney]);
   const resolvedActiveJourney = useMemo(
     () => sanitizeJourneyForRole(activeJourney, sessionRole, { allowSharedOfferJourney }),
@@ -115,6 +125,22 @@ export default function App() {
     setSessionRole("guest");
     setActiveJourney("");
   };
+  const openSsoLogin = (nextLoginRole = "guest") => {
+    const resolvedLoginRole = nextLoginRole || "guest";
+    setLoginRole(resolvedLoginRole);
+    if (typeof window !== "undefined") {
+      window.history.pushState({}, "", `/login?role=${encodeURIComponent(resolvedLoginRole)}`);
+      setCurrentPath("/login");
+    }
+    setShowSsoLogin(true);
+  };
+  const closeSsoLogin = () => {
+    if (typeof window !== "undefined" && window.location.pathname === "/login") {
+      window.history.pushState({}, "", "/");
+      setCurrentPath("/");
+    }
+    setShowSsoLogin(false);
+  };
   const externalAccountMenuItems = [
     {
       label: "Polis",
@@ -126,11 +152,16 @@ export default function App() {
   if (showSsoLogin) {
     return (
       <SsoLoginPage
-        onBack={() => setShowSsoLogin(false)}
+        loginRole={loginRole}
+        onBack={closeSsoLogin}
         onAuthenticated={(session) => {
           setSsoSession(session);
           setSessionRole(session.sessionRole);
           setActiveJourney(session.sessionRole === "internal" ? "internal-workspace" : "");
+          if (typeof window !== "undefined" && window.location.pathname === "/login") {
+            window.history.pushState({}, "", "/");
+            setCurrentPath("/");
+          }
           setShowSsoLogin(false);
         }}
       />
@@ -174,10 +205,9 @@ export default function App() {
           sessionName={activeSessionName}
           onOpenJourney={handleOpenJourney}
           onSelectRole={setSessionRole}
-          onGuestLogin={() => setShowSsoLogin(true)}
+          onGuestLogin={openSsoLogin}
         />
       }
     />
   );
 }
-
