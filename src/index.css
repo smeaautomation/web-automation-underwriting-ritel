@@ -819,6 +819,180 @@ video {
   color: #047857;
 }
 
+.sso-login-page--centered.sso-login-page--internal {
+  overflow: auto;
+  background: #f4f7fb;
+}
+
+.sso-login-internal-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 24px 24px;
+  background: #f4f7fb;
+}
+
+.sso-login-internal-panel {
+  width: min(430px, calc(100vw - 48px));
+  min-height: 0;
+  padding: 28px 32px 24px;
+  border: 1px solid #d6e0eb;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 58px rgba(28, 48, 76, 0.1);
+  transform: scale(0.9);
+  transform-origin: center;
+}
+
+.sso-login-internal-logo {
+  width: 120px;
+  height: auto;
+}
+
+.sso-login-internal-copy {
+  margin-top: 26px;
+}
+
+.sso-login-internal-copy h1 {
+  margin: 0;
+  color: #08234c;
+  font-size: 26px;
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.sso-login-internal-copy p {
+  max-width: 330px;
+  margin: 9px 0 0;
+  color: #64778d;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.sso-login-internal-form {
+  margin-top: 22px;
+  display: grid;
+  gap: 13px;
+}
+
+.sso-login-internal-field {
+  gap: 9px;
+  color: #2d4968;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.sso-login-internal-input {
+  min-height: 54px;
+  gap: 12px;
+  padding: 0 16px;
+  border-color: #cfdbe7;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #005083;
+  box-shadow: none;
+}
+
+.sso-login-internal-input:focus-within {
+  border-color: rgba(0, 80, 131, 0.48);
+  box-shadow: 0 0 0 4px rgba(0, 80, 131, 0.08);
+}
+
+.sso-login-page--internal .sso-login-internal-input input {
+  color: #08234c;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sso-login-page--internal .sso-login-internal-input input::placeholder {
+  color: #9aa9bd;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sso-login-internal-password-toggle {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #005083;
+  cursor: pointer;
+}
+
+.sso-login-internal-password-toggle:hover,
+.sso-login-internal-password-toggle:focus-visible {
+  background: rgba(0, 80, 131, 0.08);
+  outline: 0;
+}
+
+.sso-login-internal-error {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.sso-login-internal-primary {
+  min-height: 52px;
+  margin-top: 2px;
+  border-radius: 12px;
+  background: #ffa318;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 14px 30px rgba(245, 158, 11, 0.22);
+}
+
+.sso-login-page--internal .sso-login-internal-primary:disabled {
+  background: #c8d3df;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.sso-login-internal-back {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px auto 0;
+  border: 0;
+  background: transparent;
+  color: #005083;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sso-login-internal-back:hover,
+.sso-login-internal-back:focus-visible {
+  color: #003f6b;
+  outline: 0;
+}
+
+.sso-login-internal-footer {
+  min-height: 38px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #dee7f0;
+  color: #005083;
+  font-size: 14px;
+  font-weight: 800;
+}
+
 .production-home-stage {
   position: relative;
   flex: 1;

@@ -32,13 +32,15 @@ export default function SsoLoginPage({ loginRole = "internal", onAuthenticated, 
   const crmidReady = crmid.trim().length > 0;
   const passwordReady = password.trim().length >= 6;
   const isGuestExternalLogin = loginRole === "guest";
+  const isGuestInternalLogin = loginRole === "guest-internal";
   const selectedRoleLabel = resolveLoginRoleLabel(loginRole);
 
   function handleSelectRole(roleKey) {
     setRoleMenuOpen(false);
-    if (roleKey === "guest") return;
+    if (roleKey === loginRole) return;
     if (typeof window !== "undefined") {
-      window.location.href = `/?role=${encodeURIComponent(roleKey)}`;
+      const nextPath = roleKey === "guest" || roleKey === "guest-internal" ? "/login" : "/";
+      window.location.href = `${nextPath}?role=${encodeURIComponent(roleKey)}`;
     }
   }
 
@@ -113,7 +115,7 @@ export default function SsoLoginPage({ loginRole = "internal", onAuthenticated, 
                       key={item.key}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={item.key === "guest"}
+                      aria-checked={item.key === loginRole}
                       onClick={() => handleSelectRole(item.key)}
                     >
                       {item.label}
@@ -199,6 +201,140 @@ export default function SsoLoginPage({ loginRole = "internal", onAuthenticated, 
                 <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
               </button>
             </form>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (isGuestInternalLogin) {
+    return (
+      <main className="sso-login-page sso-login-page--centered sso-login-page--internal">
+        <header className="production-home-nav production-home-nav--products sso-login-product-header" aria-label="Header login">
+          <div className="production-home-nav__brand">
+            <img src={PRODUCTION_ASSETS.danantara} alt="Danantara Indonesia" />
+            <img src={PRODUCTION_ASSETS.jasindoWhite} alt="Asuransi Jasindo" />
+          </div>
+          <nav className="production-home-nav__center" aria-label="Navigasi utama">
+            <button type="button" onClick={onBack}>
+              <Home size={16} strokeWidth={2.4} aria-hidden="true" />
+              <span>Beranda</span>
+            </button>
+            <button type="button" className="is-active" onClick={onBack}>
+              <Sparkles size={16} strokeWidth={2.4} aria-hidden="true" />
+              <span>Produk</span>
+            </button>
+          </nav>
+          <div className="production-home-nav__actions">
+            <div className="production-view-as">
+              <button
+                type="button"
+                className="production-view-as__button"
+                aria-label={`Pilih akses: ${selectedRoleLabel}`}
+                aria-expanded={roleMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setRoleMenuOpen((value) => !value)}
+              >
+                <span className="production-view-as__label">Akses</span>
+                <span className="production-view-as__value">{selectedRoleLabel}</span>
+                <ChevronDown size={15} strokeWidth={2.4} className={`production-view-as__chevron ${roleMenuOpen ? "is-open" : ""}`} aria-hidden="true" />
+              </button>
+              {roleMenuOpen ? (
+                <div className="production-menu production-menu--role" role="menu" aria-label="Pilih akses">
+                  {SESSION_OPTIONS.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={item.key === loginRole}
+                      onClick={() => handleSelectRole(item.key)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <button type="button" className="production-home-language" aria-label="Bahasa Indonesia">
+              <span className="production-language__flag" aria-hidden="true" />
+              <span>ID</span>
+            </button>
+            <button type="button" className="production-home-login" onClick={() => document.getElementById("sso-crmid")?.focus()}>
+              <LogIn size={18} strokeWidth={2.4} aria-hidden="true" />
+              <span>Masuk</span>
+            </button>
+          </div>
+        </header>
+        <section className="sso-login-internal-shell" aria-label="Login internal">
+          <div className="sso-login-internal-panel">
+            <img src={PRODUCTION_ASSETS.jasindoPositive} alt="Asuransi Jasindo" className="sso-login-internal-logo" />
+            <div className="sso-login-internal-copy">
+              <h1>Masuk ke akun Anda</h1>
+              <p>Gunakan CRMID dan password untuk melanjutkan.</p>
+            </div>
+
+            <form className="sso-login-internal-form" onSubmit={handleLogin}>
+              <label className="sso-login-field sso-login-internal-field">
+                <span>CRMID</span>
+                <div className="sso-login-input sso-login-internal-input">
+                  <UserRound size={22} strokeWidth={2.1} aria-hidden="true" />
+                  <input
+                    id="sso-crmid"
+                    type="text"
+                    value={crmid}
+                    onChange={(event) => {
+                      setCrmid(event.target.value);
+                      setError("");
+                    }}
+                    placeholder="Masukkan CRMID"
+                    autoComplete="username"
+                  />
+                </div>
+              </label>
+
+              <label className="sso-login-field sso-login-internal-field">
+                <span>Password</span>
+                <div className="sso-login-input sso-login-internal-input">
+                  <KeyRound size={22} strokeWidth={2.1} aria-hidden="true" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      setError("");
+                    }}
+                    placeholder="Masukkan password"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="sso-login-internal-password-toggle"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                    title={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  >
+                    {showPassword ? <EyeOff size={22} strokeWidth={2.4} aria-hidden="true" /> : <Eye size={22} strokeWidth={2.4} aria-hidden="true" />}
+                  </button>
+                </div>
+              </label>
+
+              {error ? <div className="sso-login-error sso-login-internal-error">{error}</div> : null}
+
+              <button type="submit" className="sso-login-primary sso-login-internal-primary" disabled={!crmidReady || !passwordReady}>
+                <span>Masuk</span>
+                <ArrowRight size={22} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            </form>
+
+            <button type="button" className="sso-login-internal-back" onClick={onBack}>
+              <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+              <span>Kembali ke beranda</span>
+            </button>
+
+            <footer className="sso-login-internal-footer">
+              <ShieldCheck size={18} strokeWidth={2.25} aria-hidden="true" />
+              <span>Login aman Asuransi Jasindo</span>
+            </footer>
           </div>
         </section>
       </main>
