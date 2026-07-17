@@ -647,8 +647,8 @@ video {
 .production-home-login {
   gap: 9px;
   padding: 0 17px;
-  background: #064071;
-  box-shadow: 0 14px 28px rgba(4, 30, 66, 0.22);
+  background: rgba(6, 64, 113, 0.56);
+  box-shadow: none;
   font-size: 16px;
 }
 
