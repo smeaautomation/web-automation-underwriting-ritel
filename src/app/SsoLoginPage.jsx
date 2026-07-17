@@ -32,7 +32,7 @@ export default function SsoLoginPage({ loginRole = "internal", onAuthenticated, 
   const crmidReady = crmid.trim().length > 0;
   const passwordReady = password.trim().length >= 6;
   const isGuestExternalLogin = loginRole === "guest";
-  const selectedRoleLabel = resolveLoginRoleLabel("guest");
+  const selectedRoleLabel = resolveLoginRoleLabel(loginRole);
 
   function handleSelectRole(roleKey) {
     setRoleMenuOpen(false);
