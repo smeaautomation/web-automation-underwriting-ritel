@@ -1866,6 +1866,7 @@ export default function MotorLatestExact({
   onOperatingSignal = () => {},
   accountMenuItems = [],
   onSelectRole = null,
+  sessionRole = "external",
 }: {
   onExit?: () => void;
   sessionName?: string;
@@ -1876,6 +1877,7 @@ export default function MotorLatestExact({
   onOperatingSignal?: (signal: any) => void;
   accountMenuItems?: Array<{ label: string; onClick: () => void; primary?: boolean }>;
   onSelectRole?: ((role: string) => void) | null;
+  sessionRole?: string;
 }) {
   const initialFlowUrlState = useMemo(() => readVehicleFlowUrlState(), []);
   const [screen, setScreen] = useState<"catalog" | "flow">("flow");
@@ -4384,7 +4386,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         feedback={shareFeedback}
       />
       <ProductionHeader
-        sessionRole={isInternalMode ? "internal" : isGuestExternalSession ? "guest" : "external"}
+        sessionRole={isInternalMode ? "internal" : isGuestExternalSession ? "guest" : sessionRole}
         sessionName={displayUserName}
         onOpenProducts={returnToLauncher}
         onSelectRole={(nextRole: string) => {
@@ -5027,7 +5029,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     </div>
   );
 }
-
 
 
 

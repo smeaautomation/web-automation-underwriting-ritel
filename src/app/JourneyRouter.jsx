@@ -151,6 +151,7 @@ export default function JourneyRouter({
           sessionProfile={isAuthenticatedCustomerSession ? activeSessionProfile : null}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
+          sessionRole={sessionRole}
           onOpenPolicies={() => openJourney("self-care-portal")}
         />
       </Suspense>
@@ -187,6 +188,7 @@ export default function JourneyRouter({
           sessionProfile={isAuthenticatedCustomerSession ? activeSessionProfile : null}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
+          sessionRole={sessionRole}
           onOpenPolicies={() => openJourney("self-care-portal")}
         />
       </Suspense>
@@ -258,7 +260,7 @@ export default function JourneyRouter({
       <Suspense fallback={<JourneyFallback />}>
         <LifeGuardInternalPrototype
           entryMode="external"
-          sessionRole="guest"
+          sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
@@ -274,7 +276,7 @@ export default function JourneyRouter({
       <Suspense fallback={<JourneyFallback />}>
         <TripGuardInternalPrototype
           entryMode="external"
-          sessionRole="guest"
+          sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
@@ -290,7 +292,7 @@ export default function JourneyRouter({
       <Suspense fallback={<JourneyFallback />}>
         <EduProtectInternalPrototype
           entryMode="external"
-          sessionRole="guest"
+          sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
@@ -306,7 +308,7 @@ export default function JourneyRouter({
       <Suspense fallback={<JourneyFallback />}>
         <TravelSafeInternalPrototype
           entryMode="external"
-          sessionRole="guest"
+          sessionRole={sessionRole}
           sessionName={activeSessionName}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
@@ -341,6 +343,7 @@ export default function JourneyRouter({
           sessionProfile={isAuthenticatedCustomerSession ? activeSessionProfile : null}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
+          sessionRole={sessionRole}
           accountMenuItems={externalAccountMenuItems}
         />
       </Suspense>
@@ -387,6 +390,7 @@ export default function JourneyRouter({
           sessionProfile={isAuthenticatedCustomerSession ? activeSessionProfile : null}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
+          sessionRole={sessionRole}
           accountMenuItems={externalAccountMenuItems}
         />
       </Suspense>
@@ -403,6 +407,7 @@ export default function JourneyRouter({
           sessionProfile={isAuthenticatedCustomerSession ? activeSessionProfile : null}
           onExit={returnToProducts}
           onSelectRole={onSelectRole}
+          sessionRole={sessionRole}
           accountMenuItems={externalAccountMenuItems}
         />
       </Suspense>
@@ -418,6 +423,7 @@ export default function JourneyRouter({
           sessionRoleLabel={resolveRoleLabel(sessionRole)}
           onGoHome={returnToProducts}
           onExit={returnToProducts}
+          onSelectRole={onSelectRole}
         />
       </Suspense>
     );

@@ -2527,6 +2527,7 @@ export default function PropertyStepOneFrontendCompact({
   operatingRecord = null,
   onOperatingSignal = () => {},
   sessionProfile = null,
+  sessionRole = "external",
   onSelectRole = null,
 }) {
   const availablePropertyTypes = useMemo(() => {
@@ -3483,7 +3484,7 @@ export default function PropertyStepOneFrontendCompact({
       <IndicationModal open={showIndicationModal} onClose={() => { setShowIndicationModal(false); setShareFeedback(""); }} onOpenIndicativeOffer={() => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); }} onOpenFinalOffer={internalStep === 2 ? () => { setExternalViewerMode("customer"); setShowIndicationModal(false); setExternalView("offer-indicative"); openShareWindow(shareUrl); } : null} customerName={effectiveCustomerName} shareUrl={shareUrl} onShowQrInfo={() => setQrInfoVisible((prev) => !prev)} onCopyLink={handleCopyLink} copyStatus={shareFeedback} shareLabel={activeVariant.shareLabel} shareSubject={activeVariant.shareSubject} />
 
       <ProductionHeader
-        sessionRole={isInternalMode ? "internal" : sessionProfile?.authenticated ? "external" : "guest"}
+        sessionRole={isInternalMode ? "internal" : sessionProfile?.authenticated ? sessionRole : "guest"}
         sessionName={isInternalMode ? sessionName : sessionProfile?.authenticated ? sessionName : "Tamu (Tanpa Login)"}
         onOpenProducts={() => {
           if (embedded && onExit) onExit();
@@ -3969,7 +3970,6 @@ export default function PropertyStepOneFrontendCompact({
     </div>
   );
 }
-
 
 
 

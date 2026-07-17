@@ -53,3 +53,29 @@ video {
 .clamp-2 {
   -webkit-line-clamp: 2;
 }
+
+.portal-production-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  width: 100%;
+  box-shadow: 0 16px 34px rgba(4, 30, 66, 0.16);
+}
+
+.portal-sidebar {
+  top: 96px;
+}
+
+.portal-page-shell {
+  padding-top: 96px;
+}
+
+@media (max-width: 920px) {
+  .portal-sidebar {
+    top: 112px;
+  }
+
+  .portal-page-shell {
+    padding-top: 112px;
+  }
+}

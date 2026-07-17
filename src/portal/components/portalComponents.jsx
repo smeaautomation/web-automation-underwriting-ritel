@@ -1,53 +1,79 @@
-import React from "react";
-import { Bell, ChevronDown, FileCheck2, FileSearch, Gauge, Headphones, Home, LayoutGrid, List, LogOut, Package, ReceiptText, Search, Settings, Shield } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronDown, FileCheck2, FileSearch, Gauge, Headphones, Home, LayoutGrid, List, LogIn, LogOut, ReceiptText, Search, Settings, Share2, Shield } from "lucide-react";
 import { PRODUCTION_ASSETS } from "../../app/productionAssets.js";
+import { SESSION_OPTIONS } from "../../app/sessionConfig.js";
 import { cls, formatRupiah, statusClass } from "../portalUtils.js";
 
-export function AppLogo() {
+export function AppLogo({ className = "production-header__brand" }) {
   return (
-    <div className="production-header__brand">
+    <div className={className}>
       <img src={PRODUCTION_ASSETS.danantara} alt="Danantara Indonesia" />
       <img src={PRODUCTION_ASSETS.jasindoWhite} alt="Asuransi Jasindo" />
     </div>
   );
 }
 
-export function TopBar({ sessionName, onGoHome }) {
+export function TopBar({ sessionRole = "external", onGoHome, onGoProducts, onSelectRole, onLogin }) {
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const selectedRoleLabel = SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Eksternal";
+  const handleOpenProducts = onGoProducts || onGoHome || (() => {});
+
   return (
-    <header className="production-header fixed left-0 right-0 top-0 z-30 h-[76px] shadow-sm">
-      <div className="production-header__inner h-full">
-        <AppLogo />
+    <header className="production-home-nav production-home-nav--products portal-production-nav">
+      <AppLogo className="production-home-nav__brand" />
 
-        <nav className="production-nav" aria-label="Navigasi utama">
-          <button type="button" onClick={onGoHome} className="production-nav__item">
-            <Home size={16} strokeWidth={2.2} aria-hidden="true" />
-            <span>Beranda</span>
-          </button>
-          <button type="button" className="production-nav__item is-active" aria-current="page">
-            <Package size={16} strokeWidth={2.2} aria-hidden="true" />
-            <span>Produk</span>
-          </button>
-        </nav>
+      <nav className="production-home-nav__center" aria-label="Navigasi utama">
+        <button type="button" onClick={onGoHome || (() => {})}>
+          <Home size={16} strokeWidth={2.4} aria-hidden="true" />
+          <span>Beranda</span>
+        </button>
+        <button type="button" className="is-active" onClick={handleOpenProducts} aria-current="page">
+          <Share2 size={16} strokeWidth={2.4} aria-hidden="true" />
+          <span>Produk</span>
+        </button>
+      </nav>
 
-        <div className="production-actions">
-          <button type="button" className="production-language" aria-label="Bahasa Indonesia">
-            <span className="production-language__flag" aria-hidden="true" />
-            <span>ID</span>
+      <div className="production-home-nav__actions">
+        <div className="production-view-as">
+          <button
+            type="button"
+            className="production-view-as__button"
+            aria-label={`Pilih akses: ${selectedRoleLabel}`}
+            aria-expanded={roleMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setRoleMenuOpen((value) => !value)}
+          >
+            <span className="production-view-as__label">Akses</span>
+            <span className="production-view-as__value">{selectedRoleLabel}</span>
+            <ChevronDown size={15} strokeWidth={2.4} className={`production-view-as__chevron ${roleMenuOpen ? "is-open" : ""}`} aria-hidden="true" />
           </button>
-          <button type="button" className="grid min-h-11 min-w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15" aria-label="Buka notifikasi">
-            <Bell className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <div className="relative">
-            <button
-              type="button"
-              className="production-profile"
-              aria-label={`Akun ${sessionName}`}
-            >
-              <span className="production-profile__badge">ID</span>
-              <span>{sessionName}</span>
-            </button>
-          </div>
+          {roleMenuOpen ? (
+            <div className="production-menu production-menu--role" role="menu" aria-label="Pilih akses">
+              {SESSION_OPTIONS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={sessionRole === item.key}
+                  onClick={() => {
+                    setRoleMenuOpen(false);
+                    onSelectRole?.(item.key);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
+        <button type="button" className="production-home-language" aria-label="Bahasa Indonesia">
+          <span className="production-language__flag" aria-hidden="true" />
+          <span>ID</span>
+        </button>
+        <button type="button" className="production-home-login" onClick={onLogin || (() => {})}>
+          <LogIn size={18} strokeWidth={2.4} aria-hidden="true" />
+          <span>Masuk</span>
+        </button>
       </div>
     </header>
   );
@@ -64,7 +90,7 @@ export function Sidebar({ activeMenu, setActiveMenu, badges = {} }) {
   ];
 
   return (
-    <aside className="fixed bottom-0 left-0 top-[76px] z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
+    <aside className="portal-sidebar fixed bottom-0 left-0 z-20 hidden w-[270px] border-r border-[#D9E1EA] bg-white md:flex md:flex-col">
       <nav className="flex-1 space-y-2 px-3 py-5">
         {menus.map((item) => {
           const Icon = item.icon;
@@ -140,7 +166,7 @@ export function MobileTabs({ activeMenu, setActiveMenu, badges = {} }) {
 
 export function PageShell({ children }) {
   return (
-    <main className="min-h-screen bg-white pt-[76px] md:pl-[270px]">
+    <main className="portal-page-shell min-h-screen bg-white md:pl-[270px]">
       <div className="px-3 py-3 md:px-[22px] md:py-5">{children}</div>
     </main>
   );

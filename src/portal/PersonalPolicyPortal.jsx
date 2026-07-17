@@ -12,8 +12,11 @@ import { SettingsView } from "./views/SettingsView.jsx";
 
 export default function PersonalPolicyPortal({
   sessionName = "ayu1797",
+  sessionRole = "external",
   onGoHome,
+  onGoProducts,
   onExit,
+  onSelectRole,
   policies: incomingPolicies,
   claims: incomingClaims,
   billingItems: incomingBillingItems,
@@ -70,7 +73,7 @@ export default function PersonalPolicyPortal({
 
   return (
     <div className="min-h-screen bg-white text-[#041E42]">
-      <TopBar sessionName={sessionName} onGoHome={onGoHome} onExit={onExit} />
+      <TopBar sessionRole={sessionRole} onGoHome={onGoHome} onGoProducts={onGoProducts} onExit={onExit} onSelectRole={onSelectRole} />
       <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
       <PageShell>
         <MobileTabs activeMenu={activeMenu} setActiveMenu={handleMenuChange} badges={sidebarBadges} />
