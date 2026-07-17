@@ -20,6 +20,7 @@ import AddPartnerView from "./staff-workspace/views/AddPartnerView";
 import AddUserView from "./staff-workspace/views/AddUserView";
 import ClaimHistoryView from "./staff-workspace/views/ClaimHistoryView";
 import DashboardView from "./staff-workspace/views/DashboardView";
+import EPolicyEvidenceView from "./staff-workspace/views/EPolicyEvidenceView";
 import MasterDataView from "./staff-workspace/views/MasterDataView";
 import OfferProductsView from "./staff-workspace/views/OfferProductsView";
 import PolicyTransactionsView from "./staff-workspace/views/PolicyTransactionsView";
@@ -86,6 +87,7 @@ export default function StaffWorkspacePortal({
     if (effectiveActiveMenu === "buat-penawaran" && canAccessOfferMenu) return <OfferProductsView />;
     if (effectiveActiveMenu === "add-partner") return <AddPartnerView />;
     if (effectiveActiveMenu === "promotion") return <PromotionView />;
+    if (effectiveActiveMenu === "epolicy") return <EPolicyEvidenceView />;
     if (effectiveActiveMenu === "transaksi-polis") return <PolicyTransactionsView staffRole={staffRole} />;
     if (effectiveActiveMenu === "riwayat-klaim") return <ClaimHistoryView staffRole={staffRole} branch={staffBranch} />;
     if (effectiveActiveMenu === "add-user" && canManageUsers) return <AddUserView />;

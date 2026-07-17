@@ -1,4 +1,4 @@
-import { CreditCard, FileCheck2, FilePlus2, FileSearch, Gauge, ListTodo, Settings, User } from "lucide-react";
+import { ClipboardCheck, CreditCard, FileCheck2, FilePlus2, FileSearch, Gauge, ListTodo, Settings, User } from "lucide-react";
 
 export const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dasbor", icon: Gauge },
@@ -6,6 +6,7 @@ export const STAFF_NAV_ITEMS = [
   { key: "buat-penawaran", slug: "buat-penawaran", label: "Penawaran", icon: FilePlus2 },
   { key: "add-partner", slug: "add-partner", label: "Rekanan", icon: User },
   { key: "promotion", slug: "promotion", label: "Promosi", icon: CreditCard },
+  { key: "epolicy", slug: "epolicy", label: "Otorisasi Polis", icon: ClipboardCheck },
   { key: "transaksi-polis", slug: "transaksi-polis", label: "Polis", icon: FileCheck2 },
   { key: "riwayat-klaim", slug: "riwayat-klaim", label: "Klaim", icon: FileSearch },
   { key: "add-user", slug: "add-user", label: "Add User", icon: User },
