@@ -7,12 +7,10 @@ import { clearSharedJourneyParams } from "./journeyAccess.js";
 import { PRODUCTION_ASSETS, productionImageFor } from "./productionAssets.js";
 import { SESSION_OPTIONS } from "./sessionConfig.js";
 
-const HOME_SESSION_OPTIONS = SESSION_OPTIONS.map((item) =>
-  item.key === "guest" ? { ...item, label: "Tanpa login" } : item,
-);
+const HOME_SESSION_OPTIONS = SESSION_OPTIONS;
 
 function resolveHomeSessionLabel(sessionRole) {
-  return HOME_SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa login";
+  return HOME_SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa Login Eks";
 }
 
 function HomeLikeHeader({
@@ -27,8 +25,8 @@ function HomeLikeHeader({
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const selectedRoleLabel = resolveHomeSessionLabel(sessionRole);
   const openSessionDestination = () => {
-    if (sessionRole === "guest") {
-      onGuestLogin();
+    if (sessionRole === "guest" || sessionRole === "guest-internal") {
+      onGuestLogin(sessionRole);
       return;
     }
     onOpenJourney(sessionRole === "internal" ? "internal-workspace" : "self-care-portal");

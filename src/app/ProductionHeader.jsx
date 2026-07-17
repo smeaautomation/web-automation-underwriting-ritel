@@ -13,10 +13,10 @@ export default function ProductionHeader({
   onSimulate = null,
 }) {
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const selectedRoleLabel = SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa Login";
+  const selectedRoleLabel = SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa Login Eks";
   const openSessionDestination = () => {
-    if (sessionRole === "guest") {
-      onGuestLogin?.();
+    if (sessionRole === "guest" || sessionRole === "guest-internal") {
+      onGuestLogin?.(sessionRole);
       return;
     }
     onOpenJourney?.(sessionRole === "internal" ? "internal-workspace" : "self-care-portal");

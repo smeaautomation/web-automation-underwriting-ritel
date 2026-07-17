@@ -3,7 +3,7 @@ import { readVehicleSharePayload } from "../vehicleShareTokenStore.js";
 
 export const SESSION_ROLE_STORAGE_KEY = "underwriting-demo-session-role";
 
-const PUBLIC_URL_SESSION_ROLES = new Set(["external", "partner", "guest"]);
+const PUBLIC_URL_SESSION_ROLES = new Set(["external", "partner", "guest", "guest-internal"]);
 const INTERNAL_ONLY_JOURNEYS = new Set([
   "review-internal",
   "internal-workspace",
@@ -208,6 +208,7 @@ export function clearSharedJourneyParams() {
 export function resolveRoleLabel(sessionRole) {
   if (sessionRole === "internal") return "Internal";
   if (sessionRole === "external") return "Eksternal";
-  if (sessionRole === "partner") return "Partner";
-  return "Tanpa Login";
+  if (sessionRole === "partner") return "Rekanan";
+  if (sessionRole === "guest-internal") return "Tanpa Login Int";
+  return "Tanpa Login Eks";
 }
