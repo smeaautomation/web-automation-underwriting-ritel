@@ -51,9 +51,7 @@ const PRODUCTION_ASSETS = {
   danantara: "/production-assets/danantara.57629308.png",
   jasindoWhite: "/production-assets/jasindo-white-all.814f5299.png",
 };
-const HEADER_SESSION_OPTIONS = SESSION_OPTIONS.map((item) =>
-  item.key === "guest" ? { ...item, label: "Tanpa login" } : item,
-);
+const HEADER_SESSION_OPTIONS = SESSION_OPTIONS;
 
 const STAFF_NAV_ITEMS = [
   { key: "dashboard", slug: "dashboard", label: "Dasbor", icon: Gauge },

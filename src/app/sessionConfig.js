@@ -2,7 +2,8 @@ export const SESSION_OPTIONS = [
   { key: "internal", label: "Internal" },
   { key: "external", label: "Eksternal" },
   { key: "partner", label: "Rekanan" },
-  { key: "guest", label: "Tanpa Login" },
+  { key: "guest", label: "Tanpa Login Eks" },
+  { key: "guest-internal", label: "Tanpa Login Int" },
 ];
 
 export function resolveSessionName(sessionRole) {
