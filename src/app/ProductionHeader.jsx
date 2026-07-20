@@ -1,5 +1,6 @@
 import { ChevronDown, Home, LogIn, Share2 } from "lucide-react";
 import { useState } from "react";
+import { ToolbarIconButton, ToolbarRoleMenu } from "../components/ToolbarControls.jsx";
 import { SESSION_OPTIONS } from "./sessionConfig.js";
 import { PRODUCTION_ASSETS } from "./productionAssets.js";
 
@@ -13,6 +14,7 @@ export default function ProductionHeader({
   onSimulate = null,
 }) {
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [switchRoleMenuOpen, setSwitchRoleMenuOpen] = useState(false);
   const selectedRoleLabel = SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa Login Eks";
   const openSessionDestination = () => {
     if (sessionRole === "guest" || sessionRole === "guest-internal") {
@@ -41,6 +43,25 @@ export default function ProductionHeader({
       </nav>
 
       <div className="production-home-nav__actions">
+        {onSimulate ? <ToolbarIconButton title="Simulasi" onClick={onSimulate} className="production-home-simulate" /> : null}
+        {onSimulate ? (
+          <ToolbarRoleMenu
+            title={`Switch role: ${selectedRoleLabel}`}
+            open={switchRoleMenuOpen}
+            onToggle={() => {
+              setRoleMenuOpen(false);
+              setSwitchRoleMenuOpen((value) => !value);
+            }}
+            options={SESSION_OPTIONS}
+            selectedKey={sessionRole}
+            onSelect={(role) => {
+              setSwitchRoleMenuOpen(false);
+              onSelectRole(role);
+            }}
+            className="production-home-role-switcher"
+            menuClassName="production-home-role-switcher__menu"
+          />
+        ) : null}
         <div className="production-view-as">
           <button
             type="button"
@@ -48,7 +69,10 @@ export default function ProductionHeader({
             aria-label={`Pilih akses: ${selectedRoleLabel}`}
             aria-expanded={roleMenuOpen}
             aria-haspopup="menu"
-            onClick={() => setRoleMenuOpen((value) => !value)}
+            onClick={() => {
+              setSwitchRoleMenuOpen(false);
+              setRoleMenuOpen((value) => !value);
+            }}
           >
             <span className="production-view-as__label">Akses</span>
             <span className="production-view-as__value">{selectedRoleLabel}</span>
