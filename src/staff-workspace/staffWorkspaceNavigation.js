@@ -34,6 +34,7 @@ export function roleOptionsForStaffRole(assignedRole) {
 export function canAccessStaffMenu(staffRole, menuKey) {
   const role = normalizeStaffRole(staffRole);
   if (menuKey === "buat-penawaran") return role === "Maker";
+  if (menuKey === "epolicy") return role === "Checker" || role === "Approver";
   if (menuKey === "master-data" || menuKey === "settings" || menuKey === "add-user") return role !== "Maker";
   return true;
 }

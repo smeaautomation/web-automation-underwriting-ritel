@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   STAFF_NAV_ITEMS,
+  canAccessStaffMenu,
   getAvailableStaffNavItems,
   portalMenuUrlFromUrl,
   readPortalMenuFromUrl,
@@ -69,7 +70,15 @@ test("staff menus follow active role permissions", () => {
   assert.equal(makerMenus.includes("buat-penawaran"), true);
   assert.equal(makerMenus.includes("master-data"), false);
   assert.equal(makerMenus.includes("settings"), false);
+  assert.equal(makerMenus.includes("epolicy"), false);
   assert.equal(approverMenus.includes("buat-penawaran"), false);
+  assert.equal(approverMenus.includes("epolicy"), true);
   assert.equal(approverMenus.includes("master-data"), true);
   assert.equal(approverMenus.includes("settings"), true);
+});
+
+test("e-policy is limited to checker and approver in the POC", () => {
+  assert.equal(canAccessStaffMenu("Maker", "epolicy"), false);
+  assert.equal(canAccessStaffMenu("Checker", "epolicy"), true);
+  assert.equal(canAccessStaffMenu("Approver", "epolicy"), true);
 });
