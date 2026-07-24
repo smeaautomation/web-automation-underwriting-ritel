@@ -1,13 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ClipboardCheck, ExternalLink, Eye, FileCheck2, FileText, History, KeyRound, Send, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, ClipboardCheck, ExternalLink, Eye, FileText, History, KeyRound, Send, ShieldCheck, X } from "lucide-react";
 
 import { InternalListPageIntro, InternalTableShell, ListFilterPanel, StatusPill } from "../../portal/internal/internalListComponents.jsx";
-import { INTERNAL_LIST_TABLE_STYLES } from "../../portal/internal/internalListSemantics.js";
+import { INTERNAL_LIST_TABLE_STYLES, productCategory } from "../../portal/internal/internalListSemantics.js";
 import { cls } from "../../portal/internal/menuUtils.js";
 
-const DEMO_TOKEN = "demo-travel-poc-2047941002600013";
-const PUBLIC_VERIFY_URL = `/verify/${DEMO_TOKEN}`;
+const DEMO_TOKEN = "TGpbdRK92xsctYigcE0mMJzDz31DW1iqz2bIxTJCK-c";
 const CURRENT_USER_NAME = "Ridho Priutomo";
 
 const DEMO_E_POLICY = {
@@ -19,9 +18,9 @@ const DEMO_E_POLICY = {
     period: "05 Juni 2026 - 05 Juni 2027",
     expiresAt: "05 Juni 2027",
     ePolicyStatus: "Valid",
-    signatureStatus: "Ditandatangani",
+    signatureStatus: "Diterbitkan",
     qrStatus: "QR Aktif",
-    mandateStatus: "Mandat Aktif",
+    approvalStatus: "Persetujuan Aktif",
     approvalId: "APR-TRV-2026-001",
     deliveryStatus: "Terkirim",
     issuedAt: "05 Juni 2026, 14.51 WIB",
@@ -30,21 +29,26 @@ const DEMO_E_POLICY = {
     verificationRef: "VRF-20260605-204794-00013",
     storageKey: "epolicy/retail/travel/2026/06/2047941002600013-555-000.pdf",
     hash: "76a3dc3e4b6021b880a102b231eb3d38361af747af3540a449ab57e4ba97059f",
-    signerName: CURRENT_USER_NAME,
-    signerTitle: "Group Head Underwriting Ritel",
-    mandateNumber: "MDT-RET-2026-0007",
-    mandateDate: "03 Juni 2026",
-    mandatePeriod: "01 Juni 2026 - 31 Desember 2026",
+    publicToken: DEMO_TOKEN,
     deliveryChannel: "Email / WhatsApp / aplikasi",
     deliveryTarget: "Masked customer/channel reference",
     auditEvents: [
-      ["05 Juni 2026, 14.49.08 WIB", "POLICY_SERVICE", "Validasi data polis", "Data produk, periode, nomor polis, dan kanal penerbitan valid"],
-      ["05 Juni 2026, 14.50.32 WIB", "PDF_SERVICE", "Membentuk PDF final", "PDF final dibuat dari spesimen yang terhubung ke approval aktif"],
-      ["05 Juni 2026, 14.51.05 WIB", "SIGNATURE_RULE", "Menerapkan mandat penandatangan", "Mandat aktif cocok dengan produk, spesimen, dan kanal penerbitan"],
+      ["05 Juni 2026, 14.49.08 WIB", "POLICY_SERVICE", "Validasi data polis", "Data produk, periode, nomor polis, dan kanal penerbitan tercatat"],
+      ["05 Juni 2026, 14.50.32 WIB", "PDF_SERVICE", "Membentuk PDF final", "PDF final dibuat dari spesimen yang terhubung ke persetujuan aktif"],
+      ["05 Juni 2026, 14.51.05 WIB", "AUTHORIZATION_CHECK", "Memvalidasi persetujuan internal", "ID approval, spesimen, produk, dan kanal penerbitan sesuai"],
       ["05 Juni 2026, 14.51.24 WIB", "HASH_SERVICE", "Merekam fingerprint dokumen", "SHA-256 final tersimpan dan menjadi dasar verifikasi file"],
       ["05 Juni 2026, 14.52.10 WIB", "DELIVERY_SERVICE", "Mengirim e-policy", "Dokumen tersedia untuk kanal distribusi dan halaman QR aktif"],
     ],
   };
+
+function auditEventsForPolicy(row) {
+  return [
+    [row.issuedAt, "POLICY_SERVICE", "Mencatat penerbitan polis", `Data ${row.product}, periode, dan nomor polis tercatat`],
+    [row.issuedAt, "AUTHORIZATION_CHECK", "Memvalidasi persetujuan internal", `ID approval ${row.approvalId} sesuai dengan produk ${row.product}`],
+    [row.issuedAt, "HASH_SERVICE", "Merekam fingerprint dokumen", `Fingerprint SHA-256 tercatat untuk ${row.documentId}`],
+    [row.deliveredAt, "DELIVERY_SERVICE", "Mencatat distribusi", row.deliveryStatus],
+  ];
+}
 
 const E_POLICY_ROWS = [
   DEMO_E_POLICY,
@@ -56,6 +60,7 @@ const E_POLICY_ROWS = [
     policyHolder: "Andi Pratama",
     period: "12 Juni 2026 - 12 Juni 2027",
     expiresAt: "12 Juni 2027",
+    ePolicyStatus: "Valid",
     issuedAt: "12 Juni 2026, 09.18 WIB",
     deliveredAt: "12 Juni 2026, 09.19.22 WIB",
     documentId: "DOC-204794-00014",
@@ -72,6 +77,7 @@ const E_POLICY_ROWS = [
     branch: "Kantor Cabang Jakarta",
     period: "01 Juli 2026 - 01 Juli 2027",
     expiresAt: "01 Juli 2027",
+    ePolicyStatus: "Valid",
     issuedAt: "01 Juli 2026, 11.06 WIB",
     deliveredAt: "01 Juli 2026, 11.08.40 WIB",
     documentId: "DOC-302118-00482",
@@ -90,6 +96,7 @@ const E_POLICY_ROWS = [
     branch: "Kantor Cabang Bandung",
     period: "18 Mei 2026 - 18 Mei 2027",
     expiresAt: "18 Mei 2027",
+    ePolicyStatus: "Valid",
     issuedAt: "18 Mei 2026, 15.34 WIB",
     deliveredAt: "18 Mei 2026, 15.36.05 WIB",
     documentId: "DOC-411227-00891",
@@ -128,6 +135,7 @@ const E_POLICY_ROWS = [
     policyHolder: "Dewi Lestari",
     period: "14 Juli 2026 - 14 Juli 2027",
     expiresAt: "14 Juli 2027",
+    ePolicyStatus: "Valid",
     issuedAt: "14 Juli 2026, 08.42 WIB",
     deliveredAt: "14 Juli 2026, 08.43.18 WIB",
     documentId: "DOC-204794-00126",
@@ -152,10 +160,6 @@ const E_POLICY_ROWS = [
     verificationRef: "VRF-20250710-204794-00842",
     storageKey: "epolicy/retail/travel/2025/07/2047941002500842-555-000.pdf",
     hash: "33b405c64f74d6f3152ad1a02c27ce69bc18f28c7eb1689e367c98ad41a19ac3",
-    signerName: "Siti Rahmawati",
-    mandateNumber: "MDT-RET-2025-0009",
-    mandateDate: "02 Januari 2025",
-    mandatePeriod: "02 Januari 2025 - 31 Desember 2025",
   },
   {
     ...DEMO_E_POLICY,
@@ -166,10 +170,10 @@ const E_POLICY_ROWS = [
     branch: "Kantor Cabang Semarang",
     period: "07 Juli 2026 - 07 Juli 2027",
     expiresAt: "07 Juli 2027",
-    ePolicyStatus: "Dicabut",
-    signatureStatus: "Dicabut",
+    ePolicyStatus: "Dibatalkan",
+    signatureStatus: "Diterbitkan",
     qrStatus: "QR Tidak Aktif",
-    deliveryStatus: "Dokumen Ditarik",
+    deliveryStatus: "Distribusi Dihentikan",
     approvalId: "APR-PRP-2026-002",
     issuedAt: "07 Juli 2026, 10.12 WIB",
     deliveredAt: "07 Juli 2026, 10.13.27 WIB",
@@ -177,27 +181,6 @@ const E_POLICY_ROWS = [
     verificationRef: "VRF-20260707-302118-00511",
     storageKey: "epolicy/retail/property/2026/07/3021182002600511-310-000.pdf",
     hash: "1d432c25740581bc84c3996443c58470db53b6ecab545af38140be4411b5ad12",
-  },
-  {
-    ...DEMO_E_POLICY,
-    id: "EPOL-411227-00944",
-    policyNumber: "411.227.300.26.00944/220/000",
-    product: "Jasindo Oto Plus",
-    policyHolder: "Nadia Permatasari",
-    branch: "Kantor Cabang Medan",
-    period: "16 Juli 2026 - 16 Juli 2027",
-    expiresAt: "16 Juli 2027",
-    ePolicyStatus: "Perlu Tindakan",
-    signatureStatus: "Menunggu Tanda Tangan",
-    qrStatus: "QR Tidak Aktif",
-    deliveryStatus: "Belum Dikirim",
-    issuedAt: "Belum diterbitkan",
-    deliveredAt: "Belum terkirim",
-    documentId: "DOC-411227-00944",
-    verificationRef: "Menunggu penerbitan",
-    storageKey: "Menunggu PDF final",
-    hash: "Belum tersedia",
-    approvalId: "APR-MTR-2026-003",
   },
   {
     ...DEMO_E_POLICY,
@@ -209,7 +192,7 @@ const E_POLICY_ROWS = [
     period: "17 Juli 2026 - 17 Juli 2027",
     expiresAt: "17 Juli 2027",
     ePolicyStatus: "Perlu Tindakan",
-    signatureStatus: "Gagal Ditandatangani",
+    signatureStatus: "Gagal Diterbitkan",
     qrStatus: "QR Tidak Aktif",
     deliveryStatus: "Belum Dikirim",
     issuedAt: "17 Juli 2026, 07.54 WIB",
@@ -220,14 +203,18 @@ const E_POLICY_ROWS = [
     hash: "97d49bc5db3cc2d54320cac1f85fe1245111cc0b97b54b7d419a6cb517098a80",
     approvalId: "APR-PRP-2026-002",
   },
-];
+].map((row) => ({
+  ...row,
+  publicToken: row.id === DEMO_E_POLICY.id ? DEMO_TOKEN : null,
+  auditEvents: row.id === DEMO_E_POLICY.id ? row.auditEvents : auditEventsForPolicy(row),
+}));
 
 const APPROVAL_ROWS = [
   {
     id: "APR-TRV-2026-001",
     product: "Jasindo Travel Insurance",
     specimen: "Travel Retail v1.0",
-    mandateNumber: "MDT-RET-2026-0007",
+    authorizationRef: "APR-TRV-2026-001",
     approvedBy: CURRENT_USER_NAME,
     approvedAt: "03 Juni 2026, 10.15 WIB",
     period: "01 Juni 2026 - 31 Desember 2026",
@@ -240,7 +227,7 @@ const APPROVAL_ROWS = [
     id: "APR-PRP-2026-002",
     product: "Jasindo Property",
     specimen: "Property Retail v2.1",
-    mandateNumber: "MDT-RET-2026-0011",
+    authorizationRef: "APR-PRP-2026-002",
     approvedBy: CURRENT_USER_NAME,
     approvedAt: "20 Juni 2026, 13.40 WIB",
     period: "20 Juni 2026 - 31 Desember 2026",
@@ -253,7 +240,7 @@ const APPROVAL_ROWS = [
     id: "APR-MTR-2026-003",
     product: "Jasindo Oto Plus",
     specimen: "Motor Retail v1.4",
-    mandateNumber: "MDT-RET-2026-0013",
+    authorizationRef: "APR-MTR-2026-003",
     approvedBy: CURRENT_USER_NAME,
     approvedAt: "01 Mei 2026, 09.05 WIB",
     period: "01 Mei 2026 - 31 Juli 2026",
@@ -266,7 +253,7 @@ const APPROVAL_ROWS = [
     id: "APR-TRV-2025-009",
     product: "Jasindo Travel Insurance",
     specimen: "Travel Retail v0.9",
-    mandateNumber: "MDT-RET-2025-0009",
+    authorizationRef: "APR-TRV-2025-009",
     approvedBy: "Siti Rahmawati",
     approvedAt: "02 Januari 2025, 09.30 WIB",
     period: "02 Januari 2025 - 31 Desember 2025",
@@ -278,11 +265,11 @@ const APPROVAL_ROWS = [
 ];
 
 const STATUS_FILTERS = [
-  { key: "all", label: "Semua (10)" },
+  { key: "all", label: "Semua (9)" },
   { key: "valid", label: "Valid (5)" },
-  { key: "action", label: "Perlu Tindakan (3)" },
+  { key: "action", label: "Perlu Tindakan (2)" },
   { key: "expired", label: "Kedaluwarsa (1)" },
-  { key: "revoked", label: "Dicabut (1)" },
+  { key: "cancelled", label: "Dibatalkan (1)" },
 ];
 
 const APPROVAL_STATUS_FILTERS = [
@@ -290,13 +277,6 @@ const APPROVAL_STATUS_FILTERS = [
   { key: "mine", label: "Persetujuan Saya (3)" },
   { key: "active", label: "Aktif (3)" },
   { key: "expired", label: "Kedaluwarsa (1)" },
-];
-
-const CATEGORY_FILTERS = [
-  { key: "Semua", label: "Semua", icon: FileText },
-  { key: "Travel", label: "Travel", icon: ShieldCheck },
-  { key: "Properti", label: "Properti", icon: FileCheck2 },
-  { key: "Kendaraan", label: "Kendaraan", icon: KeyRound },
 ];
 
 function shortHash(value) {
@@ -308,20 +288,20 @@ function shortHash(value) {
 function ePolicyStatusGroup(row) {
   if (row.ePolicyStatus === "Valid" && row.qrStatus === "QR Aktif") return "valid";
   if (row.ePolicyStatus === "Kedaluwarsa") return "expired";
-  if (row.ePolicyStatus === "Dicabut") return "revoked";
+  if (row.ePolicyStatus === "Dibatalkan") return "cancelled";
   return "action";
 }
 
 function policyStatusTone(status) {
   if (status === "Valid") return "success";
-  if (status === "Dicabut") return "danger";
+  if (status === "Dibatalkan") return "danger";
   if (status === "Kedaluwarsa") return "muted";
   return "warning";
 }
 
 function signatureStatusTone(status) {
-  if (status === "Ditandatangani") return "success";
-  if (status === "Dicabut" || status === "Gagal Ditandatangani") return "danger";
+  if (status === "Diterbitkan") return "success";
+  if (status === "Gagal Diterbitkan") return "danger";
   return "warning";
 }
 
@@ -329,12 +309,8 @@ function approvalStatusTone(status) {
   return status === "Aktif" ? "success" : "muted";
 }
 
-function ePolicyCategory(row) {
-  const text = `${row.product} ${row.policyNumber}`.toLowerCase();
-  if (text.includes("travel")) return "Travel";
-  if (text.includes("property") || text.includes("kebakaran")) return "Properti";
-  if (text.includes("motor") || text.includes("mobil") || text.includes("oto")) return "Kendaraan";
-  return "Semua";
+function approvalForPolicy(row) {
+  return APPROVAL_ROWS.find((approval) => approval.id === row.approvalId) || null;
 }
 
 function EPolicyActionMenu({ row, onViewDetail }) {
@@ -440,7 +416,7 @@ function DetailSection({ title, icon, children, className = "" }) {
 }
 
 function DetailModal({ row, onClose }) {
-  const [activeTab, setActiveTab] = useState("mandate-delivery");
+  const [activeTab, setActiveTab] = useState("authorization-delivery");
   const modalRef = useRef(null);
   const closeButtonRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -482,8 +458,9 @@ function DetailModal({ row, onClose }) {
 
   if (!row) return null;
 
+  const approval = approvalForPolicy(row);
   const tabs = [
-    { key: "mandate-delivery", label: "Mandat & Delivery", icon: ClipboardCheck },
+    { key: "authorization-delivery", label: "Otorisasi & Distribusi", icon: ClipboardCheck },
     { key: "technical", label: "Detail Teknis", icon: KeyRound },
     { key: "audit", label: "Riwayat Audit", icon: History },
   ];
@@ -534,7 +511,7 @@ function DetailModal({ row, onClose }) {
               <StatusPill tone={policyStatusTone(row.ePolicyStatus)}>{row.ePolicyStatus}</StatusPill>
               <StatusPill tone={signatureStatusTone(row.signatureStatus)}>{row.signatureStatus}</StatusPill>
               <StatusPill tone={row.qrStatus === "QR Aktif" ? "info" : "danger"}>{row.qrStatus}</StatusPill>
-              <StatusPill tone="muted">{row.mandateStatus}</StatusPill>
+              <StatusPill tone={approvalStatusTone(approval?.status)}>{approval ? `Persetujuan ${approval.status}` : "Persetujuan tidak ditemukan"}</StatusPill>
             </div>
             <dl className="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
               <DetailField label="Pemegang polis" value={row.policyHolder} />
@@ -573,16 +550,16 @@ function DetailModal({ row, onClose }) {
           </div>
 
           <div id={tabPanelId} role="tabpanel" aria-labelledby={activeTabId} className="p-4">
-            {activeTab === "mandate-delivery" ? (
+            {activeTab === "authorization-delivery" ? (
               <div className="grid gap-6 lg:grid-cols-2 lg:divide-x lg:divide-[#E3EAF2]">
-                <DetailSection title="Mandat penandatangan" icon={ClipboardCheck}>
+                <DetailSection title="Bukti persetujuan internal" icon={ClipboardCheck}>
                   <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                    <DetailField label="Nomor mandat" value={row.mandateNumber} />
-                    <DetailField label="ID approval" value={row.approvalId} mono />
-                    <DetailField label="Tanggal mandat" value={row.mandateDate} />
-                    <DetailField label="Masa berlaku" value={row.mandatePeriod} />
-                    <DetailField label="Penandatangan" value={row.signerName} />
-                    <DetailField label="Jabatan" value={row.signerTitle} className="sm:col-span-2" />
+                    <DetailField label="ID persetujuan" value={approval?.id || row.approvalId} mono />
+                    <DetailField label="Disetujui oleh" value={approval?.approvedBy} />
+                    <DetailField label="Waktu persetujuan" value={approval?.approvedAt} />
+                    <DetailField label="Masa berlaku" value={approval?.period} />
+                    <DetailField label="Ruang lingkup" value={approval?.scope} className="sm:col-span-2" />
+                    <DetailField label="Hash spesimen" value={approval?.templateHash} mono className="sm:col-span-2" />
                   </dl>
                 </DetailSection>
                 <DetailSection title="Bukti delivery" icon={Send} className="lg:pl-6">
@@ -638,10 +615,12 @@ function DetailModal({ row, onClose }) {
         </div>
 
         <div className="flex justify-end gap-2 border-t border-[#E3EAF2] bg-[#FBFCFE] px-4 py-3">
-          <a href={PUBLIC_VERIFY_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#CFE3F5] bg-white px-4 text-[12px] font-medium text-[#1B4F86] hover:bg-[#F7FBFF]">
-            <ExternalLink className="h-4 w-4" />
-            Halaman Publik
-          </a>
+          {row.publicToken ? (
+            <a href={`/verify/${row.publicToken}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#CFE3F5] bg-white px-4 text-[12px] font-medium text-[#1B4F86] hover:bg-[#F7FBFF]">
+              <ExternalLink className="h-4 w-4" />
+              Halaman Publik
+            </a>
+          ) : <div className="text-[12px] text-[#5F7A99]">Halaman publik hanya tersedia untuk sampel Travel Safe pada POC ini.</div>}
           <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[#D9E1EA] bg-white px-4 text-[12px] font-medium text-[#304B68] transition-colors hover:bg-[#F8FAFC]">Tutup</button>
         </div>
       </div>
@@ -672,11 +651,11 @@ function ApprovalDetailModal({ row, onClose }) {
           <div className="min-w-0">
             <h2 id={titleId} className="flex items-center gap-2 text-[14px] font-semibold text-[#0C2454]">
               <ClipboardCheck className="h-4 w-4 text-[#1B4F86]" />
-              Detail Approval
+              Detail Persetujuan
             </h2>
             <div className="mt-1 text-[12px] text-[#5F7A99]">{row.id} - {row.product}</div>
           </div>
-          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Tutup detail approval" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#1B4F86]/30">
+          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Tutup detail persetujuan" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D9E1EA] text-[#304B68] hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#1B4F86]/30">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -689,7 +668,7 @@ function ApprovalDetailModal({ row, onClose }) {
           </div>
           <dl className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2">
             <DetailField label="Spesimen" value={row.specimen} />
-            <DetailField label="Nomor mandat" value={row.mandateNumber} />
+            <DetailField label="Referensi otorisasi" value={row.authorizationRef} mono />
             <DetailField label="Disetujui oleh" value={row.approvedBy} />
             <DetailField label="Waktu approval" value={row.approvedAt} />
             <DetailField label="Masa berlaku" value={row.period} className="sm:col-span-2" />
@@ -718,7 +697,7 @@ export default function EPolicyEvidenceView() {
     const keyword = search.trim().toLowerCase();
     return E_POLICY_ROWS.filter((row) => {
       const statusMatch = statusFilter === "all" || ePolicyStatusGroup(row) === statusFilter;
-      const categoryMatch = categoryFilter === "Semua" || ePolicyCategory(row) === categoryFilter;
+      const categoryMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
       const searchMatch = !keyword || [row.policyNumber, row.product, row.policyHolder, row.documentId, row.verificationRef, row.branch]
         .some((value) => String(value).toLowerCase().includes(keyword));
       return statusMatch && categoryMatch && searchMatch;
@@ -732,8 +711,8 @@ export default function EPolicyEvidenceView() {
         || (statusFilter === "mine" && row.approvedBy === CURRENT_USER_NAME)
         || (statusFilter === "active" && row.status === "Aktif")
         || (statusFilter === "expired" && row.status === "Kedaluwarsa");
-      const categoryMatch = categoryFilter === "Semua" || ePolicyCategory(row) === categoryFilter;
-      const searchMatch = !keyword || [row.id, row.product, row.specimen, row.mandateNumber, row.approvedBy]
+      const categoryMatch = categoryFilter === "Semua" || productCategory(row) === categoryFilter;
+      const searchMatch = !keyword || [row.id, row.product, row.specimen, row.authorizationRef, row.approvedBy]
         .some((value) => String(value).toLowerCase().includes(keyword));
       return statusMatch && categoryMatch && searchMatch;
     });
@@ -750,13 +729,16 @@ export default function EPolicyEvidenceView() {
     <div className="space-y-3">
       <InternalListPageIntro
         title="Otorisasi Polis"
-        description="Approval penerbitan dan polis elektronik yang diterbitkan berdasarkan mandat internal."
+        description="Bukti persetujuan internal, penerbitan polis, dan verifikasi dokumen elektronik."
       />
+      <div className="rounded-lg border border-[#CFE3F5] bg-[#F7FBFF] px-4 py-3 text-[12px] leading-5 text-[#304B68]">
+        Simulasi POC. QR Code digunakan sebagai sarana verifikasi dokumen dan bukan merupakan Tanda Tangan Elektronik.
+      </div>
 
       <div role="tablist" aria-label="Daftar otorisasi polis" className="inline-flex h-11 rounded-lg border border-[#D9E1EA] bg-white p-1 shadow-sm">
         {[
           { key: "policies", label: `Penerbitan Polis (${E_POLICY_ROWS.length})`, icon: FileText },
-          { key: "approvals", label: `Daftar Approval (${APPROVAL_ROWS.length})`, icon: ClipboardCheck },
+          { key: "approvals", label: `Daftar Persetujuan (${APPROVAL_ROWS.length})`, icon: ClipboardCheck },
         ].map((item) => {
           const Icon = item.icon;
           const active = activeList === item.key;
@@ -783,13 +765,12 @@ export default function EPolicyEvidenceView() {
         statusFilters={activeList === "policies" ? STATUS_FILTERS : APPROVAL_STATUS_FILTERS}
         activeStatus={statusFilter}
         onStatusChange={setStatusFilter}
-        categories={CATEGORY_FILTERS}
         activeCategory={categoryFilter}
         onCategoryChange={setCategoryFilter}
         search={search}
         onSearchChange={setSearch}
-        searchLabel={activeList === "policies" ? "Cari penerbitan polis" : "Cari approval"}
-        searchPlaceholder={activeList === "policies" ? "Cari nomor polis, produk, pemegang polis" : "Cari ID approval, produk, spesimen, atau mandat"}
+        searchLabel={activeList === "policies" ? "Cari penerbitan polis" : "Cari persetujuan"}
+        searchPlaceholder={activeList === "policies" ? "Cari nomor polis, produk, pemegang polis" : "Cari ID persetujuan, produk, spesimen, atau otorisasi"}
       />
 
       {activeList === "policies" ? (
@@ -806,7 +787,7 @@ export default function EPolicyEvidenceView() {
             </colgroup>
             <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
               <tr>
-                {["Nomor Polis", "Produk / Pemegang Polis", "Approval", "Tanda Tangan", "Status Polis", "Berakhir Pada", "Aksi"].map((label) => (
+                {["Nomor Polis", "Produk / Pemegang Polis", "Persetujuan", "Status Penerbitan", "Status Polis", "Berakhir Pada", "Aksi"].map((label) => (
                   <th key={label} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>{label}</th>
                 ))}
               </tr>
@@ -844,7 +825,7 @@ export default function EPolicyEvidenceView() {
             </colgroup>
             <thead className={cls(INTERNAL_LIST_TABLE_STYLES.head, "font-normal")}>
               <tr>
-                {["ID Approval", "Produk / Spesimen", "Nomor Mandat", "Disetujui Oleh", "Masa Berlaku", "Status", "Aksi"].map((label) => (
+                {["ID Persetujuan", "Produk / Spesimen", "Referensi Otorisasi", "Disetujui Oleh", "Masa Berlaku", "Status", "Aksi"].map((label) => (
                   <th key={label} className={cls(INTERNAL_LIST_TABLE_STYLES.headCell, "!font-normal")}>{label}</th>
                 ))}
               </tr>
@@ -857,7 +838,7 @@ export default function EPolicyEvidenceView() {
                     <div className={INTERNAL_LIST_TABLE_STYLES.secondaryText}>{row.product}</div>
                     <div className="mt-1 text-[11px] text-[#5F7A99]">{row.specimen}</div>
                   </td>
-                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.mandateNumber}</td>
+                  <td className={cls(INTERNAL_LIST_TABLE_STYLES.cell, INTERNAL_LIST_TABLE_STYLES.secondaryText)}>{row.authorizationRef}</td>
                   <td className={INTERNAL_LIST_TABLE_STYLES.cell}>
                     <div className={INTERNAL_LIST_TABLE_STYLES.secondaryText}>{row.approvedBy}</div>
                     {row.approvedBy === CURRENT_USER_NAME ? <div className="mt-1 text-[11px] font-semibold text-[#1B4F86]">Akun Saya</div> : null}
