@@ -29,6 +29,25 @@ function alamatBridge() {
 
 export const BRIDGE_URL = alamatBridge();
 
+/**
+ * Header yang WAJIB ikut di setiap panggilan ke mesin.
+ *
+ * - x-intake-token: token akses. BATASNYA HARUS DIPAHAMI — nilai VITE_* ikut terbundel ke
+ *   dalam JavaScript halaman ini, jadi siapa pun yang membuka devtools bisa membacanya.
+ *   Gunanya menghentikan pemindai acak & bot, BUKAN menghentikan orang yang sengaja mengorek.
+ *   Karena itu arsip foto nasabah TIDAK dilindungi token ini (mesin memakai rahasia terpisah
+ *   yang tidak pernah dikirim ke browser).
+ * - bypass-tunnel-reminder: saat mesin dibuka lewat localtunnel, permintaan tanpa header ini
+ *   bisa dijawab HALAMAN PERINGATAN HTML, bukan JSON — dan seluruh pemeriksaan gagal dengan
+ *   galat parse yang membingungkan. Terbukti pada uji: User-Agent browser mendapat halaman itu.
+ */
+const TOKEN = import.meta.env?.VITE_INTAKE_BRIDGE_TOKEN || "";
+function headerMesin(extra = {}) {
+  const h = { ...extra, "bypass-tunnel-reminder": "1" };
+  if (TOKEN) h["x-intake-token"] = TOKEN;
+  return h;
+}
+
 /** File -> dataURL base64. */
 export function fileToBase64(file) {
   return new Promise((resolve, reject) => {
@@ -57,7 +76,7 @@ async function postJson(path, body, { timeoutMs = 120000 } = {}) {
   try {
     const res = await fetch(`${BRIDGE_URL}${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: headerMesin({ "content-type": "application/json" }),
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
@@ -71,7 +90,7 @@ async function postJson(path, body, { timeoutMs = 120000 } = {}) {
 /** Cek engine lokal hidup. */
 export async function bridgeHealth() {
   try {
-    const res = await fetch(`${BRIDGE_URL}/health`, { method: "GET" });
+    const res = await fetch(`${BRIDGE_URL}/health`, { method: "GET", headers: headerMesin() });
     return res.ok;
   } catch {
     return false;
@@ -119,7 +138,7 @@ export async function mulaiSesi(pengajuan = {}, produk = "TLO") {
 
 /** Daftar sesi tercatat (terbaru dulu). */
 export async function daftarSesi() {
-  const res = await fetch(`${BRIDGE_URL}/sesi`);
+  const res = await fetch(`${BRIDGE_URL}/sesi`, { headers: headerMesin() });
   // Arsip sengaja hanya bisa dibaca dari komputer tempat mesin berjalan — isinya foto nasabah
   // dari pemeriksaan sebelumnya. Pesannya dibuat gamblang supaya tidak terbaca sebagai kerusakan.
   if (res.status === 403) {
@@ -135,7 +154,7 @@ export async function daftarSesi() {
 
 /** Catatan lengkap satu sesi. */
 export async function ambilSesi(sesiId) {
-  const res = await fetch(`${BRIDGE_URL}/sesi/${encodeURIComponent(sesiId)}`);
+  const res = await fetch(`${BRIDGE_URL}/sesi/${encodeURIComponent(sesiId)}`, { headers: headerMesin() });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return await res.json();
 }
@@ -153,7 +172,7 @@ export async function ambilSesi(sesiId) {
 export async function intakeVehiclePhotoStreaming(imageBase64, slot, onProgress, onLocalDone, jejak = {}) {
   const res = await fetch(`${BRIDGE_URL}/intake`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: headerMesin({ "content-type": "application/json" }),
     body: JSON.stringify({
       imageBase64,
       slot,
