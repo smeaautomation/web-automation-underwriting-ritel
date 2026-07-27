@@ -2079,6 +2079,30 @@ video {
   padding-bottom: 56px;
 }
 
+.vehicle-car-tlo-form-page {
+  min-height: calc(100vh - 74px);
+  background:
+    linear-gradient(180deg, rgba(0, 75, 120, 0.16) 0%, rgba(0, 75, 120, 0.05) 34%, rgba(0, 44, 78, 0.32) 100%),
+    url("/production-assets/vehicle-car-tlo-form-bg.png") center bottom / cover no-repeat;
+  background-attachment: fixed;
+}
+
+.vehicle-car-tlo-form-hero {
+  background: transparent !important;
+  padding-bottom: 62px !important;
+}
+
+.vehicle-car-tlo-form-stepper {
+  background: rgba(237, 244, 251, 0.94) !important;
+  box-shadow: 0 18px 42px rgba(4, 30, 66, 0.18);
+  backdrop-filter: blur(4px);
+}
+
+.vehicle-car-tlo-form-content {
+  margin-top: -34px;
+  padding-bottom: 56px;
+}
+
 @media (max-width: 768px) {
   .property-fire-form-page {
     background-attachment: scroll;
@@ -2095,6 +2119,11 @@ video {
     background-position: 38% bottom;
   }
 
+  .vehicle-car-tlo-form-page {
+    background-attachment: scroll;
+    background-position: 38% bottom;
+  }
+
   .property-fire-form-hero {
     padding-bottom: 46px !important;
   }
@@ -2104,6 +2133,10 @@ video {
   }
 
   .vehicle-motor-tlo-form-hero {
+    padding-bottom: 46px !important;
+  }
+
+  .vehicle-car-tlo-form-hero {
     padding-bottom: 46px !important;
   }
 
@@ -2118,6 +2151,11 @@ video {
   }
 
   .vehicle-motor-tlo-form-content {
+    margin-top: -24px;
+    padding-bottom: 36px;
+  }
+
+  .vehicle-car-tlo-form-content {
     margin-top: -24px;
     padding-bottom: 36px;
   }
