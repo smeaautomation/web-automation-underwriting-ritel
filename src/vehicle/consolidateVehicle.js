@@ -31,12 +31,16 @@ export function visibleSides(angleDetail) {
 
 /** Kunci kanonik temuan: jenis + panel utama + sisi. */
 export function findingKey(d) {
+  // `type` di bawah adalah KUNCI PENGELOMPOKAN, sengaja dipotong agar "cuil/somplak" dan
+  // "cuil somplak" dianggap satu jenis. Kunci ini TIDAK BOLEH ditampilkan ke pemakai:
+  // hasil potongannya "cuilso" — dan itu benar-benar sempat muncul di layar sebagai nama
+  // kerusakan. Nama untuk ditampilkan dibawa terpisah sebagai `label`.
   const type = String(d.type || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 6);
   const panel = String(d.panel || "").toLowerCase();
   const base = ["rocker", "quarter", "fender", "bumper", "pintu", "bagasi", "kap", "atap"]
     .find((p) => panel.includes(p)) || "lain";
   const side = ["kiri", "kanan"].find((s) => panel.includes(s)) || "";
-  return { key: `${type}|${base}|${side}`, type, base, side };
+  return { key: `${type}|${base}|${side}`, type, base, side, label: String(d.type || "").trim() };
 }
 
 /**
@@ -59,10 +63,10 @@ export function consolidateVehicle(photos) {
   for (const p of done) {
     const seen = new Set();
     for (const d of p.damages) {
-      const { key, type, base, side } = findingKey(d);
+      const { key, type, base, side, label } = findingKey(d);
       if (seen.has(key)) continue; // satu suara per foto
       seen.add(key);
-      if (!tally.has(key)) tally.set(key, { type, base, side, photos: [], samples: [] });
+      if (!tally.has(key)) tally.set(key, { type, base, side, label, photos: [], samples: [] });
       tally.get(key).photos.push(p.slot);
       tally.get(key).samples.push(d);
     }
@@ -70,12 +74,13 @@ export function consolidateVehicle(photos) {
 
   const confirmed = [];
   const uncertain = [];
-  for (const [key, t] of tally) {
+  for (const t of tally.values()) {
     // Berapa foto yang SEHARUSNYA bisa melihat panel ini
     const opportunities = t.side ? sidePhotoCount[t.side] || 0 : done.length;
     const best = t.samples.reduce((a, b) => ((b.confidence ?? 0) > (a.confidence ?? 0) ? b : a));
     const item = {
-      type: t.type, panel: best.panel, side: t.side,
+      // `type` ikut ditampilkan, jadi diisi LABEL utuh — bukan kunci yang sudah dipotong.
+      type: t.label || t.type, kunci: t.type, base: t.base, panel: best.panel, side: t.side,
       seen_in: t.photos.length, opportunities,
       confidence: best.confidence, description: best.description, photos: t.photos,
     };
@@ -85,26 +90,54 @@ export function consolidateVehicle(photos) {
     else uncertain.push(item);
   }
 
-  // #2 Simetri: jenis+panel sama muncul di kiri DAN kanan = mencurigakan (artefak sistematis)
+  // #2 SIMETRI: jenis+panel sama muncul di kiri DAN kanan = artefak sistematis.
+  //
+  // Temuan simetris sekarang DITURUNKAN dari "terkonfirmasi" menjadi indikasi lemah, bukan
+  // cuma diberi catatan. Sebelumnya sistem menyebut satu temuan "TERKONFIRMASI di 2 foto"
+  // lalu pada baris berikutnya menulis "pola simetris seperti ini lebih sering pantulan" —
+  // dua pernyataan yang saling membantah. Kalau alasannya kita percaya, derajatnya harus
+  // ikut diturunkan; kalau tidak, jangan ditulis.
   const notes = [];
   const byBase = new Map();
   for (const c of [...confirmed, ...uncertain]) {
     if (!c.side) continue;
-    const k = `${c.type}|${c.base || ""}`;
+    const k = `${c.kunci || c.type}|${c.base || ""}`;
     if (!byBase.has(k)) byBase.set(k, new Set());
     byBase.get(k).add(c.side);
   }
-  for (const [k, sides] of byBase) {
-    if (sides.size > 1) {
-      notes.push(`Temuan "${k.split("|")[0]}" muncul di kiri DAN kanan — pola simetris seperti ini lebih sering pantulan/efek cat daripada kerusakan nyata.`);
+  const simetris = new Set([...byBase].filter(([, sides]) => sides.size > 1).map(([k]) => k));
+  if (simetris.size) {
+    const nama = [...new Set([...confirmed, ...uncertain]
+      .filter((c) => simetris.has(`${c.kunci || c.type}|${c.base || ""}`))
+      .map((c) => c.type))];
+    notes.push(`${nama.join(", ")} muncul seimbang di sisi kiri DAN kanan. Mobil simetris, jadi pola begitu lebih sering berasal dari pantulan cahaya atau efek cat — tidak dihitung sebagai catatan.`);
+    for (let i = confirmed.length - 1; i >= 0; i--) {
+      if (simetris.has(`${confirmed[i].kunci || confirmed[i].type}|${confirmed[i].base || ""}`)) {
+        confirmed[i].diturunkan = "pola simetris kiri-kanan";
+        uncertain.push(confirmed[i]);
+        confirmed.splice(i, 1);
+      }
+    }
+    // Yang sejak awal sudah lemah pun ditandai, supaya keputusan di bawah dan catatan di atas
+    // berbicara hal yang sama. Kalau hanya sebagian ditandai, sisanya masih ikut menghitung.
+    for (const u of uncertain) {
+      if (!u.diturunkan && simetris.has(`${u.kunci || u.type}|${u.base || ""}`)) u.diturunkan = "pola simetris kiri-kanan";
     }
   }
 
-  // #7 Keputusan kasar untuk underwriting
+  // #7 Keputusan kasar untuk underwriting.
+  //
+  // Temuan yang sudah DITURUNKAN karena pola simetris TIDAK ikut dihitung di sini. Kalau ikut,
+  // sistem membantah dirinya sendiri lagi: catatan di atas menyatakan temuan itu lebih mungkin
+  // pantulan dan "tidak dihitung", tapi jumlahnya justru mendorong kesimpulan naik menjadi
+  // "perlu survei fisik" — hasil yang lebih memberatkan nasabah daripada sebelum temuan itu
+  // diturunkan. Cacat ini muncul justru dari perbaikan simetri sebelumnya, dan ketahuan saat
+  // dua foto simetris menghasilkan 4 indikasi lemah.
+  const lemahDihitung = uncertain.filter((u) => !u.diturunkan);
   let verdict;
   if (confirmed.length > 0) verdict = "ada_catatan";
-  else if (uncertain.length >= 3) verdict = "perlu_survei_fisik";
-  else if (uncertain.length > 0) verdict = "kemungkinan_bersih";
+  else if (lemahDihitung.length >= 3) verdict = "perlu_survei_fisik";
+  else if (lemahDihitung.length > 0) verdict = "kemungkinan_bersih";
   else verdict = "bersih";
 
   return {
