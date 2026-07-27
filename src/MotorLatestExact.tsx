@@ -2106,6 +2106,9 @@ export default function MotorLatestExact({
   // Hasil Pemeriksaan Akhir (dijalankan sekali saat semua foto lengkap & selesai dianalisa).
   const [finalCheckResult, setFinalCheckResult] = useState<any>(null);
   const finalCheckRunRef = useRef<string>("");
+  // Dinaikkan oleh tombol "Periksa ulang" — memaksa penilaian dijalankan lagi setelah
+  // data pengajuan diperbaiki, tanpa harus mengunggah ulang keempat fotonya.
+  const [periksaUlangKe, setPeriksaUlangKe] = useState(0);
   // SESI pemeriksaan: mengikat keempat foto jadi satu sesi pemotretan, dan menjadi kunci
   // catatan log. Dibuat sekali pada foto PERTAMA — bukan saat halaman dibuka, supaya
   // membuka-tutup halaman tidak meninggalkan sesi kosong di catatan.
@@ -2153,8 +2156,14 @@ export default function MotorLatestExact({
       .filter((k) => photoIntake[k]?.status === "done")
       .sort();
     if (slots.length < 4) return;
-    const kunci = slots.join("|");
-    if (finalCheckRunRef.current === kunci) return; // sudah dijalankan untuk set foto ini
+    // Kunci HARUS memuat data pengajuan yang ikut dinilai, bukan hanya nama slot.
+    // Dengan kunci lama (slot saja), memperbaiki nomor polisi di formulir TIDAK pernah
+    // memicu penilaian ulang: hasil "plat tidak cocok" bertahan selamanya walau datanya
+    // sudah dibetulkan. Itu membuat sistem terlihat keras kepala dan tidak bisa dipercaya.
+    const v0 = flows[flowType]?.vehicle || {};
+    const q0 = flows[flowType]?.quote || {};
+    const kunci = [slots.join("|"), v0.plateNumber || "", q0.brand || "", q0.model || "", periksaUlangKe].join("~");
+    if (finalCheckRunRef.current === kunci) return; // sudah dijalankan untuk kondisi ini
     finalCheckRunRef.current = kunci;
 
     // EXIF ikut dikirim karena dibaca dari foto ASLI saat intake — foto yang dikirim
@@ -2199,7 +2208,7 @@ export default function MotorLatestExact({
       .catch((e: any) => setFinalCheckResult({ error: String(e?.message || e), slotOrder: slots }));
     // sesiId & flows ikut dipantau agar nomor polisi dan id sesi yang terbaru yang dipakai;
     // pengulangan dicegah oleh finalCheckRunRef, bukan oleh daftar dependensi ini.
-  }, [photoIntake, flowType, sesiId, flows]);
+  }, [photoIntake, flowType, sesiId, flows, periksaUlangKe]);
 
 
   const coverageDateFieldRef = useRef<HTMLInputElement | null>(null);
@@ -4906,31 +4915,65 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                     - VLM Pemeriksaan Akhir: juga salah (Avanza sisi kanan disebut "sisi kiri")
                                     Dari satu foto samping, kedua sisi mobil nyaris cermin — sulit dipastikan.
                                     Yang tetap dipakai: cek tingkat SET "ada dua foto sisi sama" (terbukti jalan). */}
-                                {photoIntake[name].identity ? (
-                                  <div className="text-slate-600">
-                                    Dugaan kendaraan: {[photoIntake[name].identity.color, photoIntake[name].identity.body_type, photoIntake[name].identity.model_guess].filter(Boolean).join(" · ") || "-"}
-                                    <span className="ml-1 text-[10px] italic text-slate-400">
-                                      (tebakan dari 1 foto — nama model sering keliru antar sudut; penilaian resmi ada di Pemeriksaan Akhir)
-                                    </span>
-                                  </div>
-                                ) : null}
+                                {/*
+                                  "Dugaan kendaraan" per foto DIHAPUS dari tampilan.
+                                  Itu tebakan dari SATU foto dan terukur tidak stabil: satu mobil
+                                  yang sama bisa ditebak "Toyota Veloz" dari depan dan "Toyota
+                                  Avanza" dari samping, bahkan warna & jenis bodinya ikut berubah.
+                                  Menampilkannya membuat sistem terlihat mengarang, dan tidak ada
+                                  gunanya: kendaraannya SUDAH dipilih nasabah di langkah 1.
+                                  Yang benar adalah MENCOCOKKAN foto dengan pilihan itu, dan hasil
+                                  pencocokan itu ditampilkan di Pemeriksaan Akhir di bawah.
+                                */}
                                 {/* Ditampilkan untuk SEMUA produk — informasi ini dibutuhkan saat
                                     mengembangkan Comprehensive. Untuk TLO cukup diabaikan. */}
-                                {(photoIntake[name].damages || []).length > 0 ? (
-                                  <div className="mt-0.5">
-                                    <div className="font-semibold text-slate-700">{(photoIntake[name].damages || []).length} area perlu dicek petugas:</div>
-                                    <ul className="ml-4 list-disc text-slate-600">
-                                      {(photoIntake[name].damages || []).map((d: any, i: number) => (
-                                        <li key={i}>{d.type} — {d.panel}</li>
-                                      ))}
-                                    </ul>
-                                    <div className="mt-0.5 text-[10px] italic text-slate-400">
-                                      Perkiraan AI, sering keliru pada pantulan/list bodi — mohon diverifikasi.
+                                {(() => {
+                                  /*
+                                    Temuan RINGAN sengaja disembunyikan di balik lipatan untuk TLO.
+                                    Dua alasan, keduanya kuat:
+                                    1. TLO tidak menjamin kerusakan sebagian — baret halus tidak
+                                       mengubah keputusan apa pun, jadi menonjolkannya hanya derau.
+                                    2. Terukur: ~49-68% foto mobil BERSIH tetap memunculkan temuan
+                                       ringan (pantulan cat, molding pintu, emblem). 14 pendekatan
+                                       sudah dicoba; VLM dan YOLO gagal pada hal yang sama.
+                                    Yang menentukan untuk TLO adalah kerusakan BERAT, dan itu tetap
+                                    ditampilkan menonjol.
+                                  */
+                                  const semua = photoIntake[name].damages || [];
+                                  const berat = semua.filter((d: any) =>
+                                    String(d.severity).toLowerCase() === "berat" ||
+                                    /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(d.type || ""));
+                                  const ringan = semua.filter((d: any) => !berat.includes(d));
+                                  if (semua.length === 0) return <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>;
+                                  return (
+                                    <div className="mt-0.5">
+                                      {berat.length > 0 ? (
+                                        <>
+                                          <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT:</div>
+                                          <ul className="ml-4 list-disc text-red-700">
+                                            {berat.map((d: any, i: number) => <li key={i}>{d.type} — {d.panel}</li>)}
+                                          </ul>
+                                        </>
+                                      ) : (
+                                        <div className="text-emerald-700">Tidak ada indikasi kerusakan berat.</div>
+                                      )}
+                                      {ringan.length > 0 ? (
+                                        <details className="mt-1">
+                                          <summary className="cursor-pointer text-[10px] text-slate-500">
+                                            {ringan.length} kemungkinan lecet/baret halus — tidak menentukan untuk TLO (klik untuk lihat)
+                                          </summary>
+                                          <ul className="ml-4 mt-0.5 list-disc text-slate-500">
+                                            {ringan.map((d: any, i: number) => <li key={i}>{d.type} — {d.panel}</li>)}
+                                          </ul>
+                                          <div className="mt-0.5 text-[10px] italic text-slate-400">
+                                            Sekitar separuh foto mobil bersih pun memunculkan temuan seperti ini
+                                            (pantulan cat, list bodi, emblem). Perlu dilihat mata petugas.
+                                          </div>
+                                        </details>
+                                      ) : null}
                                     </div>
-                                  </div>
-                                ) : (
-                                  <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>
-                                )}
+                                  );
+                                })()}
                               </div>
                             </div>
                           </div>
@@ -4975,6 +5018,53 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       ) : (
                         <div className="mt-0.5">Foto konsisten satu kendaraan dan sesuai data pengajuan.</div>
                       )}
+
+                      {/*
+                        INTI PEMERIKSAAN: mencocokkan foto dengan APA YANG SUDAH DIISI, bukan
+                        menebak mobilnya apa. Nasabah sudah memilih kendaraannya di langkah 1;
+                        tugas sistem memverifikasi, bukan mengarang tebakan baru. Sebelumnya
+                        hasil pencocokan ini tidak pernah ditampilkan sama sekali — yang terlihat
+                        justru "dugaan kendaraan" per foto yang sering keliru antar sudut.
+                      */}
+                      <div className="mt-2 rounded-[8px] bg-white/70 px-2.5 py-2">
+                        <div className="text-[10px] font-bold uppercase tracking-wide opacity-60">Dicocokkan dengan data pengajuan</div>
+                        <table className="mt-1 w-full text-[11px]">
+                          <tbody>
+                            <tr>
+                              <td className="py-0.5 pr-2 align-top opacity-70">Kendaraan diisi</td>
+                              <td className="py-0.5 font-semibold">
+                                {[flows[flowType]?.quote?.brand, flows[flowType]?.quote?.model, flows[flowType]?.quote?.variant].filter(Boolean).join(" ") || "-"}
+                              </td>
+                              <td className="py-0.5 pl-2 text-right">
+                                {finalCheckResult.vlm?.cocok_data_pengajuan === true ? <b className="text-emerald-700">COCOK</b>
+                                  : finalCheckResult.vlm?.cocok_data_pengajuan === false ? <b className="text-amber-800">TIDAK COCOK</b>
+                                  : <span className="opacity-60">tidak dinilai</span>}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-0.5 pr-2 align-top opacity-70">Nomor polisi diisi</td>
+                              <td className="py-0.5 font-mono font-semibold">{flows[flowType]?.vehicle?.plateNumber || "-"}</td>
+                              <td className="py-0.5 pl-2 text-right">
+                                {finalCheckResult.platCocok === true ? <b className="text-emerald-700">COCOK</b>
+                                  : finalCheckResult.platCocok === false ? <b className="text-amber-800">TIDAK COCOK</b>
+                                  : <span className="opacity-60">plat tak terbaca di foto</span>}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPeriksaUlangKe((n) => n + 1)}
+                            className="inline-flex h-6 items-center rounded-[6px] border border-current px-2 text-[10px] font-semibold"
+                          >
+                            Periksa ulang
+                          </button>
+                          <span className="text-[10px] opacity-70">
+                            Klik setelah memperbaiki data di atas — hasilnya tidak berubah sendiri.
+                          </span>
+                        </div>
+                      </div>
                       {finalCheckResult.keputusan.dapat_ajukan_review ? (
                         <button
                           type="button"
