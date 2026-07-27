@@ -122,6 +122,48 @@ export const konfigurasiMesin = {
     !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname || ""),
 };
 
+/**
+ * Simpan alamat & token yang diisi pemakai di halaman.
+ *
+ * Menggantikan cara membagikan link panjang berisi ?mesin=...&kunci=... — cara itu terbukti
+ * rapuh karena karakter `&` memutus link saat disalin lewat aplikasi pesan maupun cmd.
+ * Pemakai cukup membuka alamat halaman yang pendek lalu menempel dua nilai sekali.
+ */
+export function simpanKonfigurasiMesin(url, token) {
+  try {
+    const u = new URL(url);
+    localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ url: u.origin, token: token || "" }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Hapus sambungan tersimpan (kembali ke bawaan). */
+export function lupakanKonfigurasiMesin() {
+  try { localStorage.removeItem(KUNCI_SIMPAN); } catch { /* diabaikan */ }
+}
+
+/**
+ * Coba sambungan SEBELUM disimpan, supaya salah ketik ketahuan langsung — bukan nanti saat
+ * foto pertama gagal dengan pesan yang membingungkan.
+ */
+export async function ujiMesin(url, token) {
+  let dasar;
+  try { dasar = new URL(url).origin; } catch { return { ok: false, pesan: "Alamatnya tidak sah. Contoh: https://xxxx.loca.lt" }; }
+  try {
+    const h = { "bypass-tunnel-reminder": "1" };
+    if (token) h["x-intake-token"] = token;
+    const res = await fetch(`${dasar}/health`, { headers: h });
+    if (res.status === 401) return { ok: false, pesan: "Alamatnya benar, tapi TOKEN-nya salah." };
+    if (!res.ok) return { ok: false, pesan: `Mesin menjawab dengan galat (HTTP ${res.status}).` };
+    return { ok: true };
+  } catch {
+    // fetch gagal = jaringan/CORS. Dibedakan supaya tidak dikira token salah.
+    return { ok: false, pesan: "Tidak bisa dihubungi. Pastikan mesin menyala, dan perangkat ini bisa menjangkau alamat itu (mis. Wi-Fi yang sama)." };
+  }
+}
+
 /** File -> dataURL base64. */
 export function fileToBase64(file) {
   return new Promise((resolve, reject) => {

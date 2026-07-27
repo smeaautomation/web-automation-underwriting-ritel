@@ -39,6 +39,7 @@ import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthori
 import { pickImageFile, fileToBase64, intakeVehiclePhotoStreaming, bridgeHealth, mulaiSesi, konfigurasiMesin } from "./vehicle/intakeBridgeClient.js";
 import KameraTangkap from "./vehicle/KameraTangkap.jsx";
 import LogSesi from "./vehicle/LogSesi.jsx";
+import SetelMesin from "./vehicle/SetelMesin.jsx";
 import { consolidateVehicle } from "./vehicle/consolidateVehicle.js";
 import { finalCheck } from "./vehicle/intakeBridgeClient.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
@@ -2113,6 +2114,7 @@ export default function MotorLatestExact({
   // Modal ambil-foto (null = tertutup); isinya nama slot yang sedang difoto.
   const [kameraSlot, setKameraSlot] = useState<string | null>(null);
   const [logTerbuka, setLogTerbuka] = useState(false);
+  const [setelMesinTerbuka, setSetelMesinTerbuka] = useState(false);
 
   /**
    * Pastikan ada sesi. Dipanggil bersamaan oleh beberapa foto bila petugas cepat, jadi
@@ -4603,6 +4605,23 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   <div className="text-[14px] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
                   <div className="flex items-center gap-2">
                     <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
+                    {/*
+                      HANYA untuk petugas internal. Halaman ini juga dibuka NASABAH, dan setelan
+                      teknis seperti alamat mesin tidak ada artinya bagi mereka — hanya menimbulkan
+                      keraguan pada alur pembelian. Nasabah maupun penguji di jaringan yang sama
+                      juga tidak membutuhkannya: alamat mesin diturunkan otomatis dari alamat
+                      halaman. Tombol ini murni alat bantu ketika alamat mesin harus ditunjuk manual.
+                    */}
+                    {isInternalMode ? (
+                      <button
+                        type="button"
+                        onClick={() => setSetelMesinTerbuka(true)}
+                        title="Atur alamat & token mesin analisa"
+                        className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Sambungan mesin
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setLogTerbuka(true)}
@@ -4784,9 +4803,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <div className="text-amber-800">
                               <div className="font-semibold">Halaman ini belum diarahkan ke mesin analisa.</div>
                               <div className="mt-0.5">
-                                Isi <code>VITE_INTAKE_BRIDGE_URL</code> dan <code>VITE_INTAKE_BRIDGE_TOKEN</code> di
-                                pengaturan Vercel, lalu <b>Redeploy</b>. Nilainya ditanam saat build, jadi mengubah
-                                pengaturan saja tidak cukup — harus deploy ulang.
+                                {isInternalMode
+                                  ? <>Klik tombol <b>Sambungan mesin</b> di atas, lalu isi alamat dan token yang diberikan petugas. Cukup sekali — perangkat ini akan mengingatnya.</>
+                                  : <>Hubungi petugas yang menjalankan pemeriksaan. Foto tetap bisa dilanjutkan, tapi belum diperiksa otomatis.</>}
                               </div>
                             </div>
                           ) : (
@@ -4984,6 +5003,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             />
           ) : null}
           {logTerbuka ? <LogSesi onTutup={() => setLogTerbuka(false)} /> : null}
+          {setelMesinTerbuka ? <SetelMesin onTutup={() => setSetelMesinTerbuka(false)} /> : null}
           {enlargedImage ? (
             <div
               className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
