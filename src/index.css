@@ -2018,8 +2018,50 @@ video {
   min-width: 0;
 }
 
+.property-par-form-page {
+  min-height: calc(100vh - 74px);
+  background:
+    linear-gradient(180deg, rgba(0, 75, 120, 0.2) 0%, rgba(0, 75, 120, 0.08) 34%, rgba(0, 44, 78, 0.34) 100%),
+    url("/production-assets/property-par-form-bg.png") center bottom / cover no-repeat;
+  background-attachment: fixed;
+}
+
+.property-par-form-hero {
+  background: transparent !important;
+  padding-bottom: 62px !important;
+}
+
+.property-par-form-stepper {
+  background: rgba(237, 244, 251, 0.94) !important;
+  box-shadow: 0 18px 42px rgba(4, 30, 66, 0.18);
+  backdrop-filter: blur(4px);
+}
+
+.property-par-form-content {
+  margin-top: -34px;
+  padding-bottom: 56px;
+}
+
+.property-par-form-card {
+  border: 1px solid rgba(199, 215, 232, 0.92);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 28px 70px rgba(4, 30, 66, 0.22);
+  padding: 24px;
+  backdrop-filter: blur(3px);
+}
+
+.property-par-form-card > div {
+  min-width: 0;
+}
+
 @media (max-width: 768px) {
   .property-fire-form-page {
+    background-attachment: scroll;
+    background-position: 40% bottom;
+  }
+
+  .property-par-form-page {
     background-attachment: scroll;
     background-position: 40% bottom;
   }
@@ -2028,12 +2070,25 @@ video {
     padding-bottom: 46px !important;
   }
 
+  .property-par-form-hero {
+    padding-bottom: 46px !important;
+  }
+
   .property-fire-form-content {
     margin-top: -24px;
     padding-bottom: 36px;
   }
 
+  .property-par-form-content {
+    margin-top: -24px;
+    padding-bottom: 36px;
+  }
+
   .property-fire-form-card {
+    padding: 18px;
+  }
+
+  .property-par-form-card {
     padding: 18px;
   }
 }
