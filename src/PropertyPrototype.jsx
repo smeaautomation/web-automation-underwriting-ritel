@@ -2540,6 +2540,7 @@ export default function PropertyStepOneFrontendCompact({
   );
   const [currentProductVariant, setCurrentProductVariant] = useState(productVariant);
   const activeVariant = getPropertyVariant(currentProductVariant);
+  const isPropertySafeVariant = activeVariant.key === "property-safe";
   const PrimaryCoverageIcon = activeVariant.key === "property-all-risk" ? Shield : Flame;
   const isInternalMode = entryMode === "internal";
   const activeGuarantees = useMemo(
@@ -3516,14 +3517,14 @@ export default function PropertyStepOneFrontendCompact({
           <div className="mt-6 rounded-2xl bg-[#F1F3F5] p-5 md:p-6"><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3 text-[#0A4D82]"><Car className="h-8 w-8" /><div><div className="text-[22px] font-bold">Asuransi Kendaraan Bermotor</div><div className="text-[15px] text-slate-600">Card kendaraan disiapkan sebagai placeholder.</div></div></div><ChevronDown className="h-6 w-6 text-slate-500" /></div><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{VEHICLE_PRODUCTS.map((item) => <VehicleCard key={item.title} item={item} />)}</div></div>
         </div>
       ) : (
-        <div className={cls("pb-12", !isInternalMode && "bg-[#4F83A4]")}>
-          <div className={cls(!isInternalMode ? "bg-[#4F83A4] pb-7" : "bg-[#0A4D82] pb-10")}>
+        <div className={cls("pb-12", !isInternalMode && "bg-[#4F83A4]", isPropertySafeVariant && "property-fire-form-page")}>
+          <div className={cls(!isInternalMode ? "bg-[#4F83A4] pb-7" : "bg-[#0A4D82] pb-10", isPropertySafeVariant && "property-fire-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               <div className={cls("text-center text-white", isInternalMode ? "mt-2" : "mt-12")}>
                 <h1 className={cls("font-bold tracking-tight", isInternalMode ? "text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
                 <p className={cls("mx-auto mt-3 max-w-4xl text-[14px] font-semibold leading-6 text-white/95 md:text-[17px]", isInternalMode && "font-normal text-white/90")}>{activeVariant.heroSubtitle}</p>
               </div>
-              <div className={cls("mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]", !isInternalMode && "hidden")}>
+              <div className={cls("mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]", !isInternalMode && "hidden", isPropertySafeVariant && "property-fire-form-stepper")}>
                 <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
                     <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
                     <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
@@ -3539,8 +3540,8 @@ export default function PropertyStepOneFrontendCompact({
           {rejectionStatus ? <div className="mx-auto mt-6 max-w-[1280px] rounded-2xl border border-[#CFE0F0] bg-[#F8FBFE] px-4 py-3 text-sm text-[#0A4D82]">{rejectionStatus}</div> : null}
           {qrInfoVisible ? <div className="mx-auto mt-4 max-w-[1280px] rounded-2xl border border-[#CFE0F0] bg-white px-4 py-4 text-sm text-slate-700 shadow-sm"><div className="font-semibold text-slate-900">QR Code belum digenerate otomatis.</div><div className="mt-1">Untuk handoff ke IT, tautan yang akan diencode adalah: <span className="break-all text-[#0A4D82]">{shareUrl}</span></div></div> : null}
           {internalStep === 1 ? (
-            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl")}>
-              <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1")}>
+            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content")}>
+              <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1", isPropertySafeVariant && isInternalMode && "property-fire-form-card")}>
                 <div className={cls(!isInternalMode ? "space-y-0" : "space-y-5")}>
                   {!isInternalMode ? (
                     <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
@@ -3865,8 +3866,8 @@ export default function PropertyStepOneFrontendCompact({
               </div>
             </div>
           ) : (
-            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl")}>
-              <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5")}>
+            <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content")}>
+              <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5", isPropertySafeVariant && isInternalMode && "property-fire-form-card")}>
                 {!isInternalMode ? (
                   <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
                     <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
@@ -3970,7 +3971,6 @@ export default function PropertyStepOneFrontendCompact({
     </div>
   );
 }
-
 
 
 
