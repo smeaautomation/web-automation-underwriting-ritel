@@ -2750,6 +2750,7 @@ export default function MotorLatestExact({
   }, [flowType, selected, pastikanSesi]);
   const userName = sessionName;
   const isInternalMode = entryMode === "internal";
+  const isMotorTloInternalVariant = isInternalMode && flowType === "motor";
   const activeMultiVehiclePolicyForm = flowType ? multiVehiclePolicyForms[flowType] : createMultiVehiclePolicyForm();
   const activeMultiVehicles = flowType ? multiVehicles[flowType] : [];
   const supportsMultiVehicleMode = isMultiVehicleFlowEnabled(flowType);
@@ -5222,7 +5223,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
+    <div className={cls("min-h-screen bg-[#F3F5F7] text-slate-900", isMotorTloInternalVariant && "vehicle-motor-tlo-form-page")}>
       <SentOffersHistoryModal open={showSentOffers} onClose={() => setShowSentOffers(false)} />
       <OfferShareModal
         open={showOfferShareModal}
@@ -5288,7 +5289,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         </div>
       ) : (
         <>
-          <div className="bg-[#0A4D82] pb-10">
+          <div className={cls("bg-[#0A4D82] pb-10", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               {!isInternalMode && !isGuestExternalSession ? (
                 <div className="flex justify-end">
@@ -5315,7 +5316,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{activeProduct?.title || "Produk Kendaraan"}</h1>
                 <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeProduct?.subtitle || "Perlindungan kendaraan untuk risiko yang dijamin sesuai produk yang dipilih."}</p>
               </div>
-              <div className="mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-7 md:max-w-[960px] md:p-5">
+              <div className={cls("mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-7 md:max-w-[960px] md:p-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper")}>
                 <div className="rounded-2xl border border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5">
                   <div className="flex flex-col gap-5 md:flex-row md:gap-5">
                     <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
@@ -5347,7 +5348,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             </div>
           </div>
 
-          <div className={showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-6 max-w-[860px] px-4 pb-12 md:px-6"}>
+          <div className={cls(showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-6 max-w-[860px] px-4 pb-12 md:px-6", isMotorTloInternalVariant && "vehicle-motor-tlo-form-content")}>
             <div className={showSidebar ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : "space-y-5"}>
               <div className="space-y-5">
                 {isMultiVehicleMode ? (
@@ -5891,7 +5892,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     </div>
   );
 }
-
 
 
 
