@@ -36,7 +36,7 @@ import { VehicleYearPicker } from "./components/VehicleYearPicker.jsx";
 import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
 import ProductionHeader from "./app/ProductionHeader.jsx";
 import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthority, evaluateDocumentRead, summarizeFraudSignals } from "./platform/securityControls.js";
-import { pickImageFile, fileToBase64, intakeVehiclePhotoStreaming, bridgeHealth, mulaiSesi } from "./vehicle/intakeBridgeClient.js";
+import { pickImageFile, fileToBase64, intakeVehiclePhotoStreaming, bridgeHealth, mulaiSesi, konfigurasiMesin } from "./vehicle/intakeBridgeClient.js";
 import KameraTangkap from "./vehicle/KameraTangkap.jsx";
 import LogSesi from "./vehicle/LogSesi.jsx";
 import { consolidateVehicle } from "./vehicle/consolidateVehicle.js";
@@ -4772,7 +4772,29 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                         ) : photoIntake[name].status === "rejected" ? (
                           <div className="font-semibold text-red-600">Foto ditolak: {photoIntake[name].reason}</div>
                         ) : photoIntake[name].status === "no-engine" ? (
-                          <div className="text-amber-700">Engine analisa lokal tidak aktif — foto diterima tanpa analisa.</div>
+                          /*
+                            Dua sebab yang tampak SAMA tapi penanganannya berbeda jauh:
+                            - halaman ini di-deploy tapi alamat mesin belum diisi di env, atau
+                              build-nya dibuat sebelum env diisi (token ikut terhapus minifier)
+                            - mesinnya memang belum dinyalakan
+                            Tanpa dibedakan, yang pertama terbaca sebagai "mesinnya rusak" dan
+                            orang akan menyalakan ulang mesin berkali-kali tanpa hasil.
+                          */
+                          konfigurasiMesin.halamanJauh && !konfigurasiMesin.urlDiatur ? (
+                            <div className="text-amber-800">
+                              <div className="font-semibold">Halaman ini belum diarahkan ke mesin analisa.</div>
+                              <div className="mt-0.5">
+                                Isi <code>VITE_INTAKE_BRIDGE_URL</code> dan <code>VITE_INTAKE_BRIDGE_TOKEN</code> di
+                                pengaturan Vercel, lalu <b>Redeploy</b>. Nilainya ditanam saat build, jadi mengubah
+                                pengaturan saja tidak cukup — harus deploy ulang.
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-amber-700">
+                              Engine analisa lokal tidak aktif — foto diterima <b>tanpa analisa</b>.
+                              {konfigurasiMesin.urlDiatur ? <> Mesin di <code>{konfigurasiMesin.url}</code> tidak menjawab.</> : null}
+                            </div>
+                          )
                         ) : photoIntake[name].status === "error" ? (
                           <div className="text-amber-700">Analisa gagal: {photoIntake[name].reason}</div>
                         ) : photoIntake[name].status === "done" ? (
