@@ -230,14 +230,50 @@ export default function LogSesi({ onTutup }) {
                       </div>
                     ) : f.diterima ? <div className="mt-1.5 text-[11px] text-slate-500">Tidak ada temuan.</div> : null}
 
-                    {f.fotoTersimpan ? (
-                      <div className="mt-2">
-                        <img
-                          src={`${BRIDGE_URL}/sesi/${encodeURIComponent(aktif.sesiId)}/foto/${encodeURIComponent(f.fotoTersimpan)}`}
-                          alt={`Foto ${f.nomor}`}
-                          className="max-h-40 rounded-[8px] border border-slate-200"
-                        />
-                        <div className="mt-0.5 text-[10px] text-slate-500">Foto yang dianalisa — plat sudah disamarkan.</div>
+                    {/*
+                      ASLI dan TER-MASK ditampilkan BERDAMPINGAN. Inilah satu-satunya cara
+                      memverifikasi klaim "plat sudah disamarkan" — tanpa aslinya, tidak ada
+                      pembanding dan kita hanya bisa percaya. Kalau kolom TER-MASK kosong,
+                      sebabnya ditulis apa adanya (tidak ada plat vs masking GAGAL).
+                    */}
+                    {(f.berkasAsli || f.berkasMask || f.fotoTersimpan) ? (
+                      <div className="mt-2 flex flex-wrap gap-3">
+                        {f.berkasAsli ? (
+                          <div>
+                            <img
+                              src={`${BRIDGE_URL}/sesi/${encodeURIComponent(aktif.sesiId)}/foto/${encodeURIComponent(f.berkasAsli)}`}
+                              alt={`Foto asli ${f.nomor}`}
+                              className="max-h-40 rounded-[8px] border border-slate-300"
+                            />
+                            <div className="mt-0.5 text-[10px] font-semibold text-slate-600">ASLI — plat belum disamarkan</div>
+                          </div>
+                        ) : null}
+                        {f.berkasMask ? (
+                          <div>
+                            <img
+                              src={`${BRIDGE_URL}/sesi/${encodeURIComponent(aktif.sesiId)}/foto/${encodeURIComponent(f.berkasMask)}`}
+                              alt={`Foto ter-mask ${f.nomor}`}
+                              className="max-h-40 rounded-[8px] border-2 border-emerald-400"
+                            />
+                            <div className="mt-0.5 text-[10px] font-semibold text-emerald-700">TER-MASK — versi ini yang dikirim ke analisa</div>
+                          </div>
+                        ) : (
+                          <div className="max-w-[240px] self-center rounded-[8px] border border-dashed border-slate-300 p-2 text-[10px] text-slate-500">
+                            <div className="font-semibold">Tidak ada versi ter-mask</div>
+                            <div className="mt-0.5">{f.sebabTanpaMask || "—"}</div>
+                          </div>
+                        )}
+                        {/* Sesi lama (sebelum asli & mask dipisah) hanya punya satu berkas. */}
+                        {!f.berkasAsli && !f.berkasMask && f.fotoTersimpan ? (
+                          <div>
+                            <img
+                              src={`${BRIDGE_URL}/sesi/${encodeURIComponent(aktif.sesiId)}/foto/${encodeURIComponent(f.fotoTersimpan)}`}
+                              alt={`Foto ${f.nomor}`}
+                              className="max-h-40 rounded-[8px] border border-slate-200"
+                            />
+                            <div className="mt-0.5 text-[10px] text-slate-500">Sesi lama — hanya satu berkas tersimpan.</div>
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
