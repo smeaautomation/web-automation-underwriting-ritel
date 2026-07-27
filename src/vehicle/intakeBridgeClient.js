@@ -18,7 +18,52 @@
  * diselesaikan ke IPv6 (::1), sedangkan mesin ini mendengar di IPv4 — terbukti menyebabkan
  * koneksi gagal padahal mesinnya hidup.
  */
+/**
+ * Alamat & token mesin bisa diberikan LEWAT LINK, lalu diingat di perangkat itu.
+ *
+ *   https://halaman.vercel.app/?...&mesin=https://xxxx.loca.lt&kunci=<token>
+ *
+ * Kenapa ini ada: nilai `VITE_*` ditanam saat BUILD, jadi setiap kali alamat tunnel berganti
+ * (dan localtunnel berganti setiap kali dinyalakan ulang) harus mengubah env di Vercel LALU
+ * Redeploy. Lebih buruk lagi, saat env token kosong minifier MENGHAPUS seluruh cabang pengirim
+ * token dari bundle — build itu tidak akan pernah bisa lolos ke mesin bertoken, berapa kali pun
+ * dicoba. Dengan dibaca dari link, ganti alamat cukup kirim link baru: tanpa env, tanpa deploy.
+ *
+ * KEAMANAN — disadari dan dibatasi:
+ * - Hanya menerima https:// (atau http:// untuk localhost/LAN). Link jahat yang mengarahkan
+ *   foto ke server asing tetap mungkin, jadi alamat yang sedang dipakai DITAMPILKAN di layar
+ *   supaya kelihatan bila tidak sesuai. Jangan sebarkan link ini ke pihak yang tidak dikenal.
+ * - Token memang jadi ikut terlihat di link. Itu tidak menurunkan keamanan dibanding cara lama:
+ *   pada cara lama pun token tertanam di bundle dan bisa dibaca lewat devtools.
+ */
+const KUNCI_SIMPAN = "inspeksi.mesin";
+
+function bacaKonfigurasiDariLink() {
+  if (typeof location === "undefined" || typeof localStorage === "undefined") return {};
+  let simpan = {};
+  try { simpan = JSON.parse(localStorage.getItem(KUNCI_SIMPAN) || "{}"); } catch { simpan = {}; }
+  try {
+    const q = new URLSearchParams(location.search);
+    const mesin = (q.get("mesin") || "").trim();
+    const kunci = (q.get("kunci") || "").trim();
+    if (mesin) {
+      const u = new URL(mesin);
+      const lokal = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(u.hostname) ||
+        /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname);
+      // http:// hanya boleh untuk mesin di komputer sendiri / jaringan lokal.
+      if (u.protocol === "https:" || (u.protocol === "http:" && lokal)) {
+        simpan = { url: u.origin, token: kunci || simpan.token || "" };
+        localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(simpan));
+      }
+    }
+  } catch { /* link tidak sah — abaikan, pakai yang tersimpan */ }
+  return simpan;
+}
+
+const DARI_LINK = bacaKonfigurasiDariLink();
+
 function alamatBridge() {
+  if (DARI_LINK.url) return DARI_LINK.url;
   if (import.meta.env?.VITE_INTAKE_BRIDGE_URL) return import.meta.env.VITE_INTAKE_BRIDGE_URL;
   const port = import.meta.env?.VITE_INTAKE_BRIDGE_PORT || "18911";
   if (typeof location === "undefined" || !location.hostname) return `http://127.0.0.1:${port}`;
@@ -41,12 +86,41 @@ export const BRIDGE_URL = alamatBridge();
  *   bisa dijawab HALAMAN PERINGATAN HTML, bukan JSON — dan seluruh pemeriksaan gagal dengan
  *   galat parse yang membingungkan. Terbukti pada uji: User-Agent browser mendapat halaman itu.
  */
-const TOKEN = import.meta.env?.VITE_INTAKE_BRIDGE_TOKEN || "";
+// Dari link lebih dulu, baru nilai yang ditanam saat build. Dibaca sebagai variabel biasa
+// (bukan langsung import.meta.env di dalam `if`) supaya minifier TIDAK menghapus cabang
+// pengirim token saat env build kosong — itu yang membuat build pertama tidak akan pernah
+// bisa mengirim token sama sekali.
+const TOKEN = DARI_LINK.token || import.meta.env?.VITE_INTAKE_BRIDGE_TOKEN || "";
 function headerMesin(extra = {}) {
   const h = { ...extra, "bypass-tunnel-reminder": "1" };
   if (TOKEN) h["x-intake-token"] = TOKEN;
   return h;
 }
+
+/**
+ * Apakah halaman ini SIAP menghubungi mesin?
+ *
+ * Diperlukan karena kegagalan konfigurasi tampak persis seperti "mesin mati", padahal
+ * sebabnya sangat berbeda dan penanganannya juga berbeda. Terbukti pada deploy pertama ke
+ * Vercel: VITE_INTAKE_BRIDGE_URL belum diisi, sehingga halaman mencari mesin di
+ * `https://<domain-vercel>:18911` — alamat yang tidak pernah ada.
+ *
+ * Yang lebih menjebak: karena `VITE_INTAKE_BRIDGE_TOKEN` kosong saat build, minifier
+ * MENGHAPUS seluruh cabang pengirim token dari bundle (string "x-intake-token" pun hilang).
+ * Jadi build itu tidak akan pernah bisa lolos ke mesin yang bertoken, berapa kali pun dicoba —
+ * satu-satunya jalan adalah mengisi env di Vercel lalu REDEPLOY.
+ */
+export const konfigurasiMesin = {
+  urlDiatur: Boolean(DARI_LINK.url || import.meta.env?.VITE_INTAKE_BRIDGE_URL),
+  dariLink: Boolean(DARI_LINK.url),
+  tokenDiatur: Boolean(TOKEN),
+  url: BRIDGE_URL,
+  /** true bila halaman ini dibuka dari alamat yang BUKAN komputer mesin (mis. domain Vercel). */
+  halamanJauh:
+    typeof location !== "undefined" &&
+    !/^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(location.hostname || "") &&
+    !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname || ""),
+};
 
 /** File -> dataURL base64. */
 export function fileToBase64(file) {
