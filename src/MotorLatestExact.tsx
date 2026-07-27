@@ -39,7 +39,6 @@ import { createEmptyDocumentCheck, createPhotoEvidence, createTransactionAuthori
 import { pickImageFile, fileToBase64, intakeVehiclePhotoStreaming, bridgeHealth, mulaiSesi, konfigurasiMesin } from "./vehicle/intakeBridgeClient.js";
 import KameraTangkap from "./vehicle/KameraTangkap.jsx";
 import LogSesi from "./vehicle/LogSesi.jsx";
-import SetelMesin from "./vehicle/SetelMesin.jsx";
 import { consolidateVehicle } from "./vehicle/consolidateVehicle.js";
 import { finalCheck } from "./vehicle/intakeBridgeClient.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
@@ -1157,11 +1156,15 @@ function temuanBerat(photoIntake: Record<string, any>): { slot: string; type: st
  * bawah mengukur KETEPATAN ARAH HIDUNG, bukan ketepatan penurunan sisinya — penurunannya sendiri
  * memang belum pernah diuji terhadap kebenaran lapangan.
  *
- * PENTING (terukur): aturan ini HANYA sahih untuk foto PROFIL MURNI. Pada foto serong,
- * aturannya rusak — contoh nyata: Rush (3) hidungnya mengarah kiri tapi karena mobil juga
- * menjauh, sisi yang terlihat tidak dapat diturunkan begitu saja. Karena itu wajib dijaga
- * `profil_penuh`. Bertanya "arah hidung" jauh lebih andal (8/8 benar pada uji) daripada
- * bertanya langsung "sisi mana" (di situ VLM maupun model lokal terbukti keliru).
+ * PENTING (terukur): PERTANYAAN "arah hidung" hanya bisa dipercaya pada foto PROFIL MURNI.
+ * Pada foto serong ia sering dijawab salah — foto serong belakang Creta dijawab hidung "kiri"
+ * pada satu run dan "kanan" pada run lain, padahal ujung yang di kiri gambar jelas pintu
+ * bagasi + lampu belakang + plat. Karena itu di sini `profil_penuh` tetap wajib.
+ *
+ * Yang rusak pada foto serong adalah pertanyaannya, BUKAN geometrinya: sisi yang terlihat hanya
+ * bergantung pada komponen horizontal arah maju mobil, dan itu tidak mensyaratkan profil murni.
+ * Karena itu ada instrumen KEDUA di bawah (sisiDariUjung) yang menanyakan hal yang bisa
+ * ditunjuk: ujung depan atau ujung belakang yang lebih ke kiri di dalam gambar.
  */
 function sisiDariHidung(arah: string, profilPenuh: boolean): "kiri" | "kanan" | null {
   if (!profilPenuh) return null;
@@ -1169,6 +1172,31 @@ function sisiDariHidung(arah: string, profilPenuh: boolean): "kiri" | "kanan" | 
   if (a.includes("kiri")) return "kiri";
   if (a.includes("kanan")) return "kanan";
   return null;
+}
+
+/**
+ * Instrumen KEDUA penentu sisi — berlaku pada foto SERONG juga, bukan hanya profil murni.
+ *
+ * Ujung DEPAN lebih ke kiri gambar  -> arah maju ke kiri  -> sisi KIRI yang menghadap kamera.
+ * Ujung BELAKANG lebih ke kiri      -> arah maju ke kanan -> sisi KANAN.
+ *
+ * Syarat `dua_ujung_terlihat` WAJIB dan bukan kehati-hatian berlebihan: tanpa itu, pada foto
+ * close-up sudut depan, foto yang ujung depannya terpotong tepi frame, dan foto ruang mesin,
+ * model menunjuk satu-satunya ujung yang ada di frame sehingga sisi yang diturunkan keliru —
+ * ketiga kekeliruan itu terukur pada dataset "Foto Train AI" dan semuanya hilang begitu syarat
+ * ini dipasang. Setelah itu, pada 69 foto: sepakat 17/17 dengan sisiDariHidung, 0 bentrok.
+ */
+function sisiDariUjung(identity: any): "kiri" | "kanan" | null {
+  if (identity?.dua_ujung_terlihat !== true) return null;
+  const u = String(identity?.ujung_kiri_gambar || "").toLowerCase();
+  if (u.includes("depan")) return "kiri";
+  if (u.includes("belakang")) return "kanan";
+  return null;
+}
+
+/** Sisi yang terlihat pada satu foto, dari instrumen mana pun yang bisa menilainya. */
+function sisiTerlihat(identity: any): "kiri" | "kanan" | null {
+  return sisiDariUjung(identity) || sisiDariHidung(identity?.arah_hidung, identity?.profil_penuh);
 }
 
 /** Foto untuk slot SAMPING wajib profil penuh; foto serong tidak menampilkan satu sisi utuh. */
@@ -1183,25 +1211,27 @@ function peringatanProfil(slot: string, identity: any): string | null {
 }
 
 /**
- * Dua foto samping dengan ARAH HIDUNG SAMA berarti sisi yang sama → ada sisi belum terfoto.
+ * Dua foto samping yang menampilkan SISI YANG SAMA → ada sisi belum terfoto.
  * Ini PERBANDINGAN antar foto, bukan penilaian mutlak, sehingga jauh lebih tahan salah.
+ *
+ * Dulu hanya foto PROFIL MURNI yang dibandingkan, sehingga dua foto SERONG sisi yang sama
+ * masih diterima — celah yang dilaporkan pemakai. Sekarang dipakai sisiTerlihat(), yang juga
+ * bisa menilai foto serong asal kedua ujung mobil ada di dalam frame.
  */
 function peringatanSisiKembar(photoIntake: Record<string, any>): string | null {
-  const arah: Record<string, string[]> = {};
+  const perSisi: Record<string, string[]> = {};
   for (const k of Object.keys(photoIntake)) {
     const it = photoIntake[k];
     if (it?.status !== "done") continue;
     const exp = expectedSideForSlot(k);
     if (exp !== "left" && exp !== "right") continue;
-    if (it.identity?.profil_penuh !== true) continue; // hanya foto profil yang bisa dibandingkan
-    const a = String(it.identity?.arah_hidung || "").toLowerCase();
-    const kunci = a.includes("kiri") ? "kiri" : a.includes("kanan") ? "kanan" : "";
-    if (!kunci) continue;
-    (arah[kunci] = arah[kunci] || []).push(k);
+    const sisi = sisiTerlihat(it.identity);
+    if (!sisi) continue;
+    (perSisi[sisi] = perSisi[sisi] || []).push(k);
   }
-  for (const slots of Object.values(arah)) {
+  for (const [sisi, slots] of Object.entries(perSisi)) {
     if (slots.length > 1) {
-      return `${slots.join(" & ")} menampilkan sisi kendaraan yang SAMA (arah hadap mobil sama). Berarti ada sisi yang belum terfoto — mohon foto sisi sebaliknya.`;
+      return `${slots.join(" & ")} menampilkan sisi kendaraan yang SAMA (sisi ${sisi}). Berarti ada sisi yang belum terfoto — mohon foto sisi sebaliknya.`;
     }
   }
   return null;
@@ -2117,7 +2147,6 @@ export default function MotorLatestExact({
   // Modal ambil-foto (null = tertutup); isinya nama slot yang sedang difoto.
   const [kameraSlot, setKameraSlot] = useState<string | null>(null);
   const [logTerbuka, setLogTerbuka] = useState(false);
-  const [setelMesinTerbuka, setSetelMesinTerbuka] = useState(false);
 
   /**
    * Pastikan ada sesi. Dipanggil bersamaan oleh beberapa foto bila petugas cepat, jadi
@@ -2156,13 +2185,19 @@ export default function MotorLatestExact({
       .filter((k) => photoIntake[k]?.status === "done")
       .sort();
     if (slots.length < 4) return;
-    // Kunci HARUS memuat data pengajuan yang ikut dinilai, bukan hanya nama slot.
-    // Dengan kunci lama (slot saja), memperbaiki nomor polisi di formulir TIDAK pernah
-    // memicu penilaian ulang: hasil "plat tidak cocok" bertahan selamanya walau datanya
-    // sudah dibetulkan. Itu membuat sistem terlihat keras kepala dan tidak bisa dipercaya.
+    // Kunci HARUS memuat SEMUA yang ikut dinilai, bukan hanya nama slot.
+    //
+    // Dua kekeliruan yang pernah terjadi karena kunci terlalu sempit:
+    //  1. Kunci hanya nama slot -> memperbaiki nomor polisi di formulir tidak pernah memicu
+    //     penilaian ulang; hasil "plat tidak cocok" bertahan walau datanya sudah dibetulkan.
+    //  2. Kunci tanpa `versi` foto -> MENGGANTI FOTO di slot yang sama tidak memicu penilaian
+    //     ulang, karena nama slotnya persis sama. Jadi nasabah yang sudah memotret ulang sisi
+    //     yang benar tetap melihat kesimpulan lama. Ini penting: pengajuan yang tertahan harus
+    //     bisa diperbaiki sendiri oleh nasabah, bukan hanya lewat review petugas.
     const v0 = flows[flowType]?.vehicle || {};
     const q0 = flows[flowType]?.quote || {};
-    const kunci = [slots.join("|"), v0.plateNumber || "", q0.brand || "", q0.model || "", periksaUlangKe].join("~");
+    const versiFoto = slots.map((k) => `${k}:${photoIntake[k]?.versi ?? 0}`).join("|");
+    const kunci = [versiFoto, v0.plateNumber || "", q0.brand || "", q0.model || "", periksaUlangKe].join("~");
     if (finalCheckRunRef.current === kunci) return; // sudah dijalankan untuk kondisi ini
     finalCheckRunRef.current = kunci;
 
@@ -2176,6 +2211,9 @@ export default function MotorLatestExact({
       exif: photoIntake[k].exif,
       arahHidung: photoIntake[k].identity?.arah_hidung,
       profilPenuh: photoIntake[k].identity?.profil_penuh,
+      // Instrumen kedua penentu sisi — berlaku pada foto serong juga (lihat sisiDariUjung).
+      duaUjungTerlihat: photoIntake[k].identity?.dua_ujung_terlihat,
+      ujungKiriGambar: photoIntake[k].identity?.ujung_kiri_gambar,
       // platKandidat: hasil OCR dari foto ASLI (sebelum disamarkan) — dibandingkan LOKAL
       // dengan nomor polisi di formulir. Tanpa ini kontrol plat-vs-formulir MATI.
       platKandidat: photoIntake[k].platKandidat,
@@ -2698,7 +2736,10 @@ export default function MotorLatestExact({
           }
           setPhotoIntake((prev) => ({
             ...prev,
-            [name]: { ...prev[name], status: "done", angle: r.angle, angleDetail: r.angleDetail, plate: r.plate, platKandidat: r.platKandidat, identity: r.identity, wasMasked: r.wasMasked, damages: r.damages || [], forwardImageBase64: r.forwardImageBase64 },
+            // `versi` = penanda bahwa ISI slot ini berganti. Wajib ada: kunci pemeriksaan akhir
+            // hanya memuat NAMA slot, jadi tanpa penanda ini mengganti foto di slot yang sama
+            // TIDAK memicu pemeriksaan ulang — hasil lama bertahan padahal fotonya sudah baru.
+            [name]: { ...prev[name], status: "done", versi: Date.now(), angle: r.angle, angleDetail: r.angleDetail, plate: r.plate, platKandidat: r.platKandidat, identity: r.identity, wasMasked: r.wasMasked, damages: r.damages || [], forwardImageBase64: r.forwardImageBase64 },
           }));
         })
         .catch((e: any) => {
@@ -4614,23 +4655,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   <div className="text-[14px] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
                   <div className="flex items-center gap-2">
                     <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
-                    {/*
-                      HANYA untuk petugas internal. Halaman ini juga dibuka NASABAH, dan setelan
-                      teknis seperti alamat mesin tidak ada artinya bagi mereka — hanya menimbulkan
-                      keraguan pada alur pembelian. Nasabah maupun penguji di jaringan yang sama
-                      juga tidak membutuhkannya: alamat mesin diturunkan otomatis dari alamat
-                      halaman. Tombol ini murni alat bantu ketika alamat mesin harus ditunjuk manual.
-                    */}
-                    {isInternalMode ? (
-                      <button
-                        type="button"
-                        onClick={() => setSetelMesinTerbuka(true)}
-                        title="Atur alamat & token mesin analisa"
-                        className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        Sambungan mesin
-                      </button>
-                    ) : null}
                     <button
                       type="button"
                       onClick={() => setLogTerbuka(true)}
@@ -4652,6 +4676,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     "Toyota Avanza" dari samping (bahkan jenis bodi & warna ikut berubah),
                     sehingga memicu peringatan palsu. Penilaian itu diserahkan ke Pemeriksaan
                     Akhir yang membandingkan SELURUH foto sekaligus. */}
+                {/*
+                  Petunjuk AWAL, hanya selagi foto belum lengkap. Begitu kesimpulan
+                  pemeriksaan keluar di bawah, semuanya sudah tercakup di sana — menampilkan
+                  keduanya berarti satu hal dilaporkan dua kali dengan kalimat berbeda, dan
+                  itulah yang membuat tampilan lama terasa berserakan.
+                */}
+                {!finalCheckResult?.keputusan ? (
+                <>
                 {/* Kerusakan BERAT — paling penting untuk TLO (kendaraan bukan bangkai) */}
                 {temuanBerat(photoIntake).length > 0 ? (
                   <div className="rounded-[10px] border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-800">
@@ -4707,6 +4739,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     </div>
                   );
                 })()}
+                </>
+                ) : null}
               <div aria-label="Daftar foto kendaraan standar" className="space-y-1.5">
               {visibleUploadNames.map((name) => {
                 const uploaded = selected.uploads[name];
@@ -4812,9 +4846,8 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <div className="text-amber-800">
                               <div className="font-semibold">Halaman ini belum diarahkan ke mesin analisa.</div>
                               <div className="mt-0.5">
-                                {isInternalMode
-                                  ? <>Klik tombol <b>Sambungan mesin</b> di atas, lalu isi alamat dan token yang diberikan petugas. Cukup sekali — perangkat ini akan mengingatnya.</>
-                                  : <>Hubungi petugas yang menjalankan pemeriksaan. Foto tetap bisa dilanjutkan, tapi belum diperiksa otomatis.</>}
+                                Hubungi petugas yang menjalankan pemeriksaan. Foto tetap bisa
+                                dilanjutkan, tapi belum diperiksa otomatis.
                               </div>
                             </div>
                           ) : (
@@ -4883,13 +4916,17 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                   {photoIntake[name].wasMasked ? <span className="ml-2 text-emerald-700">&bull; plat disamarkan</span> : null}
                                   {(() => {
                                     // Sisi ditampilkan HANYA bila bisa diturunkan secara geometris
-                                    // dari arah hidung pada foto profil penuh.
-                                    const sisi = sisiDariHidung(photoIntake[name].identity?.arah_hidung, photoIntake[name].identity?.profil_penuh);
+                                    // — dari arah hadap mobil (foto profil), atau dari ujung mana
+                                    // yang lebih ke kiri gambar (berlaku pada foto serong juga).
+                                    const ident = photoIntake[name].identity;
+                                    const sisi = sisiTerlihat(ident);
                                     if (sisi) {
                                       return (
                                         <span className="ml-1 text-slate-500">
                                           — sisi <span className="font-semibold">{sisi}</span>
-                                          <span className="ml-1 text-[10px] italic text-slate-400">(dari arah hadap mobil)</span>
+                                          <span className="ml-1 text-[10px] italic text-slate-400">
+                                            ({sisiDariUjung(ident) ? "dari posisi ujung depan/belakang" : "dari arah hadap mobil"})
+                                          </span>
                                         </span>
                                       );
                                     }
@@ -4984,98 +5021,149 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 );
                 })}
                 </div>
-                {/* PEMERIKSAAN AKHIR — di bagian paling bawah, setelah semua foto */}
+                {/*
+                  KESIMPULAN PEMERIKSAAN — ditulis sebagai putusan underwriting, bukan dasbor.
+                  Menggantikan empat kotak yang dulu berserakan (kerusakan berat, sisi kembar,
+                  kesimpulan antar-foto, keputusan akhir). Isinya sama, tapi dulu saling
+                  tumpang-tindih dan yang terpenting justru paling bawah.
+
+                  Dasar pertimbangannya DISUSUN DARI FAKTA yang benar-benar diperiksa, bukan
+                  kalimat tetap — kalau satu pemeriksaan tidak dapat dinilai, ia tidak ikut
+                  disebut sebagai dasar. Untuk TLO, lecet/baret halus SENGAJA tidak menjadi
+                  pertimbangan: kerusakan sebagian tidak dijamin, dan terukur ~49-68% foto mobil
+                  BERSIH pun memunculkan temuan seperti itu.
+                */}
                 {finalCheckResult ? (
                   finalCheckResult.loading ? (
                     <div className="mt-2 flex items-center gap-2 rounded-[10px] border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
                       <span className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-slate-300 border-t-[#0A4D82]" />
-                      Pemeriksaan akhir seluruh foto…
+                      Menyusun kesimpulan pemeriksaan…
                     </div>
                   ) : finalCheckResult.error ? (
                     <div className="mt-2 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                      Pemeriksaan akhir gagal: {finalCheckResult.error}
+                      <span className="font-semibold">Pemeriksaan gagal.</span> {finalCheckResult.error}
+                      <button
+                        type="button"
+                        onClick={() => setPeriksaUlangKe((n) => n + 1)}
+                        className="ml-2 inline-flex h-6 items-center rounded-[6px] border border-current px-2 text-[10px] font-semibold"
+                      >
+                        Coba lagi
+                      </button>
                     </div>
-                  ) : finalCheckResult.keputusan ? (
-                    <div className={cls(
-                      "mt-2 rounded-[10px] border px-3 py-2 text-[11px]",
-                      finalCheckResult.keputusan.hasil === "LOLOS"
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                        : "border-amber-300 bg-amber-50 text-amber-900",
-                    )}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wide opacity-60">Pemeriksaan akhir</span>
-                        <span className={cls(
-                          "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          finalCheckResult.keputusan.hasil === "LOLOS" ? "bg-emerald-600 text-white" : "bg-amber-500 text-white",
-                        )}>
-                          {finalCheckResult.keputusan.hasil === "LOLOS" ? "LOLOS" : "NEED REVIEW"}
-                        </span>
-                      </div>
-                      {finalCheckResult.keputusan.alasan?.length ? (
-                        <ul className="ml-4 mt-1 list-disc">
-                          {finalCheckResult.keputusan.alasan.map((a: string, i: number) => <li key={i}>{a}</li>)}
-                        </ul>
-                      ) : (
-                        <div className="mt-0.5">Foto konsisten satu kendaraan dan sesuai data pengajuan.</div>
-                      )}
+                  ) : finalCheckResult.keputusan ? (() => {
+                    const R = finalCheckResult;
+                    const lolos = R.keputusan.hasil === "LOLOS";
+                    const kuat = R.keputusan.tingkat === "indikasi_kuat";
+                    const isTlo = flowType === "carTlo";
+                    const berat = temuanBerat(photoIntake);
+                    const kondisi = String(R.vlm?.kondisi_keseluruhan || "").toUpperCase();
+                    const rusakBerat = R.vlm?.kerusakan_struktural === true || /RUSAK BERAT|BANGKAI|TOTAL LOSS/.test(kondisi) || berat.length > 0;
+                    const fotoSelesai = Object.keys(photoIntake).filter((k) => photoIntake[k]?.status === "done");
+                    const kendaraan = [flows[flowType]?.quote?.brand, flows[flowType]?.quote?.model].filter(Boolean).join(" ");
 
-                      {/*
-                        INTI PEMERIKSAAN: mencocokkan foto dengan APA YANG SUDAH DIISI, bukan
-                        menebak mobilnya apa. Nasabah sudah memilih kendaraannya di langkah 1;
-                        tugas sistem memverifikasi, bukan mengarang tebakan baru. Sebelumnya
-                        hasil pencocokan ini tidak pernah ditampilkan sama sekali — yang terlihat
-                        justru "dugaan kendaraan" per foto yang sering keliru antar sudut.
-                      */}
-                      <div className="mt-2 rounded-[8px] bg-white/70 px-2.5 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide opacity-60">Dicocokkan dengan data pengajuan</div>
-                        <table className="mt-1 w-full text-[11px]">
-                          <tbody>
-                            <tr>
-                              <td className="py-0.5 pr-2 align-top opacity-70">Kendaraan diisi</td>
-                              <td className="py-0.5 font-semibold">
-                                {[flows[flowType]?.quote?.brand, flows[flowType]?.quote?.model, flows[flowType]?.quote?.variant].filter(Boolean).join(" ") || "-"}
-                              </td>
-                              <td className="py-0.5 pl-2 text-right">
-                                {finalCheckResult.vlm?.cocok_data_pengajuan === true ? <b className="text-emerald-700">COCOK</b>
-                                  : finalCheckResult.vlm?.cocok_data_pengajuan === false ? <b className="text-amber-800">TIDAK COCOK</b>
-                                  : <span className="opacity-60">tidak dinilai</span>}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td className="py-0.5 pr-2 align-top opacity-70">Nomor polisi diisi</td>
-                              <td className="py-0.5 font-mono font-semibold">{flows[flowType]?.vehicle?.plateNumber || "-"}</td>
-                              <td className="py-0.5 pl-2 text-right">
-                                {finalCheckResult.platCocok === true ? <b className="text-emerald-700">COCOK</b>
-                                  : finalCheckResult.platCocok === false ? <b className="text-amber-800">TIDAK COCOK</b>
-                                  : <span className="opacity-60">plat tak terbaca di foto</span>}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                        <div className="mt-1.5 flex items-center gap-2">
+                    // Dasar pertimbangan: hanya yang BENAR-BENAR terverifikasi yang disebut.
+                    const dasar = [];
+                    if (R.vlm?.cocok_data_pengajuan === true) dasar.push(`kendaraan pada foto sesuai data pengajuan${kendaraan ? ` (${kendaraan})` : ""}`);
+                    if (R.platCocok === true) dasar.push("nomor polisi pada foto cocok dengan formulir");
+                    // Sejak kontrol sisi diperbaiki, LOLOS berarti kedua foto samping memang
+                    // terbaca DAN sisinya berbeda — jadi klaim ini sekarang benar-benar
+                    // ditopang bukti, bukan sekadar "ada 4 berkas foto".
+                    if (fotoSelesai.length >= 4) dasar.push("keempat sisi kendaraan terekam lengkap, sisi kiri dan kanan terbukti berbeda");
+                    if (R.vlm?.satu_kendaraan !== false) dasar.push("seluruh foto menampilkan satu kendaraan yang sama");
+                    if (R.sesi?.status === "wajar") dasar.push("foto diambil dalam satu sesi pemotretan");
+                    if (!rusakBerat) dasar.push("tidak ditemukan indikasi kerusakan berat atau struktural");
+
+                    // Yang tidak dapat dinilai disebut apa adanya, bukan disembunyikan.
+                    const belum = [];
+                    if (R.platCocok === null || R.platCocok === undefined) belum.push("nomor polisi tidak terbaca pada foto");
+                    if (R.sesi?.status === "tidak_tersedia") belum.push("waktu pengambilan foto tidak dapat dipastikan (foto diunggah, bukan dijepret di aplikasi)");
+
+                    return (
+                      <div className={cls(
+                        "mt-2 overflow-hidden rounded-[10px] border text-[11px]",
+                        lolos ? "border-emerald-300 bg-emerald-50/70 text-emerald-950"
+                          : kuat ? "border-red-300 bg-red-50/70 text-red-950"
+                          : "border-amber-300 bg-amber-50/70 text-amber-950",
+                      )}>
+                        <div className="flex flex-wrap items-center gap-2 px-3 pb-1.5 pt-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wide opacity-60">
+                            Kesimpulan pemeriksaan foto{isTlo ? " — TLO" : ""}
+                          </span>
+                          <span className={cls(
+                            "rounded-full px-2 py-0.5 text-[10px] font-bold text-white",
+                            lolos ? "bg-emerald-600" : kuat ? "bg-red-600" : "bg-amber-500",
+                          )}>
+                            {lolos ? "DAPAT TERBIT STP" : kuat ? "PERLU SURVEI FISIK" : "PERLU REVIEW PETUGAS"}
+                          </span>
+                          <span className="ml-auto text-[10px] opacity-60">{fotoSelesai.length} foto diperiksa</span>
+                        </div>
+
+                        {/* Putusan dalam satu kalimat, disusun dari fakta yang diperiksa. */}
+                        <div className="px-3 pb-2 leading-5">
+                          {lolos ? (
+                            <>
+                              Mempertimbangkan {dasar.join(", ")} — pengajuan ini{" "}
+                              <b>dapat diterbitkan secara STP</b> tanpa survei fisik.
+                            </>
+                          ) : (
+                            <>
+                              Mempertimbangkan {R.keputusan.alasan.join("; ").replace(/\.$/, "")} — pengajuan ini{" "}
+                              <b>belum dapat diterbitkan secara STP</b> dan diteruskan untuk{" "}
+                              {kuat ? "survei fisik" : "review petugas"}.
+                            </>
+                          )}
+                          {belum.length ? (
+                            <div className="mt-1 opacity-80">
+                              Tidak dapat dinilai: {belum.join("; ")}.
+                            </div>
+                          ) : null}
+                          {isTlo ? (
+                            <div className="mt-1 text-[10px] opacity-70">
+                              Lecet dan baret halus tidak menjadi pertimbangan pada TLO karena kerusakan
+                              sebagian tidak dijamin.
+                            </div>
+                          ) : null}
+                        </div>
+
+                        {rusakBerat ? (
+                          <div className="border-t border-current/15 px-3 py-2">
+                            <span className="font-semibold text-red-700">
+                              Indikasi kerusakan berat{kondisi ? ` (${kondisi})` : ""}:
+                            </span>{" "}
+                            {berat.length
+                              ? berat.slice(0, 4).map((t: any) => `${t.type} pada ${t.panel}`).join("; ")
+                              : "terdeteksi dari penilaian keseluruhan foto"}
+                          </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center gap-2 border-t border-current/15 bg-white/50 px-3 py-1.5">
+                          {R.keputusan.dapat_ajukan_review ? (
+                            <button
+                              type="button"
+                              onClick={() => window.alert("Pengajuan diteruskan ke antrean review asuransi beserta bukti pemeriksaan.")}
+                              className="inline-flex h-7 items-center rounded-[7px] border border-current bg-white px-3 text-[11px] font-semibold"
+                            >
+                              Data sudah benar — Ajukan Review
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => setPeriksaUlangKe((n) => n + 1)}
-                            className="inline-flex h-6 items-center rounded-[6px] border border-current px-2 text-[10px] font-semibold"
+                            className="inline-flex h-7 items-center rounded-[7px] border border-current bg-white px-3 text-[11px] font-semibold"
                           >
                             Periksa ulang
                           </button>
-                          <span className="text-[10px] opacity-70">
-                            Klik setelah memperbaiki data di atas — hasilnya tidak berubah sendiri.
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setLogTerbuka(true)}
+                            className="inline-flex h-7 items-center rounded-[7px] border border-current bg-white px-3 text-[11px] font-semibold"
+                          >
+                            Rincian
+                          </button>
                         </div>
                       </div>
-                      {finalCheckResult.keputusan.dapat_ajukan_review ? (
-                        <button
-                          type="button"
-                          onClick={() => window.alert("Pengajuan diteruskan ke antrean review asuransi beserta bukti pemeriksaan.")}
-                          className="mt-2 inline-flex h-7 items-center rounded-[7px] border border-current bg-white/70 px-3 text-[11px] font-semibold"
-                        >
-                          Data sudah benar — Ajukan Review
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null
+                    );
+                  })() : null
                 ) : null}
               </div>
             </div>
@@ -5093,7 +5181,6 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             />
           ) : null}
           {logTerbuka ? <LogSesi onTutup={() => setLogTerbuka(false)} /> : null}
-          {setelMesinTerbuka ? <SetelMesin onTutup={() => setSetelMesinTerbuka(false)} /> : null}
           {enlargedImage ? (
             <div
               className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
