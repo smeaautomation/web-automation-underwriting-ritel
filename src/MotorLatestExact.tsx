@@ -4605,14 +4605,23 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   <div className="text-[14px] font-semibold tracking-tight text-slate-900">Foto Kondisi Kendaraan Saat Ini<span className="text-[#F5A623]"> *</span></div>
                   <div className="flex items-center gap-2">
                     <div className="text-[11px] font-semibold text-slate-500">{standardVehiclePhotosTaken}/{requiredUploadNames.length} foto lengkap</div>
-                    <button
-                      type="button"
-                      onClick={() => setSetelMesinTerbuka(true)}
-                      title="Atur alamat & token mesin analisa"
-                      className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Sambungan mesin
-                    </button>
+                    {/*
+                      HANYA untuk petugas internal. Halaman ini juga dibuka NASABAH, dan setelan
+                      teknis seperti alamat mesin tidak ada artinya bagi mereka — hanya menimbulkan
+                      keraguan pada alur pembelian. Nasabah maupun penguji di jaringan yang sama
+                      juga tidak membutuhkannya: alamat mesin diturunkan otomatis dari alamat
+                      halaman. Tombol ini murni alat bantu ketika alamat mesin harus ditunjuk manual.
+                    */}
+                    {isInternalMode ? (
+                      <button
+                        type="button"
+                        onClick={() => setSetelMesinTerbuka(true)}
+                        title="Atur alamat & token mesin analisa"
+                        className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Sambungan mesin
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setLogTerbuka(true)}
@@ -4794,8 +4803,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <div className="text-amber-800">
                               <div className="font-semibold">Halaman ini belum diarahkan ke mesin analisa.</div>
                               <div className="mt-0.5">
-                                Klik tombol <b>Sambungan mesin</b> di atas, lalu isi alamat dan token yang
-                                diberikan petugas. Cukup sekali — perangkat ini akan mengingatnya.
+                                {isInternalMode
+                                  ? <>Klik tombol <b>Sambungan mesin</b> di atas, lalu isi alamat dan token yang diberikan petugas. Cukup sekali — perangkat ini akan mengingatnya.</>
+                                  : <>Hubungi petugas yang menjalankan pemeriksaan. Foto tetap bisa dilanjutkan, tapi belum diperiksa otomatis.</>}
                               </div>
                             </div>
                           ) : (
