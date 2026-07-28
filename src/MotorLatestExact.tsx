@@ -1199,6 +1199,27 @@ function sisiTerlihat(identity: any): "kiri" | "kanan" | null {
   return sisiDariUjung(identity) || sisiDariHidung(identity?.arah_hidung, identity?.profil_penuh);
 }
 
+/**
+ * Foto samping yang sisinya BERTENTANGAN dengan slot tempatnya diletakkan.
+ *
+ * Dilaporkan pemakai: slot "Sisi kanan penuh" diisi foto sisi KIRI, halaman menuliskan
+ * "sisi kiri" tepat di bawahnya — lalu slot itu tetap dicentang seolah sudah benar. Sistem yang
+ * MENGETAHUI sesuatu salah tapi tetap menerimanya mengajari pemakai bahwa centangnya tidak
+ * berarti apa-apa.
+ *
+ * Baru bisa sekarang karena sisi diturunkan dari pengamatan objektif (sisiTerlihat), bukan dari
+ * model sudut lokal yang terukur keliru pada kiri vs kanan.
+ */
+function peringatanSisiSlot(slot: string, identity: any): string | null {
+  const exp = expectedSideForSlot(slot);
+  if (exp !== "left" && exp !== "right") return null;
+  const sisi = sisiTerlihat(identity);
+  if (!sisi) return null; // tidak dapat dinilai → jangan menuduh
+  const diminta = exp === "left" ? "kiri" : "kanan";
+  if (sisi === diminta) return null;
+  return `Foto ini menampilkan sisi ${sisi.toUpperCase()}, tapi slot ini meminta sisi ${diminta.toUpperCase()}. Mohon ganti dengan foto sisi ${diminta} kendaraan.`;
+}
+
 /** Foto untuk slot SAMPING wajib profil penuh; foto serong tidak menampilkan satu sisi utuh. */
 function peringatanProfil(slot: string, identity: any): string | null {
   const exp = expectedSideForSlot(slot);
@@ -4753,9 +4774,25 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                   >
                     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 items-start gap-2">
-                        <span className={cls("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", uploaded ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent")}>
-                          <Check className="h-3 w-3" />
-                        </span>
+                        {/*
+                          Centang TIDAK boleh menyala kalau sisi fotonya bertentangan dengan slot
+                          ini. Dilaporkan pemakai: slot "sisi kanan" diisi foto sisi kiri, halaman
+                          menuliskan "sisi kiri" tepat di bawahnya, TAPI centangnya tetap biru —
+                          jadi centangnya kehilangan arti. Sekarang jadi tanda seru merah.
+                        */}
+                        {(() => {
+                          const salahSisi = Boolean(photoIntake[name] && peringatanSisiSlot(name, photoIntake[name].identity));
+                          return (
+                            <span className={cls(
+                              "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold leading-none",
+                              salahSisi ? "border-red-500 bg-red-500 text-white"
+                                : uploaded ? "border-[#0A4D82] bg-[#0A4D82] text-white"
+                                : "border-[#B7C7D8] bg-white text-transparent",
+                            )}>
+                              {salahSisi ? "!" : <Check className="h-3 w-3" />}
+                            </span>
+                          );
+                        })()}
                         <span className="min-w-0">
                           <span className="block text-[12px] font-semibold leading-4 tracking-tight text-slate-900">{photoTitle}</span>
                           <span className="block text-[12px] leading-4 text-slate-500">
@@ -4899,6 +4936,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                               ) : photoIntake[name].sudutDikonfirmasi ? (
                                 <div className="text-[10px] italic text-slate-400">
                                   Sudut dikonfirmasi manual oleh {photoIntake[name].sudutDikonfirmasi.oleh} pada {new Date(photoIntake[name].sudutDikonfirmasi.waktu).toLocaleString("id-ID")}.
+                                </div>
+                              ) : null}
+                              {/* Sisi foto BERTENTANGAN dengan slotnya — merah, bukan kuning:
+                                  ini bukan saran perbaikan mutu foto, ini foto yang salah. */}
+                              {peringatanSisiSlot(name, photoIntake[name].identity) ? (
+                                <div className="rounded-[8px] border border-red-300 bg-red-50 px-2 py-1 font-semibold text-red-800">
+                                  ✕ {peringatanSisiSlot(name, photoIntake[name].identity)}
                                 </div>
                               ) : null}
                               {/* Slot samping wajib profil penuh — foto serong tidak menampilkan satu sisi utuh */}
@@ -5075,7 +5119,18 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
 
                     // Yang tidak dapat dinilai disebut apa adanya, bukan disembunyikan.
                     const belum = [];
-                    if (R.platCocok === null || R.platCocok === undefined) belum.push("nomor polisi tidak terbaca pada foto");
+                    // Sebabnya HARUS dibedakan. Kalimat lama selalu menulis "tidak terbaca pada
+                    // foto" — menuduh foto nasabah walau yang kosong justru kolom nomor polisi
+                    // di formulir. Mesin sekarang mengirim `platSebab`.
+                    if (R.platCocok === null || R.platCocok === undefined) {
+                      belum.push(
+                        R.platSebab === "formulir_kosong"
+                          ? "nomor polisi belum diisi di formulir, jadi tidak ada yang bisa dibandingkan dengan foto"
+                          : R.platSebab === "formulir_kosong_dan_plat_tak_terbaca"
+                            ? "nomor polisi belum diisi di formulir dan juga tidak terbaca pada foto"
+                            : "nomor polisi tidak terbaca pada foto",
+                      );
+                    }
                     if (R.sesi?.status === "tidak_tersedia") belum.push("waktu pengambilan foto tidak dapat dipastikan (foto diunggah, bukan dijepret di aplikasi)");
 
                     return (
