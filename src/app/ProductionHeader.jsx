@@ -62,6 +62,22 @@ export default function ProductionHeader({
             menuClassName="production-home-role-switcher__menu"
           />
         ) : null}
+        {/*
+          Pemilih "Akses" ini DUPLIKAT dari ikon ToolbarRoleMenu di sebelah kiri: keduanya
+          memakai daftar pilihan yang sama (SESSION_OPTIONS), membaca state yang sama
+          (sessionRole), dan memanggil handler yang sama (onSelectRole). Dua kontrol untuk satu
+          fungsi membuat pemakai mengira ada dua pengaturan berbeda.
+
+          Karena itu ia hanya ditampilkan saat ikonnya TIDAK ada. Ikon itu sendiri hanya muncul
+          bila `onSimulate` terisi — dan halaman Kendaraan mengirimnya bersyarat
+          (`screen === "flow" ? ... : null`), jadi menghapus pemilih ini tanpa syarat akan
+          membuat layar Kendaraan selain flow kehilangan pengatur akses sama sekali.
+
+          Header ini HANYA dipakai lima halaman produk (Kendaraan, Properti, EduProtect,
+          LifeGuard, TravelSafe). Beranda memakai ProductionHome.jsx dan portal memakai
+          portalComponents.jsx — keduanya sengaja TIDAK diubah.
+        */}
+        {!onSimulate ? (
         <div className="production-view-as">
           <button
             type="button"
@@ -97,6 +113,7 @@ export default function ProductionHeader({
             </div>
           ) : null}
         </div>
+        ) : null}
         <button type="button" className="production-home-language" aria-label="Bahasa Indonesia">
           <span className="production-language__flag" aria-hidden="true" />
           <span>ID</span>
