@@ -2771,9 +2771,14 @@ export default function MotorLatestExact({
   }, [flowType, selected, pastikanSesi]);
   const userName = sessionName;
   const isInternalMode = entryMode === "internal";
-  const isMotorTloInternalVariant = isInternalMode && flowType === "motor";
-  const isCarTloInternalVariant = isInternalMode && flowType === "carTlo";
-  const isCarCompInternalVariant = isInternalMode && flowType === "carComp";
+  // Gambar latar formulir SENGAJA TIDAK digerbangi isInternalMode — dulu ketiganya bersyarat
+  // `isInternalMode && flowType === ...`, sehingga nasabah (mode eksternal) tidak pernah melihat
+  // gambar latarnya sama sekali, sementara halaman Properti (property-fire/property-par) yang
+  // memakai pola serupa TIDAK digerbangi begitu dan tampil di kedua mode. Disamakan supaya
+  // konsisten: nasabah dan petugas melihat halaman yang sama persis.
+  const isMotorTloInternalVariant = flowType === "motor";
+  const isCarTloInternalVariant = flowType === "carTlo";
+  const isCarCompInternalVariant = flowType === "carComp";
   const activeMultiVehiclePolicyForm = flowType ? multiVehiclePolicyForms[flowType] : createMultiVehiclePolicyForm();
   const activeMultiVehicles = flowType ? multiVehicles[flowType] : [];
   const supportsMultiVehicleMode = isMultiVehicleFlowEnabled(flowType);
