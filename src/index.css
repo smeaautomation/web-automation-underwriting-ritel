@@ -2063,9 +2063,17 @@ video {
   background-attachment: fixed;
 }
 
+/*
+  Jarak vertikal antara kartu langkah (stepper) dan kartu form di bawahnya dipersempit —
+  samakan dengan ESPPA, keduanya menempel, tidak berjarak jauh dengan warna latar biru
+  terlihat di antaranya. Nilai lama: padding-bottom 62px + margin-top -34px = jarak
+  bersih 28px. HANYA blok KENDARAAN (motor/carTlo/carComp) yang diubah di sini — blok
+  PROPERTI (property-fire/property-par) memakai pola identik tapi sengaja TIDAK disentuh,
+  di luar cakupan permintaan ini.
+*/
 .vehicle-motor-tlo-form-hero {
   background: transparent !important;
-  padding-bottom: 62px !important;
+  padding-bottom: 10px !important;
 }
 
 .vehicle-motor-tlo-form-stepper {
@@ -2075,7 +2083,9 @@ video {
 }
 
 .vehicle-motor-tlo-form-content {
-  margin-top: -34px;
+  /* !important WAJIB: Tailwind meletakkan utility (mt-3 di JSX) di akhir berkas CSS
+     gabungan, jadi tanpa !important aturan ini KALAH meski spesifisitasnya sama. */
+  margin-top: -32px !important;
   padding-bottom: 56px;
 }
 
@@ -2089,7 +2099,7 @@ video {
 
 .vehicle-car-tlo-form-hero {
   background: transparent !important;
-  padding-bottom: 62px !important;
+  padding-bottom: 10px !important;
 }
 
 .vehicle-car-tlo-form-stepper {
@@ -2099,7 +2109,7 @@ video {
 }
 
 .vehicle-car-tlo-form-content {
-  margin-top: -34px;
+  margin-top: -32px !important;
   padding-bottom: 56px;
 }
 
@@ -2113,7 +2123,7 @@ video {
 
 .vehicle-car-comp-form-hero {
   background: transparent !important;
-  padding-bottom: 62px !important;
+  padding-bottom: 10px !important;
 }
 
 .vehicle-car-comp-form-stepper {
@@ -2123,7 +2133,7 @@ video {
 }
 
 .vehicle-car-comp-form-content {
-  margin-top: -34px;
+  margin-top: -32px !important;
   padding-bottom: 56px;
 }
 
@@ -2162,15 +2172,15 @@ video {
   }
 
   .vehicle-motor-tlo-form-hero {
-    padding-bottom: 46px !important;
+    padding-bottom: 18px !important;
   }
 
   .vehicle-car-tlo-form-hero {
-    padding-bottom: 46px !important;
+    padding-bottom: 18px !important;
   }
 
   .vehicle-car-comp-form-hero {
-    padding-bottom: 46px !important;
+    padding-bottom: 18px !important;
   }
 
   .property-fire-form-content {
@@ -2184,17 +2194,17 @@ video {
   }
 
   .vehicle-motor-tlo-form-content {
-    margin-top: -24px;
+    margin-top: -20px !important;
     padding-bottom: 36px;
   }
 
   .vehicle-car-tlo-form-content {
-    margin-top: -24px;
+    margin-top: -20px !important;
     padding-bottom: 36px;
   }
 
   .vehicle-car-comp-form-content {
-    margin-top: -24px;
+    margin-top: -20px !important;
     padding-bottom: 36px;
   }
 

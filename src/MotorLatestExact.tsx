@@ -118,7 +118,8 @@ const PRODUCTS = [
     id: "carTlo",
     title: "Asuransi Mobil Total Loss Only",
     category: "Kendaraan",
-    subtitle: "Melindungi mobil jika mengalami kerusakan berat atau hilang karena pencurian.",
+    // Disamakan kata demi kata dengan ESPPA (esppadev.asuransijasindo.co.id).
+    subtitle: "Perlindungan mobil untuk risiko kehilangan total dan pencurian sesuai ketentuan polis yang berlaku.",
     gradient: "from-slate-900 via-slate-800 to-slate-700",
   },
 ] as const;
@@ -390,6 +391,16 @@ const CONSENT_SECTIONS = [
 
 function cls(...args: Array<string | false | null | undefined>) {
   return args.filter(Boolean).join(" ");
+}
+
+/**
+ * Judul besar (H1) disingkat "Total Loss Only" -> "TLO", samakan dengan ESPPA yang menulis
+ * "Asuransi Mobil TLO" bukan "Asuransi Mobil Total Loss Only". HANYA untuk tampilan H1 — nama
+ * produk lengkap tetap dipakai di tempat lain (bagi-tautan, ringkasan step 3, katalog produk)
+ * karena di sana nama resmi lebih sesuai daripada singkatan.
+ */
+function shortProductTitle(title: string | undefined): string {
+  return String(title || "").replace(/\bTotal Loss Only\b/, "TLO");
 }
 
 function normalizeConsentTextLine(line: string) {
@@ -2106,6 +2117,9 @@ export default function MotorLatestExact({
   const [openCatalog, setOpenCatalog] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({ main: false });
   const [showPremiumDetails, setShowPremiumDetails] = useState(false);
+  // Panel "Rincian Kendaraan" (samakan bentuk dengan ESPPA) — default terbuka supaya
+  // field tidak pernah tersembunyi tanpa disengaja saat halaman pertama dibuka.
+  const [vehicleDetailOpen, setVehicleDetailOpen] = useState(true);
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [paymentPanel, setPaymentPanel] = useState("");
   const [checkoutStatus, setCheckoutStatus] = useState("");
@@ -2118,7 +2132,12 @@ export default function MotorLatestExact({
   const [viewerMode, setViewerMode] = useState<"internal" | "customer">(entryMode === "internal" ? "internal" : "customer");
   const [viewerMenuOpen, setViewerMenuOpen] = useState(false);
   const [hasSharedOfferJourney, setHasSharedOfferJourney] = useState(false);
-  const [vehicleObjectMode, setVehicleObjectMode] = useState<VehicleObjectMode>(initialFlowUrlState.mode === "multi" ? "multi" : "single");
+  // Samakan dengan ESPPA: TIDAK ADA saklar "satu/banyak kendaraan" yang terlihat nasabah — hanya
+  // satu accordion "Rincian Kendaraan" yang defaultnya 1 kendaraan dan bisa terus ditambah. Default
+  // dijadikan "multi" (bukan "single") supaya nasabah SELALU mendarat di alur MultiVehicleFlow, yang
+  // sudah punya accordion, step 2, dan step 3 sendiri yang lebih matang daripada jalur single-vehicle
+  // lama di file ini. `?mode=single` di URL tetap dihormati untuk kompatibilitas tautan lama.
+  const [vehicleObjectMode, setVehicleObjectMode] = useState<VehicleObjectMode>(initialFlowUrlState.mode === "single" ? "single" : "multi");
   const [flows, setFlows] = useState<Record<FlowType, FlowState>>({
     motor: createFlowState("motor"),
     carComp: createFlowState("carComp"),
@@ -2554,9 +2573,19 @@ export default function MotorLatestExact({
   };
 
   const createMultiVehicleDemoDrafts = (type: FlowType, includeAdvancedData = false) => {
-    const demoQuotesByFlow = MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW;
     const demoDetailsByFlow = MULTI_VEHICLE_DEMO_DETAILS_BY_FLOW;
-    return demoQuotesByFlow[type].map((demoQuote, index) => {
+    // Simulasi HARUS mengikuti jumlah kendaraan yang sedang ada ("Total Kendaraan"), bukan
+    // selalu mengisi 3 kendaraan contoh. Dulu tombol Simulasi mengganti seluruh daftar kendaraan
+    // dengan 3 data tetap (MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW selalu berisi 3 entri per produk),
+    // jadi nasabah yang baru punya 1 kendaraan tiba-tiba melihat 3 setelah klik Simulasi.
+    // `multiVehicles` dibaca langsung (bukan `activeMultiVehicles`) karena fungsi ini dideklarasi
+    // SEBELUM `activeMultiVehicles` — merujuknya di sini akan gagal (temporal dead zone).
+    const jumlahSaatIni = Math.max(1, multiVehicles[type]?.length || 1);
+    const demoQuotesByFlow = MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW[type].slice(0, jumlahSaatIni);
+    // Kalau kendaraannya lebih banyak dari data contoh yang tersedia (>3), ulangi entri
+    // terakhir supaya tetap sebanyak kendaraan yang ada — bukan diam-diam mengurangi jumlahnya.
+    while (demoQuotesByFlow.length < jumlahSaatIni) demoQuotesByFlow.push(MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW[type][MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW[type].length - 1]);
+    return demoQuotesByFlow.map((demoQuote, index) => {
       const draft = createMultiVehicleDraft(type, index, {
         id: `vehicle-${index + 1}`,
         detailsOpen: index === 0,
@@ -3690,7 +3719,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     />
                   </div>
                   <div>
-                    <FieldLabel label="Kode wilayah plat / TNKB" />
+                    <FieldLabel label="Kode Nomor Polisi / TNKB" />
                     <TextInput
                       value={selected.quote.plateRegion}
                       onChange={(value: string) => setAt(flowType, "quote.plateRegion", value)}
@@ -3724,7 +3753,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 <div className="md:max-w-[760px]">
                   <div className={cls("grid gap-3", selected.quote.usage === "Komersial" && "md:grid-cols-2")}>
                     <div className="min-w-0">
-                      <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
+                      <FieldLabel label="Penggunaan" helpText={vehicleUsageHelpText} />
                       <SelectInput
                         value={selected.quote.usage}
                         onChange={(value: string) => {
@@ -3775,7 +3804,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             ) : (
               <div className="space-y-2.5">
                 <OfferSummaryKeyValue label={flowType === "motor" ? "Merek / Tipe Motor" : "Merek / Tipe Kendaraan"} value={vehicleSummaryName} />
-                <OfferSummaryKeyValue label="Kode wilayah plat / TNKB" value={vehicleSummaryPlateRegion} />
+                <OfferSummaryKeyValue label="Kode Nomor Polisi / TNKB" value={vehicleSummaryPlateRegion} />
                 <OfferSummaryKeyValue label="Tahun Pembuatan Kendaraan" value={vehicleSummaryYear} />
                 <OfferSummaryKeyValue label="Penggunaan Kendaraan" value={vehicleSummaryUsage} />
                 <OfferSummaryKeyValue label="Detail Penggunaan Komersial" value={vehicleSummaryCommercialUsage} />
@@ -5351,7 +5380,12 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
         </div>
       ) : (
         <>
-          <div className={cls("bg-[#0A4D82] pb-10", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
+          {/*
+            Jarak biru di bawah kartu langkah (stepper) dipersempit dari pb-10 ke pb-4 —
+            samakan dengan ESPPA, kartu langkah dan kartu form di bawahnya menempel, tidak
+            berjarak jauh dengan warna latar biru terlihat di antaranya.
+          */}
+          <div className={cls("bg-[#0A4D82] pb-4", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               {!isInternalMode && !isGuestExternalSession ? (
                 <div className="flex justify-end">
@@ -5375,10 +5409,16 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 </div>
               ) : null}
               <div className="mt-6 text-center text-white">
-                <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{activeProduct?.title || "Produk Kendaraan"}</h1>
+                <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{shortProductTitle(activeProduct?.title) || "Produk Kendaraan"}</h1>
                 <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeProduct?.subtitle || "Perlindungan kendaraan untuk risiko yang dijamin sesuai produk yang dipilih."}</p>
               </div>
-              <div className={cls("mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-2xl shadow-black/15 md:mt-7 md:max-w-[960px] md:p-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
+              {/*
+                Bayangan kotak stepper diperhalus dari shadow-2xl/black-15 (berat, membuat
+                transisi ke kartu form di bawahnya terlihat abu-abu kotor) ke shadow-sm — samakan
+                dengan bayangan tipis yang dipakai kartu form itu sendiri, supaya transisinya
+                bersih sekarang keduanya sudah menempel (-2px).
+              */}
+              <div className={cls("mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-sm md:mt-7 md:max-w-[960px] md:p-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
                 <div className="rounded-2xl border border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5">
                   <div className="flex flex-col gap-5 md:flex-row md:gap-5">
                     <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
@@ -5410,7 +5450,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             </div>
           </div>
 
-          <div className={cls(showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-6 max-w-[860px] px-4 pb-12 md:px-6", isMotorTloInternalVariant && "vehicle-motor-tlo-form-content", isCarTloInternalVariant && "vehicle-car-tlo-form-content", isCarCompInternalVariant && "vehicle-car-comp-form-content")}>
+          {/*
+            Lebar disamakan dengan kartu langkah di atasnya (max-w-[960px] di layar md+, dulu
+            tertinggal di max-w-[860px] sehingga tepi kartu form tidak sejajar dengan kartu
+            langkah). Jarak atas dipersempit (mt-6 -> mt-3) supaya menempel dengan kartu
+            langkah, bukan terpisah jauh dengan warna latar terlihat di antaranya.
+          */}
+          <div className={cls(showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-3 max-w-[860px] px-4 pb-12 md:max-w-[960px] md:px-6", isMotorTloInternalVariant && "vehicle-motor-tlo-form-content", isCarTloInternalVariant && "vehicle-car-tlo-form-content", isCarCompInternalVariant && "vehicle-car-comp-form-content")}>
             <div className={showSidebar ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : "space-y-5"}>
               <div className="space-y-5">
                 {isMultiVehicleMode ? (
@@ -5442,20 +5488,27 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                       </>
                     ) : (
                       <>
+                    {/*
+                      Samakan dengan ESPPA: "Simulasi Premi", "Informasi Calon Pemegang Polis",
+                      dan "Informasi Kendaraan" ada di SATU kartu yang sama, disambung garis tipis
+                      antar bagian — bukan tiga kotak terpisah berjarak dengan bayangan masing-
+                      masing seperti sebelumnya. Dilaporkan pemakai: "di esppa nyambung dari atas
+                      kebawah, di web automation putus putus".
+                    */}
+                    <div className="rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
                     {!hasSharedOfferJourney ? (
-                      <ActionCard>
-                        <div className="text-center">
-                          <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Simulasi Premi</div>
-                          <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
-                            {isInternalMode
-                              ? "Gunakan informasi awal calon tertanggung dan objek kendaraan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
-                              : "Data simulasi ini disusun sebagai bagian awal SPAU elektronik dan mengacu pada informasi awal calon tertanggung serta objek kendaraan sebagai dasar indikasi premi dan langkah berikutnya."}
-                          </div>
+                      <div className="p-4 text-center md:p-5">
+                        <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Simulasi Premi</div>
+                        <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
+                          {isInternalMode
+                            ? "Gunakan informasi awal calon tertanggung dan objek kendaraan untuk menghitung indikasi premi. Data pada tahap ini belum menjadi konfirmasi final dari calon tertanggung dan perlu ditinjau kembali sebelum proses dilanjutkan."
+                            // Disamakan kata demi kata dengan ESPPA (esppadev.asuransijasindo.co.id).
+                            : "Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya."}
                         </div>
-                      </ActionCard>
+                      </div>
                     ) : null}
 
-                      <ActionCard>
+                      <div className={cls("p-4 md:p-5", !hasSharedOfferJourney && "border-t border-[#D8E1EA]")}>
                         <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis</div>
                         <div className="mt-5 grid gap-4 md:grid-cols-2">
                           <div className="md:col-span-2">
@@ -5503,17 +5556,24 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                               <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
                             ) : null}
                           </div>
-                          {Boolean((selected.insured.lookup || selected.insured.fullName || "").trim()) && (!allowCustomerLookup || (!selectedCustomer && !isDigitsOnly(selected.insured.lookup || selected.insured.fullName))) ? (
-                            <div>
-                              <FieldLabel label="Tipe Nasabah" />
-                              <SelectInput
-                                value={selected.insured.customerType}
-                                onChange={(value: string) => setAt(flowType, "insured.customerType", value)}
-                                options={CUSTOMER_TYPES}
-                                placeholder="Nasabah ini perorangan atau badan usaha?"
-                              />
-                            </div>
-                          ) : null}
+                          {/*
+                            Samakan dengan ESPPA (esppadev): "Tipe Nasabah" SELALU tampil,
+                            TIDAK terisi otomatis — placeholder "Pilih tipe nasabah" sampai
+                            nasabah memilih sendiri. Dulu field ini baru muncul setelah nama
+                            diketik DAN bukan hasil pilihan CIF, sehingga bentuknya beda dari
+                            form asli. Sempat salah diberi default "Pribadi" karena screenshot
+                            pembanding pertama ternyata data uji yang sudah diisi, bukan nilai
+                            bawaan — dikoreksi setelah dibandingkan dengan formulir kosong.
+                          */}
+                          <div>
+                            <FieldLabel label="Tipe Nasabah" />
+                            <SelectInput
+                              value={selected.insured.customerType}
+                              onChange={(value: string) => setAt(flowType, "insured.customerType", value)}
+                              options={CUSTOMER_TYPES}
+                              placeholder="Pilih tipe nasabah"
+                            />
+                          </div>
                           <div>
                             <FieldLabel label="Nomor Handphone" required />
                             <TextInput
@@ -5534,12 +5594,43 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             />
                           </div>
                         </div>
-                      </ActionCard>
+                      </div>
 
-                    <SectionCard title="Informasi Kendaraan" action={vehicleFlowModeAction}>
+                    <div className="border-t border-[#D8E1EA] p-4 md:p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="text-[18px] font-bold text-slate-900">Informasi Kendaraan</div>
+                        {vehicleFlowModeAction}
+                      </div>
+                      {/*
+                        Bungkus "Rincian Kendaraan" — samakan bentuk dengan ESPPA: field
+                        kendaraan ada di dalam kartu yang bisa dilipat, judulnya menampilkan
+                        nama kendaraan yang sedang diisi, dan ada baris "Total Kendaraan" di
+                        bawahnya. Berlaku HANYA saat mode satu kendaraan; mode banyak kendaraan
+                        (vehicleFlowModeAction di atas) punya alur render sendiri dan tidak
+                        disentuh di sini.
+                      */}
+                      <div className="mb-2 mt-4 text-[13px] font-semibold text-slate-500">Rincian Kendaraan</div>
+                      <div className="overflow-hidden rounded-[14px] border border-[#D8E1EA]">
+                        <button
+                          type="button"
+                          onClick={() => setVehicleDetailOpen((v) => !v)}
+                          className="flex w-full items-center justify-between gap-3 bg-[#F8FBFE] px-4 py-3 text-left"
+                        >
+                          <span className="text-[14px] font-semibold text-slate-900">
+                            {selected.quote.vehicleName || "Kendaraan 1"}
+                          </span>
+                          <ChevronDown className={cls("h-4 w-4 shrink-0 text-slate-500 transition-transform", vehicleDetailOpen && "rotate-180")} />
+                        </button>
+                        {vehicleDetailOpen ? (
+                          <div className="border-t border-[#D8E1EA] px-4 py-4">
                       <div className="grid gap-4 md:grid-cols-2">
                         <div>
-                          <FieldLabel label={flowType === "motor" ? "Merek / Tipe Motor" : "Merek / Tipe Mobil"} />
+                          {/*
+                            Label mobil disamakan dengan ESPPA: "Merk / Tipe Kendaraan" (bukan
+                            "Merek / Tipe Mobil"). Label MOTOR sengaja TIDAK diubah — belum ada
+                            bukti tampilan ESPPA untuk halaman motor, jadi tidak ditebak.
+                          */}
+                          <FieldLabel label={flowType === "motor" ? "Merek / Tipe Motor" : "Merk / Tipe Kendaraan"} />
                           <VehicleAutocomplete
                             value={selected.quote.vehicleName}
                             onChange={(value: string) => updateVehicleSelection(flowType, value)}
@@ -5549,7 +5640,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           />
                         </div>
                         <div>
-                          <FieldLabel label="Kode wilayah plat / TNKB" />
+                          <FieldLabel label="Kode Nomor Polisi / TNKB" />
                           <TextInput value={selected.quote.plateRegion} onChange={(value: string) => setAt(flowType, "quote.plateRegion", value)} placeholder="Pilih kode wilayah kendaraan" icon={<MapPin className="h-4 w-4" />} listId={`${flowType}-plate-list`} />
                           <datalist id={`${flowType}-plate-list`}>{PLATES.map((p) => <option key={p} value={p} />)}</datalist>
                         </div>
@@ -5573,7 +5664,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           <div className="md:max-w-[760px]">
                             <div className={cls("grid gap-3", selected.quote.usage === "Komersial" && "md:grid-cols-2")}>
                               <div className="min-w-0">
-                                <FieldLabel label="Penggunaan Kendaraan" helpText={vehicleUsageHelpText} />
+                                <FieldLabel label="Penggunaan" helpText={vehicleUsageHelpText} />
                                 <SelectInput
                                   value={selected.quote.usage}
                                   onChange={(value: string) => {
@@ -5614,7 +5705,16 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           </div>
                         </div>
                       </div>
-                    </SectionCard>
+                          </div>
+                        ) : null}
+                        {/* Footer selalu terlihat, lepas dari kartu dibuka/dilipat — sama seperti ESPPA. */}
+                        <div className="flex items-center justify-between border-t border-[#D8E1EA] bg-[#F8FBFE] px-4 py-2.5 text-[13px]">
+                          <span className="text-slate-500">Total Kendaraan</span>
+                          <span className="font-semibold text-[#0A4D82]">1 Kendaraan</span>
+                        </div>
+                      </div>
+                    </div>
+                    </div>
 
                     {showPremiumDetails ? renderInternalCarCompLoadingSetting() : null}
                     {showPremiumDetails ? renderCoverageSummaryCard() : null}
@@ -5676,7 +5776,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                             <div className="space-y-2.5">
                               <OfferSummaryKeyValue label={flowType === "motor" ? "Merek / Tipe Motor" : "Merek / Tipe Kendaraan"} value={vehicleSummaryName} />
                               <OfferSummaryKeyValue label="Nomor Polisi / TNKB" value={vehicleSummaryPlateNumber} />
-                              <OfferSummaryKeyValue label="Kode wilayah plat / TNKB" value={vehicleSummaryPlateRegion} />
+                              <OfferSummaryKeyValue label="Kode Nomor Polisi / TNKB" value={vehicleSummaryPlateRegion} />
                               <OfferSummaryKeyValue label="Tahun Pembuatan Kendaraan" value={vehicleSummaryYear} />
                               <OfferSummaryKeyValue label="Penggunaan Kendaraan" value={vehicleSummaryUsage} />
                               <OfferSummaryKeyValue label="Detail Penggunaan Komersial" value={vehicleSummaryCommercialUsage} />

@@ -396,9 +396,12 @@ test("vehicle step three adds promo code and keeps SPAU consent inside continue 
   assert.match(motorLatestSource, /requiresPolicyConsent \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
   assert.doesNotMatch(motorLatestSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
 
-  assert.match(multiVehicleSource, /SectionCard title="Kode Promo" subtitle="Masukkan kode promo yang tersedia untuk penawaran ini\."/);
+  // MultiVehicleFlow.jsx step 3 tidak lagi memakai komponen SectionCard untuk bagian-bagian
+  // ini — disatukan jadi satu kartu bersambung (permintaan pemakai: "formnya belum nyambung
+  // dari atas kebawah"), jadi judul+subjudul dirender manual, bukan lewat prop SectionCard.
+  assert.match(multiVehicleSource, /text-\[18px\] font-bold text-slate-900">Kode Promo<\/div>\s*\n\s*<div className="mt-1 text-sm leading-6 text-slate-500">Masukkan kode promo yang tersedia untuk penawaran ini\.<\/div>/);
   assert.match(multiVehicleSource, /value=\{policyForm\.promoCode \|\| ""\}/);
-  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresPolicyConsent \?/);
+  assert.match(multiVehicleSource, /text-\[18px\] font-bold text-slate-900">Lanjutkan Pembayaran<\/div>\s*\n\s*<div className="mt-1 text-sm leading-6 text-slate-500">\{requiresPolicyConsent \?/);
   assert.doesNotMatch(multiVehicleSource, /requiresSpauConsent \? <SectionCard title="Persetujuan SPAU Elektronik">/);
   assert.match(readFileSync(new URL("../multiVehiclePolicyForm.js", import.meta.url), "utf8"), /promoCode: ""/);
 });
@@ -558,7 +561,9 @@ test("external self serve purchase requires policy consent but not data confirma
   assert.match(motorLatestSource, /requiresDataConfirmation: true,/);
   assert.match(multiVehicleSource, /const hasRequiredSpauConsent = !requiresPolicyConsent \|\| Boolean\(policyForm\.consentApproved\);/);
   assert.match(multiVehicleSource, /!isInternalMode && requiresSharedOfferDataConfirmation \? \(/);
-  assert.match(multiVehicleSource, /<SectionCard title="Lanjutkan Pembayaran" subtitle=\{requiresPolicyConsent \?/);
+  // Lihat catatan di tes "vehicle step three adds promo code..." — SectionCard sudah diganti
+  // div manual saat step 3 disatukan jadi satu kartu bersambung.
+  assert.match(multiVehicleSource, /text-\[18px\] font-bold text-slate-900">Lanjutkan Pembayaran<\/div>\s*\n\s*<div className="mt-1 text-sm leading-6 text-slate-500">\{requiresPolicyConsent \?/);
   assert.match(multiVehicleSource, /requiresPolicyConsent \? <div className="rounded-2xl border border-\[#D8E1EA\] bg-white px-4 py-4">/);
   assert.match(multiVehicleSource, /if \(requiresPolicyConsent && !policyForm\.consentApproved\) paymentPendingItems\.push\("Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini\."\);/);
   assert.match(multiVehicleSource, /requiresPolicyConsent && !policyForm\.consentApproved/);
