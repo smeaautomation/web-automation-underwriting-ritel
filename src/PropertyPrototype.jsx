@@ -2214,7 +2214,7 @@ function ExternalPaymentPage({
   const objectCards = objectRows.length ? objectRows : [firstObject];
 
   return (
-    <div className="min-h-screen bg-[#4E82A1] text-slate-900">
+    <div className={cls("min-h-screen bg-[#4E82A1] text-slate-900", activeVariant.key === "property-safe" && "property-fire-form-page", activeVariant.key === "property-all-risk" && "property-par-form-page")}>
       <PublicEsppaHeader onNavigateProducts={onNavigateProducts} />
 
       <main className="pb-10">
@@ -3429,6 +3429,7 @@ export default function PropertyStepOneFrontendCompact({
 
     return (
       <CustomerDataJourneyShell
+        backgroundClassName={activeVariant.key === "property-safe" ? "property-fire-form-page" : activeVariant.key === "property-all-risk" ? "property-par-form-page" : ""}
         productName={activeVariant.title}
         heroDescription="Lengkapi data singkat berikut agar penawaran ini siap diperbarui menjadi penawaran final yang rapi dan siap dibayar."
         customerName={effectiveCustomerName || "Calon tertanggung"}

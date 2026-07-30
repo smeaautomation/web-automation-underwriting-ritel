@@ -36,6 +36,7 @@ import {
   onlyDigits,
 } from "./multiVehicleDomain.js";
 import { ConsentModal } from "../vehicleFlowUi";
+import { temuanBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal } from "./photoIntakeAnalysis.js";
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
 const CURRENT_YEAR = 2026;
@@ -932,8 +933,17 @@ function getVehiclePhotoHelper(label = "") {
   return "Foto kondisi kendaraan saat ini.";
 }
 
-function UploadButton({ vehicle, slot, onCapture, onRemove }) {
-  const done = Boolean(vehicle.uploads?.[slot.key]);
+function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlargeImage }) {
+  const status = intake?.status;
+  const done = status === "done";
+  const busy = status === "checking" || status === "analyzing";
+  const semua = intake?.damages || [];
+  const berat = semua.filter((d) => String(d.severity).toLowerCase() === "berat" || /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(d.type || ""));
+  const ringan = semua.filter((d) => !berat.includes(d));
+  const peringatanSlot = intake?.identity ? peringatanSisiSlot(slot.label, intake.identity) : null;
+  const peringatanProfilFoto = intake?.identity ? peringatanProfil(slot.label, intake.identity) : null;
+  const sisi = intake?.identity ? sisiTerlihat(intake.identity) : null;
+
   return (
     <div className={cls("rounded-[9px] border px-2.5 py-2", done ? "border-[#D8E1EA] bg-[#F8FBFE]" : "border-slate-200 bg-white")}>
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -950,13 +960,23 @@ function UploadButton({ vehicle, slot, onCapture, onRemove }) {
           <button
             type="button"
             onClick={onCapture}
+            disabled={busy}
             className={cls(
-              "inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border px-2 text-[11px] font-semibold transition",
+              "inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border px-2 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
               done ? "border-[#D5DDE6] bg-white text-slate-700 hover:bg-slate-50" : "border-[#0A4D82] bg-[#F0F7FD] text-[#0A4D82] hover:bg-[#E5F1FA]",
             )}
           >
             <Camera className="h-3 w-3" />
             {done ? "Ulangi foto" : "Buka kamera"}
+          </button>
+          <button
+            type="button"
+            onClick={onUpload}
+            disabled={busy}
+            className="inline-flex h-7 items-center justify-center gap-1 rounded-[7px] border border-[#D5DDE6] bg-white px-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Upload className="h-3 w-3" />
+            Unggah
           </button>
           {done ? (
             <button
@@ -970,11 +990,182 @@ function UploadButton({ vehicle, slot, onCapture, onRemove }) {
           ) : null}
         </div>
       </div>
+
+      {status ? (
+        <div className="mt-1.5 space-y-1 pl-6 text-[11px] leading-4">
+          {busy ? (
+            <div className="flex items-center gap-2 text-slate-500">
+              <span className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-slate-300 border-t-[#0A4D82]" />
+              {intake?.label || "Memeriksa…"}
+            </div>
+          ) : status === "rejected" ? (
+            <div className="rounded-[8px] border border-red-300 bg-red-50 px-2 py-1 font-semibold text-red-800">
+              ✕ Foto ditolak{intake?.reason ? `: ${intake.reason}` : "."}
+            </div>
+          ) : status === "no-engine" ? (
+            <div className="rounded-[8px] border border-amber-300 bg-amber-50 px-2 py-1 text-amber-800">
+              ⚠ Mesin analisa foto tidak aktif. Foto disimpan tanpa pemeriksaan otomatis.
+            </div>
+          ) : status === "error" ? (
+            <div className="rounded-[8px] border border-red-300 bg-red-50 px-2 py-1 text-red-800">
+              ⚠ Pemeriksaan gagal{intake?.reason ? `: ${intake.reason}` : "."}
+            </div>
+          ) : done ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[72px_minmax(0,1fr)]">
+              {intake.forwardImageBase64 ? (
+                <button
+                  type="button"
+                  onClick={() => onEnlargeImage(intake.forwardImageBase64)}
+                  className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[8px] border border-slate-200"
+                  title="Lihat foto"
+                >
+                  <img src={intake.forwardImageBase64} alt="Pratinjau foto" className="h-full w-full object-cover" />
+                </button>
+              ) : null}
+              <div className="space-y-1">
+                <div className="text-slate-700">
+                  Sudut: <span className="font-semibold">{labelSudutLokal(intake.angleDetail)}</span>
+                  {intake.wasMasked ? <span className="ml-2 text-emerald-700">&bull; plat disamarkan</span> : null}
+                  {sisi ? <span className="ml-1 text-slate-500">— sisi <span className="font-semibold">{sisi}</span></span> : null}
+                </div>
+                {peringatanSlot ? (
+                  <div className="rounded-[8px] border border-red-300 bg-red-50 px-2 py-1 font-semibold text-red-800">✕ {peringatanSlot}</div>
+                ) : null}
+                {peringatanProfilFoto ? (
+                  <div className="rounded-[8px] border border-amber-300 bg-amber-50 px-2 py-1 font-semibold text-amber-800">⚠ {peringatanProfilFoto}</div>
+                ) : null}
+                {semua.length === 0 ? (
+                  <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>
+                ) : (
+                  <>
+                    {berat.length > 0 ? (
+                      <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT: {berat.map((d) => `${d.type} — ${d.panel}`).join("; ")}</div>
+                    ) : (
+                      <div className="text-emerald-700">Tidak ada indikasi kerusakan berat.</div>
+                    )}
+                    {ringan.length > 0 ? (
+                      <details>
+                        <summary className="cursor-pointer text-slate-500">{ringan.length} kemungkinan lecet/baret halus (klik untuk lihat)</summary>
+                        <ul className="ml-4 list-disc text-slate-500">
+                          {ringan.map((d, i) => <li key={i}>{d.type} — {d.panel}</li>)}
+                        </ul>
+                      </details>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) {
+function VehicleFinalCheckSummary({ flowType, photoIntake, finalCheck, onPeriksaUlang, onOpenLog }) {
+  if (!finalCheck) return null;
+  if (finalCheck.loading) {
+    return (
+      <div className="mt-2 flex items-center gap-2 rounded-[10px] border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+        <span className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-slate-300 border-t-[#0A4D82]" />
+        Menyusun kesimpulan pemeriksaan…
+      </div>
+    );
+  }
+  if (finalCheck.error) {
+    return (
+      <div className="mt-2 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+        <span className="font-semibold">Pemeriksaan gagal.</span> {finalCheck.error}
+        <button type="button" onClick={onPeriksaUlang} className="ml-2 inline-flex h-6 items-center rounded-[6px] border border-current px-2 text-[10px] font-semibold">
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
+  if (!finalCheck.keputusan) return null;
+
+  const R = finalCheck;
+  const lolos = R.keputusan.hasil === "LOLOS";
+  const kuat = R.keputusan.tingkat === "indikasi_kuat";
+  const isTlo = flowType === "carTlo";
+  const berat = temuanBerat(photoIntake);
+  const kondisi = String(R.vlm?.kondisi_keseluruhan || "").toUpperCase();
+  const rusakBerat = R.vlm?.kerusakan_struktural === true || /RUSAK BERAT|BANGKAI|TOTAL LOSS/.test(kondisi) || berat.length > 0;
+  const fotoSelesai = Object.keys(photoIntake).filter((k) => photoIntake[k]?.status === "done");
+
+  const dasar = [];
+  if (R.vlm?.cocok_data_pengajuan === true) dasar.push("kendaraan pada foto sesuai data pengajuan");
+  if (R.platCocok === true) dasar.push("nomor polisi pada foto cocok dengan formulir");
+  if (fotoSelesai.length >= 4) dasar.push("keempat sisi kendaraan terekam lengkap, sisi kiri dan kanan terbukti berbeda");
+  if (R.vlm?.satu_kendaraan !== false) dasar.push("seluruh foto menampilkan satu kendaraan yang sama");
+  if (R.sesi?.status === "wajar") dasar.push("foto diambil dalam satu sesi pemotretan");
+  if (!rusakBerat) dasar.push("tidak ditemukan indikasi kerusakan berat atau struktural");
+
+  const belum = [];
+  if (R.platCocok === null || R.platCocok === undefined) {
+    belum.push(
+      R.platSebab === "formulir_kosong"
+        ? "nomor polisi belum diisi di formulir, jadi tidak ada yang bisa dibandingkan dengan foto"
+        : R.platSebab === "formulir_kosong_dan_plat_tak_terbaca"
+          ? "nomor polisi belum diisi di formulir dan juga tidak terbaca pada foto"
+          : "nomor polisi tidak terbaca pada foto",
+    );
+  }
+  if (R.sesi?.status === "tidak_tersedia") belum.push("waktu pengambilan foto tidak dapat dipastikan (foto diunggah, bukan dijepret di aplikasi)");
+
+  return (
+    <div className={cls(
+      "mt-2 overflow-hidden rounded-[10px] border text-[11px]",
+      lolos ? "border-emerald-300 bg-emerald-50/70 text-emerald-950" : kuat ? "border-red-300 bg-red-50/70 text-red-950" : "border-amber-300 bg-amber-50/70 text-amber-950",
+    )}>
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-1.5 pt-2">
+        <span className="text-[10px] font-bold uppercase tracking-wide opacity-60">Kesimpulan pemeriksaan foto{isTlo ? " — TLO" : ""}</span>
+        <span className={cls("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", lolos ? "bg-emerald-600" : kuat ? "bg-red-600" : "bg-amber-500")}>
+          {lolos ? "DAPAT TERBIT STP" : kuat ? "PERLU SURVEI FISIK" : "PERLU REVIEW PETUGAS"}
+        </span>
+        <span className="ml-auto text-[10px] opacity-60">{fotoSelesai.length} foto diperiksa</span>
+      </div>
+      <div className="px-3 pb-2 leading-5">
+        {lolos ? (
+          <>Mempertimbangkan {dasar.join(", ")} — pengajuan ini <b>dapat diterbitkan secara STP</b> tanpa survei fisik.</>
+        ) : (
+          <>Mempertimbangkan {R.keputusan.alasan.join("; ").replace(/\.$/, "")} — pengajuan ini <b>belum dapat diterbitkan secara STP</b> dan diteruskan untuk {kuat ? "survei fisik" : "review petugas"}.</>
+        )}
+        {belum.length ? <div className="mt-1 opacity-80">Tidak dapat dinilai: {belum.join("; ")}.</div> : null}
+        {isTlo ? <div className="mt-1 text-[10px] opacity-70">Lecet dan baret halus tidak menjadi pertimbangan pada TLO karena kerusakan sebagian tidak dijamin.</div> : null}
+      </div>
+      {rusakBerat ? (
+        <div className="border-t border-current/15 px-3 py-2">
+          <span className="font-semibold text-red-700">Indikasi kerusakan berat{kondisi ? ` (${kondisi})` : ""}:</span>{" "}
+          {berat.length ? berat.slice(0, 4).map((t) => `${t.type} pada ${t.panel}`).join("; ") : "terdeteksi dari penilaian keseluruhan foto"}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 border-t border-current/15 bg-white/50 px-3 py-1.5">
+        <button type="button" onClick={onPeriksaUlang} className="inline-flex h-7 items-center rounded-[7px] border border-current bg-white px-3 text-[11px] font-semibold">
+          Periksa ulang
+        </button>
+        <button type="button" onClick={onOpenLog} className="inline-flex h-7 items-center rounded-[7px] border border-current bg-white px-3 text-[11px] font-semibold">
+          Rincian
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function VehicleUnderwritingCard({
+  flowType,
+  vehicle,
+  index,
+  onUpdateVehicle,
+  photoIntake = {},
+  finalCheck = null,
+  onOpenCamera = () => {},
+  onUploadPhoto = () => {},
+  onRemovePhoto = () => {},
+  onPeriksaUlang = () => {},
+  onEnlargeImage = () => {},
+  onOpenLog = () => {},
+}) {
   const detailsOpen = vehicle.uwDetailsOpen !== false;
   const vehicleLabel = String(vehicle.quote?.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
   const existingDamageStatus = vehicle.underwriting.existingDamageStatus || "";
@@ -985,7 +1176,6 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
   const equipmentInclusion = equipmentState.inclusion || "";
   const updateVehicleData = (patch) => onUpdateVehicle({ vehicle: { ...vehicle.vehicle, ...patch } }, false);
   const updateUnderwriting = (patch) => onUpdateVehicle({ underwriting: { ...vehicle.underwriting, ...patch } }, false);
-  const updateUploads = (patch) => onUpdateVehicle({ uploads: { ...vehicle.uploads, ...patch } }, false);
   const stnkUploaded = Boolean(vehicle.uploads?.stnk);
   const captureStnk = () => {
     const fallbackData = {
@@ -1297,9 +1487,18 @@ function VehicleUnderwritingCard({ flowType, vehicle, index, onUpdateVehicle }) 
             </div>
             <div className="space-y-1.5" aria-label="Daftar foto kendaraan standar">
               {slots.map((slot) => (
-                <UploadButton key={slot.key} vehicle={vehicle} slot={slot} onCapture={() => updateUploads({ [slot.key]: true })} onRemove={() => updateUploads({ [slot.key]: false })} />
+                <VehiclePhotoSlot
+                  key={slot.key}
+                  slot={slot}
+                  intake={photoIntake[slot.label]}
+                  onCapture={() => onOpenCamera(slot.label)}
+                  onUpload={() => onUploadPhoto(slot.label)}
+                  onRemove={() => onRemovePhoto(slot.label)}
+                  onEnlargeImage={onEnlargeImage}
+                />
               ))}
             </div>
+            <VehicleFinalCheckSummary flowType={flowType} photoIntake={photoIntake} finalCheck={finalCheck} onPeriksaUlang={onPeriksaUlang} onOpenLog={onOpenLog} />
           </div>
         </div>
       ) : null}
@@ -1347,6 +1546,14 @@ export default function MultiVehicleFlow({
   sharedPreview = false,
   onSendIndicativeOffer = null,
   onSendFinalOffer = null,
+  photoIntakeByVehicle = {},
+  finalCheckByVehicle = {},
+  onOpenCamera = () => {},
+  onUploadPhoto = () => {},
+  onRemovePhoto = () => {},
+  onPeriksaUlang = () => {},
+  onEnlargeImage = () => {},
+  onOpenLog = () => {},
 }) {
   const isInternalMode = entryMode === "internal";
   const policyTotals = useMemo(() => calculateMultiVehiclePolicy(flowType, vehicles), [flowType, vehicles]);
@@ -1581,7 +1788,21 @@ export default function MultiVehicleFlow({
               </div>
             </div>
             {vehicles.map((vehicle, index) => (
-              <VehicleUnderwritingCard key={vehicle.id} flowType={flowType} vehicle={vehicle} index={index} onUpdateVehicle={(patch, resetQuote) => updateVehicle(vehicle.id, patch, resetQuote)} />
+              <VehicleUnderwritingCard
+                key={vehicle.id}
+                flowType={flowType}
+                vehicle={vehicle}
+                index={index}
+                onUpdateVehicle={(patch, resetQuote) => updateVehicle(vehicle.id, patch, resetQuote)}
+                photoIntake={photoIntakeByVehicle[vehicle.id] || {}}
+                finalCheck={finalCheckByVehicle[vehicle.id] || null}
+                onOpenCamera={(slot) => onOpenCamera(vehicle.id, slot)}
+                onUploadPhoto={(slot) => onUploadPhoto(vehicle.id, vehicle, slot)}
+                onRemovePhoto={(slot) => onRemovePhoto(vehicle.id, slot)}
+                onPeriksaUlang={() => onPeriksaUlang(vehicle.id)}
+                onEnlargeImage={onEnlargeImage}
+                onOpenLog={onOpenLog}
+              />
             ))}
           </div>
         </div>

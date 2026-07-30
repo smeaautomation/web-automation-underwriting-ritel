@@ -70,13 +70,14 @@ export function CustomerDataJourneyShell({
   guestMode = false,
   dataConfirmationChecked = false,
   onToggleDataConfirmation = null,
+  backgroundClassName = "",
   children,
 }) {
   const shouldShowPrimaryAction = canContinue || !(secondaryLabel && onSecondary);
   const headerUserName = customerName ? String(customerName).trim() : "Calon Tertanggung";
 
   return (
-    <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
+    <div className={["min-h-screen bg-[#F3F5F7] text-slate-900", backgroundClassName].filter(Boolean).join(" ")}>
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A4D82] shadow-sm">
         <div className="mx-auto grid max-w-[1280px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6">
           <div className="flex min-w-0 items-center gap-3 text-white">

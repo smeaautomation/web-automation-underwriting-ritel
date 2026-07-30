@@ -43,7 +43,20 @@ import { consolidateVehicle } from "./vehicle/consolidateVehicle.js";
 import { finalCheck } from "./vehicle/intakeBridgeClient.js";
 import { findVehicleSuggestions, getVehicleCatalogItem, getVehicleCatalogItems } from "./vehicleCatalog.js";
 import MultiVehicleFlow from "./vehicle/MultiVehicleFlow.jsx";
-import { createMultiVehicleDraft, getMinimumVehicleCoverageEndDate, isMultiVehicleFlowEnabled } from "./vehicle/multiVehicleDomain.js";
+import { createMultiVehicleDraft, getMinimumVehicleCoverageEndDate, isMultiVehicleFlowEnabled, MULTI_VEHICLE_UPLOAD_SLOTS } from "./vehicle/multiVehicleDomain.js";
+import {
+  expectedSideForSlot,
+  normalizeDetectedSide,
+  SIDE_LABEL,
+  temuanBerat,
+  sisiDariUjung,
+  sisiTerlihat,
+  peringatanSisiSlot,
+  peringatanProfil,
+  peringatanSisiKembar,
+  labelSudutLokal,
+  sideMismatchWarning,
+} from "./vehicle/photoIntakeAnalysis.js";
 import { MULTI_VEHICLE_DEMO_DETAILS_BY_FLOW, MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW } from "./vehicle/multiVehicleDemoData.js";
 import { createMultiVehiclePolicyForm } from "./vehicle/multiVehiclePolicyForm.js";
 import { isVehicleStnkRequirementMet } from "./vehicle/vehicleStepReadiness.js";
@@ -1112,203 +1125,6 @@ function createVehiclePhotoMetadata(name: string, declaredAddress: string) {
   });
 }
 
-// Sisi kendaraan yang DIHARAPKAN untuk sebuah slot foto.
-function expectedSideForSlot(name: string): "front" | "back" | "left" | "right" | null {
-  if (/depan/i.test(name)) return "front";
-  if (/belakang/i.test(name)) return "back";
-  if (/kanan/i.test(name)) return "right";
-  if (/kiri/i.test(name)) return "left";
-  return null;
-}
-
-// Normalisasi hasil deteksi engine ke sisi dasar.
-function normalizeDetectedSide(angleDetail: string): "front" | "back" | "left" | "right" | "other" {
-  const d = String(angleDetail || "").toLowerCase();
-  if (/back|rear|belakang/.test(d)) return "back";
-  if (/front|depan/.test(d)) return "front";
-  if (/left|kiri/.test(d)) return "left";
-  if (/right|kanan/.test(d)) return "right";
-  return "other";
-}
-
-const SIDE_LABEL: Record<string, string> = { front: "depan", back: "belakang", left: "kiri", right: "kanan", other: "tidak jelas" };
-
-/**
- * Kumpulkan temuan BERAT dari seluruh foto — penting untuk TLO ("bukan bangkai").
- *
- * Field severity kini dapat dipercaya: pada foto mobil rusak parah, keenam temuan berlabel
- * "berat"; pada mobil bersih tidak ada satu pun kategori berat yang muncul. (Sebelum taksonomi
- * diperluas, severity SELALU "ringan" — 117/117 — sehingga tidak berguna.)
- */
-function temuanBerat(photoIntake: Record<string, any>): { slot: string; type: string; panel: string }[] {
-  const hasil: { slot: string; type: string; panel: string }[] = [];
-  for (const k of Object.keys(photoIntake)) {
-    const it = photoIntake[k];
-    if (it?.status !== "done") continue;
-    for (const d of it.damages || []) {
-      const berat = String(d.severity || "").toLowerCase() === "berat"
-        || /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(String(d.type || ""));
-      if (berat) hasil.push({ slot: k, type: d.type, panel: d.panel });
-    }
-  }
-  return hasil;
-}
-
-/**
- * Turunkan SISI kendaraan dari ARAH HIDUNG di gambar — murni geometri, bukan tebakan.
- *
- * Dasar: hidung menghadap KIRI gambar → yang terlihat sisi KIRI; menghadap KANAN → sisi KANAN.
- *
- * KOREKSI: pemetaan ini sebelumnya TERBALIK di sini. Dibuktikan dengan foto Isuzu MU-X
- * (dataset "Foto Train AI"): pada foto yang hidungnya mengarah ke KANAN gambar, KEMUDI terlihat
- * di jendela sisi yang dekat kamera. Mobil Indonesia berkemudi kanan, jadi sisi yang terlihat
- * adalah sisi KANAN. Foto pasangannya (hidung ke kiri) tidak memperlihatkan kemudi di sisi dekat
- * dan justru menampilkan tutup tangki. Kekeliruan ini lolos lama karena angka "8/8 benar" di
- * bawah mengukur KETEPATAN ARAH HIDUNG, bukan ketepatan penurunan sisinya — penurunannya sendiri
- * memang belum pernah diuji terhadap kebenaran lapangan.
- *
- * PENTING (terukur): PERTANYAAN "arah hidung" hanya bisa dipercaya pada foto PROFIL MURNI.
- * Pada foto serong ia sering dijawab salah — foto serong belakang Creta dijawab hidung "kiri"
- * pada satu run dan "kanan" pada run lain, padahal ujung yang di kiri gambar jelas pintu
- * bagasi + lampu belakang + plat. Karena itu di sini `profil_penuh` tetap wajib.
- *
- * Yang rusak pada foto serong adalah pertanyaannya, BUKAN geometrinya: sisi yang terlihat hanya
- * bergantung pada komponen horizontal arah maju mobil, dan itu tidak mensyaratkan profil murni.
- * Karena itu ada instrumen KEDUA di bawah (sisiDariUjung) yang menanyakan hal yang bisa
- * ditunjuk: ujung depan atau ujung belakang yang lebih ke kiri di dalam gambar.
- */
-function sisiDariHidung(arah: string, profilPenuh: boolean): "kiri" | "kanan" | null {
-  if (!profilPenuh) return null;
-  const a = String(arah || "").toLowerCase();
-  if (a.includes("kiri")) return "kiri";
-  if (a.includes("kanan")) return "kanan";
-  return null;
-}
-
-/**
- * Instrumen KEDUA penentu sisi — berlaku pada foto SERONG juga, bukan hanya profil murni.
- *
- * Ujung DEPAN lebih ke kiri gambar  -> arah maju ke kiri  -> sisi KIRI yang menghadap kamera.
- * Ujung BELAKANG lebih ke kiri      -> arah maju ke kanan -> sisi KANAN.
- *
- * Syarat `dua_ujung_terlihat` WAJIB dan bukan kehati-hatian berlebihan: tanpa itu, pada foto
- * close-up sudut depan, foto yang ujung depannya terpotong tepi frame, dan foto ruang mesin,
- * model menunjuk satu-satunya ujung yang ada di frame sehingga sisi yang diturunkan keliru —
- * ketiga kekeliruan itu terukur pada dataset "Foto Train AI" dan semuanya hilang begitu syarat
- * ini dipasang. Setelah itu, pada 69 foto: sepakat 17/17 dengan sisiDariHidung, 0 bentrok.
- */
-function sisiDariUjung(identity: any): "kiri" | "kanan" | null {
-  if (identity?.dua_ujung_terlihat !== true) return null;
-  const u = String(identity?.ujung_kiri_gambar || "").toLowerCase();
-  if (u.includes("depan")) return "kiri";
-  if (u.includes("belakang")) return "kanan";
-  return null;
-}
-
-/** Sisi yang terlihat pada satu foto, dari instrumen mana pun yang bisa menilainya. */
-function sisiTerlihat(identity: any): "kiri" | "kanan" | null {
-  return sisiDariUjung(identity) || sisiDariHidung(identity?.arah_hidung, identity?.profil_penuh);
-}
-
-/**
- * Foto samping yang sisinya BERTENTANGAN dengan slot tempatnya diletakkan.
- *
- * Dilaporkan pemakai: slot "Sisi kanan penuh" diisi foto sisi KIRI, halaman menuliskan
- * "sisi kiri" tepat di bawahnya — lalu slot itu tetap dicentang seolah sudah benar. Sistem yang
- * MENGETAHUI sesuatu salah tapi tetap menerimanya mengajari pemakai bahwa centangnya tidak
- * berarti apa-apa.
- *
- * Baru bisa sekarang karena sisi diturunkan dari pengamatan objektif (sisiTerlihat), bukan dari
- * model sudut lokal yang terukur keliru pada kiri vs kanan.
- */
-function peringatanSisiSlot(slot: string, identity: any): string | null {
-  const exp = expectedSideForSlot(slot);
-  if (exp !== "left" && exp !== "right") return null;
-  const sisi = sisiTerlihat(identity);
-  if (!sisi) return null; // tidak dapat dinilai → jangan menuduh
-  const diminta = exp === "left" ? "kiri" : "kanan";
-  if (sisi === diminta) return null;
-  return `Foto ini menampilkan sisi ${sisi.toUpperCase()}, tapi slot ini meminta sisi ${diminta.toUpperCase()}. Mohon ganti dengan foto sisi ${diminta} kendaraan.`;
-}
-
-/** Foto untuk slot SAMPING wajib profil penuh; foto serong tidak menampilkan satu sisi utuh. */
-function peringatanProfil(slot: string, identity: any): string | null {
-  const exp = expectedSideForSlot(slot);
-  if (exp !== "left" && exp !== "right") return null; // hanya slot samping
-  // HANYA memperingatkan bila engine benar-benar MENYATAKAN false.
-  // Kalau field-nya tidak ada (mis. engine versi lama), JANGAN menuduh — data yang hilang
-  // bukan bukti. Bug ini pernah terjadi: foto profil penuh dituduh serong karena field kosong.
-  if (identity?.profil_penuh !== false) return null;
-  return "Foto ini bukan tampak samping penuh (posisinya serong). Slot ini butuh satu sisi utuh dari ujung depan sampai belakang — mohon foto ulang menyamping.";
-}
-
-/**
- * Dua foto samping yang menampilkan SISI YANG SAMA → ada sisi belum terfoto.
- * Ini PERBANDINGAN antar foto, bukan penilaian mutlak, sehingga jauh lebih tahan salah.
- *
- * Dulu hanya foto PROFIL MURNI yang dibandingkan, sehingga dua foto SERONG sisi yang sama
- * masih diterima — celah yang dilaporkan pemakai. Sekarang dipakai sisiTerlihat(), yang juga
- * bisa menilai foto serong asal kedua ujung mobil ada di dalam frame.
- */
-function peringatanSisiKembar(photoIntake: Record<string, any>): string | null {
-  const perSisi: Record<string, string[]> = {};
-  for (const k of Object.keys(photoIntake)) {
-    const it = photoIntake[k];
-    if (it?.status !== "done") continue;
-    const exp = expectedSideForSlot(k);
-    if (exp !== "left" && exp !== "right") continue;
-    const sisi = sisiTerlihat(it.identity);
-    if (!sisi) continue;
-    (perSisi[sisi] = perSisi[sisi] || []).push(k);
-  }
-  for (const [sisi, slots] of Object.entries(perSisi)) {
-    if (slots.length > 1) {
-      return `${slots.join(" & ")} menampilkan sisi kendaraan yang SAMA (sisi ${sisi}). Berarti ada sisi yang belum terfoto — mohon foto sisi sebaliknya.`;
-    }
-  }
-  return null;
-}
-
-/**
- * Label sudut dari model LOKAL — sengaja hanya sampai tingkat KASAR (depan/belakang/samping).
- *
- * Model lokal andal membedakan depan/belakang/samping, tapi TERUKUR keliru pada kiri vs kanan
- * (1 dari 6 foto pada uji). Karena itu kiri/kanan tidak ditampilkan dari sumber ini —
- * sisi persisnya datang dari Pemeriksaan Akhir (VLM membandingkan seluruh foto).
- */
-function labelSudutLokal(angleDetail: string): string {
-  const d = normalizeDetectedSide(angleDetail);
-  if (d === "front") return "depan";
-  if (d === "back") return "belakang";
-  if (d === "left" || d === "right") return "samping";
-  return "tidak jelas";
-}
-
-// Cek apakah foto cocok dengan slotnya (mis. slot "sisi kiri" tapi foto sisi kanan).
-/**
- * Peringatan salah slot — HANYA untuk kekeliruan yang jelas (mis. slot "depan" diisi foto
- * samping). Kekeliruan KIRI vs KANAN sengaja TIDAK diperingatkan di sini.
- *
- * Alasan (terukur): model sudut lokal andal untuk depan/belakang/samping, tapi keliru pada
- * kiri/kanan — kedua sisi mobil nyaris cermin. Pada uji 6 foto, 1 keliru dan justru pada
- * kiri/kanan (Rush: dinilai back_right padahal belakang-kiri). Memperingatkan berdasarkan
- * itu menghasilkan tuduhan palsu ke petugas.
- * Penilaian kiri/kanan diserahkan ke Pemeriksaan Akhir, yang membandingkan SEMUA foto
- * sekaligus (jauh lebih andal daripada menilai satu foto secara mutlak).
- */
-function sideMismatchWarning(name: string, angleDetail: string): string | null {
-  const expected = expectedSideForSlot(name);
-  const detected = normalizeDetectedSide(angleDetail);
-  if (!expected || detected === "other") return null;
-  if (expected === detected) return null;
-
-  const kelompok = (s: string) => (s === "left" || s === "right" ? "samping" : s);
-  // Kalau dua-duanya samping (kiri vs kanan) → JANGAN peringatkan, tidak cukup andal.
-  if (kelompok(expected) === kelompok(detected)) return null;
-
-  return `Foto ini terdeteksi ${SIDE_LABEL[detected]}, tapi slot ini untuk ${SIDE_LABEL[expected]}. Periksa kembali.`;
-}
-
 /*
  * CATATAN: deteksi "foto kembar" lewat sidik jari berkas sudah DIHAPUS.
  * Alasannya: nanti foto diambil langsung dari kamera, sehingga tidak akan pernah ada dua
@@ -2188,6 +2004,19 @@ export default function MotorLatestExact({
   const [kameraSlot, setKameraSlot] = useState<string | null>(null);
   const [logTerbuka, setLogTerbuka] = useState(false);
 
+  // ── Analisa foto untuk alur BANYAK KENDARAAN ──
+  // State di atas (photoIntake, sesiId, kameraSlot, finalCheckResult) mengikat SATU kendaraan
+  // (flows[flowType]). Alur banyak-kendaraan butuh yang sama per kendaraan (per vehicle.id),
+  // jadi disimpan terpisah sebagai map — sengaja TIDAK menggeneralisasi state di atas, supaya
+  // alur satu-kendaraan yang sudah bekerja tidak ikut tersentuh/berisiko regresi.
+  const [multiPhotoIntake, setMultiPhotoIntake] = useState<Record<string, Record<string, any>>>({});
+  const [multiSesiId, setMultiSesiId] = useState<Record<string, string>>({});
+  const multiSesiPendingRef = useRef<Record<string, Promise<string | null>>>({});
+  const [multiFinalCheck, setMultiFinalCheck] = useState<Record<string, any>>({});
+  const multiFinalCheckRunRef = useRef<Record<string, string>>({});
+  const [multiPeriksaUlangKe, setMultiPeriksaUlangKe] = useState<Record<string, number>>({});
+  const [multiKameraSlot, setMultiKameraSlot] = useState<{ vehicleId: string; slot: string } | null>(null);
+
   /**
    * Pastikan ada sesi. Dipanggil bersamaan oleh beberapa foto bila petugas cepat, jadi
    * permintaannya di-dedup lewat ref — tanpa itu satu pengajuan bisa punya 4 sesi berbeda
@@ -2825,6 +2654,163 @@ export default function MotorLatestExact({
       [flowType]: typeof updater === "function" ? updater(prev[flowType]) : updater,
     }));
   };
+  /**
+   * Pastikan ada sesi UNTUK KENDARAAN INI (alur banyak-kendaraan). Sama seperti pastikanSesi
+   * di atas, tapi kuncinya per vehicleId — satu kendaraan = satu sesi, bukan satu sesi untuk
+   * seluruh pengajuan (yang akan mencampur foto beberapa kendaraan berbeda ke satu sesi).
+   */
+  const pastikanSesiUntukKendaraan = React.useCallback(async (vehicleId: string, vehicle: any): Promise<string | null> => {
+    if (multiSesiId[vehicleId]) return multiSesiId[vehicleId];
+    if (!multiSesiPendingRef.current[vehicleId]) {
+      const q = vehicle?.quote || {};
+      multiSesiPendingRef.current[vehicleId] = mulaiSesi(
+        {
+          merkModel: String(q.vehicleName || "").trim(),
+          nomorPolisi: vehicle?.vehicle?.plateNumber || "",
+        },
+        flowType === "carTlo" ? "TLO" : flowType === "carComp" ? "Comprehensive" : "",
+      ).then((id: string | null) => {
+        if (id) setMultiSesiId((prev) => ({ ...prev, [vehicleId]: id }));
+        else delete multiSesiPendingRef.current[vehicleId];
+        return id;
+      });
+    }
+    return multiSesiPendingRef.current[vehicleId];
+  }, [multiSesiId, flowType]);
+
+  // photoIntake (di sini & di single-vehicle) dikunci dengan LABEL slot (dipakai regex
+  // expectedSideForSlot dsb.), sedangkan vehicle.uploads di model banyak-kendaraan dikunci
+  // dengan `slot.key` yang pendek (mis. "frontView"). Tanpa penerjemah ini, uploads tidak
+  // pernah bernilai true walau fotonya sudah lolos — dan step tidak akan pernah dianggap
+  // lengkap (isAllUploadsComplete membaca slot.key).
+  const uploadsKeyForLabel = React.useCallback((label: string): string => {
+    const slotDef = (MULTI_VEHICLE_UPLOAD_SLOTS[flowType] || MULTI_VEHICLE_UPLOAD_SLOTS.motor).find((s: any) => s.label === label);
+    return slotDef?.key || label;
+  }, [flowType]);
+
+  /** Sama seperti prosesFoto di atas, tapi menulis ke state per-kendaraan alur banyak-kendaraan. */
+  const prosesFotoUntukKendaraan = React.useCallback(async (
+    vehicleId: string,
+    vehicle: any,
+    name: string,
+    b64: string,
+    jejak: { sumber: "kamera" | "unggah"; waktuAmbil?: string | null; namaBerkas?: string | null },
+  ) => {
+    const uploadsKey = uploadsKeyForLabel(name);
+    setMultiPhotoIntake((prev) => ({ ...prev, [vehicleId]: { ...prev[vehicleId], [name]: { status: "checking", label: "Menyiapkan…" } } }));
+    if (!(await bridgeHealth())) {
+      setMultiPhotoIntake((prev) => ({ ...prev, [vehicleId]: { ...prev[vehicleId], [name]: { status: "no-engine" } } }));
+      setActiveMultiVehicles((prev: any[]) => prev.map((v) => (v.id === vehicleId ? { ...v, uploads: { ...v.uploads, [uploadsKey]: true } } : v)));
+      return;
+    }
+    const idSesi = await pastikanSesiUntukKendaraan(vehicleId, vehicle);
+    await new Promise<void>((resolveLocal) => {
+      let localDone = false;
+      intakeVehiclePhotoStreaming(
+        b64,
+        name,
+        (_stage: string, label: string) => setMultiPhotoIntake((prev) => ({
+          ...prev,
+          [vehicleId]: {
+            ...prev[vehicleId],
+            [name]: { ...prev[vehicleId]?.[name], status: prev[vehicleId]?.[name]?.status === "analyzing" ? "analyzing" : "checking", label },
+          },
+        })),
+        (local: any) => {
+          localDone = true;
+          setMultiPhotoIntake((prev) => ({
+            ...prev,
+            [vehicleId]: {
+              ...prev[vehicleId],
+              [name]: { ...prev[vehicleId]?.[name], status: "analyzing", label: "Menganalisa di latar belakang…", ...local, sumber: jejak.sumber, waktuAmbil: jejak.waktuAmbil || null, sesiId: idSesi },
+            },
+          }));
+          setActiveMultiVehicles((prev: any[]) => prev.map((v) => (v.id === vehicleId ? { ...v, uploads: { ...v.uploads, [uploadsKey]: true } } : v)));
+          resolveLocal();
+        },
+        { sesiId: idSesi, sumber: jejak.sumber, waktuAmbil: jejak.waktuAmbil || null, namaBerkas: jejak.namaBerkas || null },
+      )
+        .then((r: any) => {
+          if (!r?.accepted) {
+            setMultiPhotoIntake((prev) => ({ ...prev, [vehicleId]: { ...prev[vehicleId], [name]: { status: "rejected", reason: r?.reason, sumber: jejak.sumber } } }));
+            setActiveMultiVehicles((prev: any[]) => prev.map((v) => (v.id === vehicleId ? { ...v, uploads: { ...v.uploads, [uploadsKey]: false } } : v)));
+            return;
+          }
+          setMultiPhotoIntake((prev) => ({
+            ...prev,
+            [vehicleId]: {
+              ...prev[vehicleId],
+              [name]: {
+                ...prev[vehicleId]?.[name],
+                status: "done",
+                versi: Date.now(),
+                angle: r.angle,
+                angleDetail: r.angleDetail,
+                plate: r.plate,
+                platKandidat: r.platKandidat,
+                identity: r.identity,
+                wasMasked: r.wasMasked,
+                damages: r.damages || [],
+                forwardImageBase64: r.forwardImageBase64,
+              },
+            },
+          }));
+        })
+        .catch((e: any) => {
+          setMultiPhotoIntake((prev) => ({
+            ...prev,
+            [vehicleId]: { ...prev[vehicleId], [name]: { ...prev[vehicleId]?.[name], status: "error", reason: String(e?.message || e) } },
+          }));
+        })
+        .finally(() => { if (!localDone) resolveLocal(); });
+    });
+  }, [pastikanSesiUntukKendaraan, uploadsKeyForLabel]);
+
+  // PEMERIKSAAN AKHIR untuk alur banyak-kendaraan — sama seperti efek di atas, tapi berjalan
+  // per kendaraan: begitu SEMUA slot foto kendaraan tertentu selesai, kesimpulan dihitung untuk
+  // kendaraan itu saja (kendaraan lain di pengajuan yang sama tidak ikut menunggu).
+  useEffect(() => {
+    if (!flowType || !isMultiVehicleFlowEnabled(flowType)) return;
+    const slotsForFlow = (MULTI_VEHICLE_UPLOAD_SLOTS[flowType] || MULTI_VEHICLE_UPLOAD_SLOTS.motor).map((s: any) => s.label);
+    (multiVehicles[flowType] || []).forEach((vehicle: any) => {
+      const vid = vehicle.id;
+      const intake = multiPhotoIntake[vid] || {};
+      const doneSlots = slotsForFlow.filter((label: string) => intake[label]?.status === "done");
+      if (doneSlots.length < slotsForFlow.length) return;
+      const versiFoto = doneSlots.map((k: string) => `${k}:${intake[k]?.versi ?? 0}`).join("|");
+      const kunci = [versiFoto, vehicle.vehicle?.plateNumber || "", vehicle.quote?.vehicleName || "", multiPeriksaUlangKe[vid] || 0].join("~");
+      if (multiFinalCheckRunRef.current[vid] === kunci) return;
+      multiFinalCheckRunRef.current[vid] = kunci;
+
+      const photos = doneSlots.map((k: string) => ({
+        slot: k,
+        imageBase64: intake[k].forwardImageBase64,
+        exif: intake[k].exif,
+        arahHidung: intake[k].identity?.arah_hidung,
+        profilPenuh: intake[k].identity?.profil_penuh,
+        duaUjungTerlihat: intake[k].identity?.dua_ujung_terlihat,
+        ujungKiriGambar: intake[k].identity?.ujung_kiri_gambar,
+        platKandidat: intake[k].platKandidat,
+        sumber: intake[k].sumber,
+        waktuAmbil: intake[k].waktuAmbil,
+        sesiId: intake[k].sesiId,
+      }));
+      const pengajuan = {
+        merkModel: vehicle.quote?.vehicleName || "",
+        tipe: vehicle.quote?.variant || "",
+        tahun: vehicle.quote?.year || "",
+        penggunaan: vehicle.quote?.usage || "",
+        wilayah: vehicle.quote?.plateRegion || "",
+        nomorPolisi: vehicle.vehicle?.plateNumber || "",
+        produk: flowType === "carTlo" ? "TLO" : flowType === "carComp" ? "Comprehensive" : "",
+      };
+      setMultiFinalCheck((prev) => ({ ...prev, [vid]: { loading: true, slotOrder: doneSlots } }));
+      finalCheck(photos, pengajuan, multiSesiId[vid] || null)
+        .then((r: any) => setMultiFinalCheck((prev) => ({ ...prev, [vid]: { ...r, slotOrder: doneSlots } })))
+        .catch((e: any) => setMultiFinalCheck((prev) => ({ ...prev, [vid]: { error: String(e?.message || e), slotOrder: doneSlots } })));
+    });
+  }, [multiPhotoIntake, multiVehicles, flowType, multiSesiId, multiPeriksaUlangKe]);
+
   const buildSingleVehicleAsMultiDraft = (type: FlowType) =>
     createMultiVehicleDraft(type, 0, {
       quote: { ...selected.quote },
@@ -5272,6 +5258,19 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               }}
             />
           ) : null}
+          {multiKameraSlot ? (
+            <KameraTangkap
+              slot={multiKameraSlot.slot}
+              onBatal={() => setMultiKameraSlot(null)}
+              onAmbil={({ imageBase64, waktuAmbil }: { imageBase64: string; waktuAmbil: string }) => {
+                const { vehicleId, slot } = multiKameraSlot;
+                setMultiKameraSlot(null);
+                const vehicle = (multiVehicles[flowType] || []).find((v: any) => v.id === vehicleId);
+                if (!vehicle) return;
+                prosesFotoUntukKendaraan(vehicleId, vehicle, slot, imageBase64, { sumber: "kamera", waktuAmbil });
+              }}
+            />
+          ) : null}
           {logTerbuka ? <LogSesi onTutup={() => setLogTerbuka(false)} /> : null}
           {enlargedImage ? (
             <div
@@ -5478,6 +5477,27 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                     sharedPreview={isSharedCustomerPreview}
                     onSendIndicativeOffer={handleSendIndicative}
                     onSendFinalOffer={handleSendFinalizedOffer}
+                    photoIntakeByVehicle={multiPhotoIntake}
+                    finalCheckByVehicle={multiFinalCheck}
+                    onOpenCamera={(vehicleId: string, slot: string) => setMultiKameraSlot({ vehicleId, slot })}
+                    onUploadPhoto={async (vehicleId: string, vehicle: any, slot: string) => {
+                      const file = await pickImageFile();
+                      if (!file) return;
+                      const b64 = await fileToBase64(file);
+                      prosesFotoUntukKendaraan(vehicleId, vehicle, slot, b64, { sumber: "unggah", namaBerkas: file.name });
+                    }}
+                    onRemovePhoto={(vehicleId: string, slot: string) => {
+                      setMultiPhotoIntake((prev) => {
+                        if (!prev[vehicleId]?.[slot]) return prev;
+                        const nextForVehicle = { ...prev[vehicleId] };
+                        delete nextForVehicle[slot];
+                        return { ...prev, [vehicleId]: nextForVehicle };
+                      });
+                      setActiveMultiVehicles((prev: any[]) => prev.map((v) => (v.id === vehicleId ? { ...v, uploads: { ...v.uploads, [uploadsKeyForLabel(slot)]: false } } : v)));
+                    }}
+                    onPeriksaUlang={(vehicleId: string) => setMultiPeriksaUlangKe((prev) => ({ ...prev, [vehicleId]: (prev[vehicleId] || 0) + 1 }))}
+                    onEnlargeImage={setEnlargedImage}
+                    onOpenLog={() => setLogTerbuka(true)}
                   />
                 ) : null}
                 {!isMultiVehicleMode && step === 1 ? (
