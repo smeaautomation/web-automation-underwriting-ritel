@@ -36,7 +36,7 @@ html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 100% 0%, rgba(0, 175, 215, .08), transparent 26rem), #edf3f8; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .45; }
+button:disabled { cursor: not-allowed; opacity: .6; }
 a { color: var(--blue-600); }
 
 .app-shell { min-height: 100vh; }
@@ -220,8 +220,10 @@ a { color: var(--blue-600); }
 .review-complete p { margin: 0 0 5px; color: #bfe6f1; font-size: 9.5px; }
 .review-complete h3 { margin: 0; font-size: 16px; line-height: 1.45; }
 
-.navigation-bar { position: sticky; bottom: 14px; z-index: 20; display: flex; gap: 10px; align-items: center; margin-top: 22px; padding: 12px; border: 1px solid rgba(208,220,230,.88); border-radius: 16px; background: rgba(255,255,255,.9); box-shadow: 0 14px 36px rgba(29,53,79,.14); backdrop-filter: blur(14px); }
+.navigation-bar { display: flex; gap: 10px; align-items: center; margin-top: 22px; padding: 12px; border: 1px solid rgba(208,220,230,.88); border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(29,53,79,.08); }
 .navigation-bar .danger { margin-left: auto; }
+.navigation-bar .primary { margin-left: auto; }
+.navigation-bar .danger + .primary { margin-left: 0; }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 42px; padding: 10px 14px; border: 1px solid transparent; border-radius: 10px; font-size: 10px; font-weight: 700; transition: .16s ease; }
 .button.primary { color: #fff; background: linear-gradient(120deg, var(--navy-900), #0b86bd); box-shadow: 0 7px 16px rgba(20,61,98,.18); }
 .button.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(20,61,98,.23); }
@@ -279,7 +281,7 @@ a { color: var(--blue-600); }
   .question-number { width: 30px; height: 30px; }
   .protection-item { grid-template-columns: 1fr; }
   .protection-item .simple-check { grid-column: auto; }
-  .navigation-bar { bottom: 7px; display: grid; grid-template-columns: 1fr 1fr; padding: 9px; }
+  .navigation-bar { display: grid; grid-template-columns: 1fr 1fr; padding: 9px; }
   .navigation-bar .danger { display: none; }
   .navigation-bar .button:last-child { grid-column: 2; }
   .button { padding-inline: 10px; }
@@ -303,9 +305,6 @@ a { color: var(--blue-600); }
   .option-card { min-height: 32px; padding: 6px 8px; }
   .signature-box canvas { height: 120px; }
 }
-
-.source-contact-strip { display: flex; flex-wrap: wrap; gap: 9px 18px; align-items: center; padding: 12px 18px; border-radius: 12px; color: #b56e00; background: linear-gradient(90deg, #fff7e8, #fff); font-size: 8.5px; font-weight: 700; }
-.source-contact-strip span::before { content: '•'; margin-right: 6px; color: var(--orange-500); }
 
 /* Smart-form enhancements */
 .nav-group-label {
@@ -633,7 +632,7 @@ body { background: #fff; color: #041E42; }
 .button.magic:hover { background: #E99B20; box-shadow: none; }
 .simulation-menu { border-color: #D9E1EA; border-radius: 10px; box-shadow: 0 16px 38px rgba(4,30,66,.16); }
 .simulation-option > span:first-child { background: #004B78; }
-.navigation-bar { bottom: 10px; border-color: #D9E1EA; border-radius: 10px; background: rgba(255,255,255,.96); box-shadow: 0 10px 26px rgba(4,30,66,.1); }
+.navigation-bar { border-color: #D9E1EA; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(4,30,66,.07); }
 .single-signature-confirm { display: flex; align-items: center; gap: 8px; margin-top: 15px; padding: 10px 12px; border: 1px solid #CFE0EE; border-radius: 8px; color: #004B78; background: #EEF5FA; font-size: 10px; font-weight: 700; }
 .signature-box canvas { border-color: #AFC6DC; border-radius: 8px; background: repeating-linear-gradient(0deg,#fff,#fff 28px,#F1F5F8 29px); }
 .toast { top: 82px; background: #19765C; }
@@ -670,6 +669,192 @@ body { background: #fff; color: #041E42; }
   .form-card { padding: 16px 14px; }
   .hero-form-header { padding: 22px 18px; }
 }
+
+/* UX refinement: accessible type, touch targets, truthful focus, compact mobile shell */
+body { font-size: 15px; line-height: 1.5; }
+.app-shell {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+.portal-header { position: absolute; }
+.sidebar {
+  position: sticky;
+  top: 0;
+  bottom: auto;
+  grid-column: 1;
+  height: 100vh;
+}
+.main-content {
+  grid-column: 2;
+  margin-left: 0;
+}
+.topbar { top: 0; }
+.field-label,
+.option-field legend,
+.currency-toolbar label,
+.upload-zone strong { color: #213B59; font-size: 14px; line-height: 1.45; }
+.field-label em,
+.option-field legend em,
+.question-answer p em,
+.signature-label em { margin-left: 4px; color: #B93A3A; font-style: normal; }
+.field input,
+.field textarea,
+.question-answer textarea,
+.answer-line input,
+.answer-line textarea,
+.data-table input,
+.currency-toolbar select { min-height: 46px; font-size: 16px; }
+.field textarea,
+.question-answer textarea,
+.answer-line textarea { line-height: 1.55; }
+.field small,
+.question-answer small,
+.card-heading p,
+.currency-toolbar p,
+.signature-help,
+.source-note,
+.source-note-box,
+.legal-copy,
+.declaration-box,
+.review-alert,
+.route-result,
+.branch-placeholder p { font-size: 13px; line-height: 1.55; }
+.card-heading h3,
+.inline-question-title,
+.industry-section h4 { font-size: 16px; line-height: 1.45; }
+.option-card,
+.coverage-choice,
+.simple-check { min-height: 48px; font-size: 14px; line-height: 1.4; }
+.button,
+.icon-button,
+.text-button,
+.summary-edit,
+.copy-address-button,
+.signature-upload { min-height: 44px; }
+.button { font-size: 14px; }
+.validation-summary { font-size: 14px; }
+.data-table th,
+.data-table td { font-size: 13px; line-height: 1.45; }
+.data-table input { min-height: 44px; }
+.asset-table td small { font-size: 12px; }
+.topbar-title span { font-size: 11px; }
+.topbar-title strong { font-size: 15px; }
+.document-chip { font-size: 11px; }
+.sidebar-subtitle,
+.step-nav small,
+.sidebar-profile small { font-size: 10px; }
+.nav-group-label { font-size: 10px; }
+.progress-copy,
+.sidebar-profile strong { font-size: 12px; }
+.summary-section header span,
+.summary-status,
+.summary-edit { font-size: 11px; }
+.summary-item span,
+.summary-empty,
+.review-complete p { font-size: 12px; }
+.summary-item strong,
+.review-complete h3 { font-size: 14px; line-height: 1.45; }
+.hero-form-header { min-height: 112px; padding: 20px 24px; }
+.hero-form-header h2 { max-width: 720px; font-size: clamp(21px, 2.5vw, 27px); }
+.hero-form-header img { width: 112px; }
+.source-page-header { min-height: 82px; padding: 15px 18px; }
+.source-page-header h2 { font-size: 20px; }
+.source-page-header img { width: 94px; }
+.signature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.signature-upload,
+.signature-actions .text-button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 13px; border: 1px solid #C9D7E4; border-radius: 8px;
+  color: #004B78; background: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.signature-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.signature-actions .text-button { color: #7B3030; }
+.table-wrap { position: relative; scrollbar-gutter: stable; }
+
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #F2A62A !important;
+  outline-offset: 2px;
+}
+.option-card:focus-within,
+.coverage-choice:focus-within,
+.simple-check:focus-within,
+.signature-upload:focus-within {
+  border-color: #F2A62A;
+  box-shadow: 0 0 0 3px rgba(242,166,42,.22);
+}
+.validation-summary:focus-visible { outline-offset: 4px; }
+
+@media (max-width: 1100px) {
+  .app-shell { grid-template-columns: 250px minmax(0, 1fr); }
+}
+
+@media (max-width: 860px) {
+  .app-shell { display: block; }
+  .portal-header {
+    height: 72px; align-content: center; gap: 10px; padding: 0 16px;
+    box-shadow: 0 8px 22px rgba(4,30,66,.16);
+  }
+  .portal-brand { gap: 12px; }
+  .portal-brand img:first-child { width: 82px; }
+  .portal-brand img:nth-child(2) { width: 72px; }
+  .portal-login { min-height: 44px; padding: 0 13px; }
+  .app-shell { padding-top: 72px; }
+  .sidebar { position: fixed; top: 0; height: 100vh; }
+  .main-content { min-height: calc(100vh - 72px); }
+  .topbar { top: 0; min-height: 58px; padding: 7px 14px; }
+  .mobile-progress { top: 58px; }
+  .content-wrap { width: min(100% - 24px, 720px); padding: 16px 0 32px; }
+  .form-intro { margin-bottom: 10px; }
+  .form-intro h2 { display: none; }
+  .form-step-badge { min-height: 30px; display: inline-flex; align-items: center; font-size: 12px; }
+  .hero-form-header { min-height: auto; padding: 16px 18px; }
+  .hero-form-header p { margin-bottom: 5px; font-size: 11px; }
+  .hero-form-header h2 { max-width: none; font-size: 19px; line-height: 1.28; letter-spacing: -.02em; }
+  .hero-form-header img { display: none; }
+  .source-page-header { min-height: auto; padding: 14px 16px; }
+  .source-page-header h2 { margin: 0 0 3px; font-size: 18px; line-height: 1.3; }
+  .source-page-header img { display: none; }
+  .step-stack { gap: 10px; }
+  .toast { top: 80px; }
+}
+
+@media (max-width: 640px) {
+  .portal-header { padding-inline: 14px; }
+  .portal-brand { gap: 9px; }
+  .portal-brand img:first-child { width: 76px; }
+  .portal-brand img:nth-child(2) { width: 66px; }
+  .portal-login { min-height: 44px; padding: 0 11px; font-size: 13px; }
+  .topbar-title span { display: none; }
+  .topbar-title strong { font-size: 14px; line-height: 1.25; }
+  .content-wrap { width: min(100% - 20px, 580px); padding-top: 13px; }
+  .form-card { padding: 16px 14px; }
+  .card-heading { margin-bottom: 14px; }
+  .hero-form-header { padding: 15px 16px; border-radius: 10px; }
+  .hero-form-header h2 { font-size: 18px; }
+  .source-page-header { border-radius: 10px; }
+  .navigation-bar { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 8px; padding: 8px; }
+  .navigation-bar .button { width: 100%; min-width: 0; padding-inline: 10px; }
+  .navigation-bar .button.danger { grid-column: 1 / -1; grid-row: 2; }
+  .table-wrap::before {
+    content: 'Geser tabel ke samping →';
+    position: sticky; left: 0; z-index: 2; display: block;
+    width: max-content; padding: 7px 10px; color: #5F7A99; background: #F6F8FA;
+    font-size: 12px; font-weight: 700;
+  }
+  .data-table { min-width: 680px; }
+  .signature-actions > * { flex: 1 1 140px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
 @media print {
   .portal-header { display: none !important; }
   .app-shell { padding-top: 0; }
@@ -1017,6 +1202,55 @@ function isEmailValid(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+const REQUIRED_FIELD_NAMES = new Set([
+  'namaKodeProduk',
+  'statusTertanggung',
+  'tujuanTransaksi',
+  'insuredCategory',
+  'personalNamaLengkap',
+  'personalIdentity',
+  'personalEmail',
+  'companyName',
+  'companyNpwp',
+  'companyEmail',
+  'marketingConsent',
+  'applicantNameAddress',
+  'insuredPropertyLocation',
+  'occupancyCategory',
+  'buildingOccupancy',
+  'buildingUse',
+  'tenantOccupancy',
+  'coverageStart',
+  'coverageEnd',
+  'basicFireCoverage',
+  'rentCoverageRequested',
+  'industryTypes',
+  'tradeOtherPeopleGoods',
+  'tradeFlammableGoods',
+  'signatureMain',
+  'signatureMainName',
+]);
+
+const AUTOCOMPLETE_BY_NAME = {
+  personalNamaLengkap: 'name',
+  personalEmail: 'email',
+  personalPhone: 'tel',
+  personalIdentity: 'off',
+  companyName: 'organization',
+  companyEmail: 'email',
+  companyPhone: 'tel',
+  companyNpwp: 'off',
+  applicantNameAddress: 'street-address',
+  applicantPostal: 'postal-code',
+  insuredPropertyLocation: 'street-address',
+  insuredPropertyPostal: 'postal-code',
+  signatureMainName: 'name',
+};
+
+function getAutocomplete(name) {
+  return AUTOCOMPLETE_BY_NAME[name] || 'off';
+}
+
 function isFieldRelevant(key, data) {
   if (key.startsWith('_')) return false;
   if (key.startsWith('personal') && data.insuredCategory !== 'Perseorangan') return false;
@@ -1275,11 +1509,10 @@ function Icon({ name, size = 20 }) {
   return <svg {...common}>{paths[name]}</svg>;
 }
 
-function PageHeader({ eyebrow }) {
+function PageHeader() {
   return (
     <div className="source-page-header">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
         <h2>SURAT PERMOHONAN ASURANSI UMUM</h2>
         <p className="source-subtitle">ASURANSI KEBAKARAN PSAKI</p>
       </div>
@@ -1302,47 +1535,62 @@ function Card({ title, description, children, className = '' }) {
   );
 }
 
-function Field({ label, name, value, onChange, type = 'text', placeholder = '', required = false, span = 1, hint = '', inputMode, min, max, error = '' }) {
+function Field({ label, name, value, onChange, type = 'text', placeholder = '', required = false, span = 1, hint = '', inputMode, min, max, error = '', autoComplete }) {
   const liveError = error || (type === 'email' && value && !isEmailValid(value) ? 'Format email belum valid.' : '');
+  const isRequired = required || REQUIRED_FIELD_NAMES.has(name);
+  const errorId = `${name}-error`;
+  const hintId = `${name}-hint`;
   return (
     <label className={`field span-${span} ${liveError ? 'has-error' : ''}`}>
-      <span className="field-label">{label}{required && <em aria-label="wajib">*</em>}</span>
+      <span className="field-label">{label}{isRequired && <em aria-label="wajib">*</em>}</span>
       <input
         type={type}
         name={name}
         value={value ?? ''}
         onChange={(event) => onChange(name, event.target.value)}
         placeholder={placeholder}
-        required={required}
+        required={isRequired}
         inputMode={inputMode}
         min={min}
         max={max}
+        autoComplete={autoComplete || getAutocomplete(name)}
+        aria-invalid={Boolean(liveError)}
+        aria-describedby={[hint ? hintId : '', liveError ? errorId : ''].filter(Boolean).join(' ') || undefined}
       />
-      {hint && <small>{hint}</small>}
-      {liveError && <small className="field-error">{liveError}</small>}
+      {hint && <small id={hintId}>{hint}</small>}
+      {liveError && <small className="field-error" id={errorId}>{liveError}</small>}
     </label>
   );
 }
 
-function TextAreaField({ label, name, value, onChange, rows = 3, span = 2, placeholder = '', hint = '', error = '' }) {
+function TextAreaField({ label, name, value, onChange, rows = 3, span = 2, placeholder = '', hint = '', error = '', required = false, autoComplete }) {
+  const isRequired = required || REQUIRED_FIELD_NAMES.has(name);
+  const errorId = `${name}-error`;
+  const hintId = `${name}-hint`;
   return (
     <label className={`field span-${span} ${error ? 'has-error' : ''}`}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">{label}{isRequired && <em aria-label="wajib">*</em>}</span>
       <textarea
         name={name}
         value={value ?? ''}
         onChange={(event) => onChange(name, event.target.value)}
         rows={rows}
         placeholder={placeholder}
+        required={isRequired}
+        autoComplete={autoComplete || getAutocomplete(name)}
+        aria-invalid={Boolean(error)}
+        aria-describedby={[hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined}
       />
-      {hint && <small>{hint}</small>}
-      {error && <small className="field-error">{error}</small>}
+      {hint && <small id={hintId}>{hint}</small>}
+      {error && <small className="field-error" id={errorId}>{error}</small>}
     </label>
   );
 }
 
-function OptionGroup({ label, name, options, value, onChange, columns = 'auto', allowMultiple = false, className = '', error = '' }) {
+function OptionGroup({ label, name, options, value, onChange, columns = 'auto', allowMultiple = false, className = '', error = '', required = false }) {
   const selected = allowMultiple ? (Array.isArray(value) ? value : []) : value;
+  const isRequired = required || REQUIRED_FIELD_NAMES.has(name);
+  const errorId = `${name}-error`;
 
   const handle = (option) => {
     if (!allowMultiple) {
@@ -1356,8 +1604,8 @@ function OptionGroup({ label, name, options, value, onChange, columns = 'auto', 
   };
 
   return (
-    <fieldset className={`option-field ${className} ${error ? 'has-error' : ''}`}>
-      <legend>{label}</legend>
+    <fieldset className={`option-field ${className} ${error ? 'has-error' : ''}`} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}>
+      <legend>{label}{isRequired && <em aria-label="wajib">*</em>}</legend>
       <div className="option-grid" style={{ '--columns': columns }}>
         {options.map((option) => {
           const checked = allowMultiple ? selected.includes(option) : selected === option;
@@ -1369,6 +1617,7 @@ function OptionGroup({ label, name, options, value, onChange, columns = 'auto', 
                 value={option}
                 checked={checked}
                 onChange={() => handle(option)}
+                required={isRequired && !allowMultiple}
               />
               <span className="control-mark" aria-hidden="true">{checked && <Icon name="check" size={14} />}</span>
               <span>{option}</span>
@@ -1376,7 +1625,7 @@ function OptionGroup({ label, name, options, value, onChange, columns = 'auto', 
           );
         })}
       </div>
-      {error && <small className="field-error">{error}</small>}
+      {error && <small className="field-error" id={errorId}>{error}</small>}
     </fieldset>
   );
 }
@@ -1437,12 +1686,24 @@ function YesNoAnswer({ prompt, name, value, onChange, detailsLabel = 'Bila ya, a
   );
 }
 
-function QuestionTextArea({ prompt, name, value, onChange, rows = 2, sublabel = '' }) {
+function QuestionTextArea({ prompt, name, value, onChange, rows = 2, sublabel = '', error = '' }) {
+  const isRequired = REQUIRED_FIELD_NAMES.has(name);
+  const errorId = `${name}-error`;
   return (
-    <div className="question-answer">
-      <p>{prompt}</p>
+    <div className={`question-answer ${error ? 'has-error' : ''}`}>
+      <p>{prompt}{isRequired && <em aria-label="wajib">*</em>}</p>
       {sublabel && <small>{sublabel}</small>}
-      <textarea rows={rows} value={value ?? ''} onChange={(event) => onChange(name, event.target.value)} aria-label={prompt} />
+      <textarea
+        name={name}
+        rows={rows}
+        value={value ?? ''}
+        onChange={(event) => onChange(name, event.target.value)}
+        aria-label={prompt}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        required={isRequired}
+      />
+      {error && <small className="field-error" id={errorId}>{error}</small>}
     </div>
   );
 }
@@ -1471,7 +1732,7 @@ function SignaturePad({ name, value, onChange, label = '[ttd]' }) {
       image.onload = () => context.drawImage(image, 0, 0, rect.width, rect.height);
       image.src = value;
     }
-  }, []); // intentionally initialize once; saved image is restored on mount
+  }, [value]);
 
   const getPoint = (event) => {
     const canvas = canvasRef.current;
@@ -1515,14 +1776,29 @@ function SignaturePad({ name, value, onChange, label = '[ttd]' }) {
     onChange(name, '');
   };
 
+  const uploadSignature = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert('Ukuran gambar tanda tangan maksimal 2 MB.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => onChange(name, String(reader.result || ''));
+    reader.readAsDataURL(file);
+  };
+
   return (
     <div className="signature-box">
       <div className="signature-label">
-        <span>{label}</span>
-        <button type="button" className="text-button" onClick={clear}>Hapus tanda tangan</button>
+        <span>{label}<em aria-label="wajib">*</em></span>
       </div>
       <canvas
         ref={canvasRef}
+        name={name}
+        tabIndex="0"
+        role="img"
         onMouseDown={startDrawing}
         onMouseMove={draw}
         onMouseUp={stopDrawing}
@@ -1531,15 +1807,24 @@ function SignaturePad({ name, value, onChange, label = '[ttd]' }) {
         onTouchMove={draw}
         onTouchEnd={stopDrawing}
         aria-label="Area tanda tangan digital"
+        aria-describedby={`${name}-help`}
       />
-      <p className="signature-help"><Icon name="pen" size={16} /> Tanda tangan pada area di atas menggunakan mouse atau jari.</p>
+      <div className="signature-actions">
+        <label className="signature-upload">
+          <Icon name="upload" size={16} />
+          Unggah gambar
+          <input type="file" accept="image/png,image/jpeg" onChange={uploadSignature} aria-label="Unggah gambar tanda tangan" />
+        </label>
+        <button type="button" className="text-button" onClick={clear}>Hapus tanda tangan</button>
+      </div>
+      <p className="signature-help" id={`${name}-help`}><Icon name="pen" size={16} /> Gambar dengan mouse atau jari, atau unggah JPG/PNG maksimal 2 MB.</p>
     </div>
   );
 }
 
-function DataTable({ columns, rows, renderCell }) {
+function DataTable({ columns, rows, renderCell, label = 'Tabel data formulir' }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={label} tabIndex="0">
       <table className="data-table">
         <thead>
           <tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr>
@@ -1574,10 +1859,9 @@ function App() {
       return initialState;
     }
   });
-  const [lastSaved, setLastSaved] = useState(null);
   const [toast, setToast] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
-  const [simulationOpen, setSimulationOpen] = useState(false);
+  const validationSummaryRef = useRef(null);
 
   const steps = useMemo(() => buildSteps(formData), [formData.occupancyCategory]);
   const activeMeta = steps[activeStep] || steps[0];
@@ -1589,7 +1873,6 @@ function App() {
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
-      setLastSaved(new Date());
     }, 350);
     return () => window.clearTimeout(timeout);
   }, [formData]);
@@ -1599,6 +1882,15 @@ function App() {
     const timeout = window.setTimeout(() => setToast(''), 3000);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  useEffect(() => {
+    document.querySelectorAll('.table-wrap').forEach((region) => {
+      if (region.hasAttribute('role')) return;
+      region.setAttribute('role', 'region');
+      region.setAttribute('aria-label', 'Tabel data formulir');
+      region.setAttribute('tabindex', '0');
+    });
+  }, [activeStep]);
 
   const update = (name, value) => {
     let nextData = { ...formData, [name]: value };
@@ -1632,47 +1924,6 @@ function App() {
       return next;
     });
   };
-
-  const applySimulation = (scenario) => {
-    const hasCurrentData = Object.entries(formData).some(([key, value]) => key !== 'assetCurrency' && isNonEmpty(value));
-    if (hasCurrentData) {
-      const proceed = window.confirm('Mode simulasi akan mengganti draft yang sedang terisi dengan data contoh. Lanjutkan?');
-      if (!proceed) return;
-    }
-    const next = getSimulationData(scenario);
-    setFormData(next);
-    setValidationErrors({});
-    setSimulationOpen(false);
-    setActiveStep(buildSteps(next).length - 1);
-    setToast('Data simulasi terisi. Anda langsung diarahkan ke Ringkasan.');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const completion = useMemo(() => {
-    const checklist = [
-      formData.namaKodeProduk,
-      formData.statusTertanggung,
-      formData.tujuanTransaksi,
-      formData.insuredCategory,
-      formData.insuredCategory === 'Perseorangan' ? formData.personalNamaLengkap : formData.companyName,
-      formData.insuredCategory === 'Perseorangan' ? formData.personalIdentity : formData.companyNpwp,
-      formData.insuredCategory === 'Perseorangan' ? formData.personalEmail : formData.companyEmail,
-      formData.marketingConsent,
-      formData.applicantNameAddress,
-      formData.insuredPropertyLocation,
-      formData.occupancyCategory,
-      formData.buildingOccupancy,
-      formData.buildingUse,
-      formData.coverageStart,
-      formData.coverageEnd,
-      formData.basicFireCoverage,
-      formData.occupancyCategory === 'Industri' ? formData.industryTypes : 'not-required',
-      formData.signatureMain,
-      formData.signatureMainName,
-    ];
-    const filled = checklist.filter(isNonEmpty).length;
-    return Math.round((filled / checklist.length) * 100);
-  }, [formData]);
 
   const collectStepErrors = (key) => {
     const errors = {};
@@ -1724,8 +1975,14 @@ function App() {
       required('rentCoverageRequested', 'Pilih apakah pertanggungan atas hilangnya uang sewa diminta.');
     }
 
-    if (key === 'additional' && formData.occupancyCategory === 'Industri') {
-      required('industryTypes', 'Pilih sekurang-kurangnya satu jenis industri yang relevan.');
+    if (key === 'additional') {
+      if (formData.occupancyCategory === 'Usaha Perniagaan') {
+        required('tradeOtherPeopleGoods', 'Jawab pertanyaan mengenai barang milik pihak lain.');
+        required('tradeFlammableGoods', 'Jawab pertanyaan mengenai barang mudah terbakar.');
+      }
+      if (formData.occupancyCategory === 'Industri') {
+        required('industryTypes', 'Pilih sekurang-kurangnya satu jenis industri yang relevan.');
+      }
     }
 
     if (key === 'review') {
@@ -1736,23 +1993,51 @@ function App() {
     return errors;
   };
 
+  const stepCompleteness = Object.fromEntries(
+    steps.map((step) => [step.key, Object.keys(collectStepErrors(step.key)).length === 0])
+  );
+  const progressSteps = steps.filter((step) => step.key !== 'review');
+  const completedSteps = progressSteps.filter((step) => stepCompleteness[step.key]).length;
+  const completion = progressSteps.length > 0 ? Math.round((completedSteps / progressSteps.length) * 100) : 0;
+
+  const focusFirstInvalid = (errors) => {
+    const firstName = Object.keys(errors)[0];
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const target = firstName ? document.getElementsByName(firstName)[0] : null;
+        const fallback = validationSummaryRef.current;
+        const element = target || fallback;
+        if (!element) return;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
+    });
+  };
+
   const validateStep = (key) => {
     const errors = collectStepErrors(key);
     setValidationErrors(errors);
     if (Object.keys(errors).length > 0) {
       setToast('Masih ada isian utama yang perlu dilengkapi.');
+      focusFirstInvalid(errors);
       return false;
     }
     return true;
   };
 
   const validateAll = () => {
-    const errors = steps.reduce((result, step) => ({ ...result, ...collectStepErrors(step.key) }), {});
-    setValidationErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    const firstInvalidIndex = steps.findIndex((step) => Object.keys(collectStepErrors(step.key)).length > 0);
+    if (firstInvalidIndex >= 0) {
+      const errors = collectStepErrors(steps[firstInvalidIndex].key);
+      setActiveStep(firstInvalidIndex);
+      setSidebarOpen(false);
+      setValidationErrors(errors);
       setToast('Formulir belum dapat disimpan. Periksa kembali isian utama.');
+      focusFirstInvalid(errors);
       return false;
     }
+    setValidationErrors({});
     return true;
   };
 
@@ -1761,6 +2046,11 @@ function App() {
     setValidationErrors({});
     setSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goInternal = (path) => {
+    window.sessionStorage.setItem('underwriting-demo-session-role', 'internal');
+    window.location.assign(path);
   };
 
   const goNext = () => {
@@ -1775,7 +2065,7 @@ function App() {
     setFormData(initialState);
     setActiveStep(0);
     setValidationErrors({});
-    setToast('Draft berhasil dihapus.');
+    setToast('Data formulir berhasil dihapus.');
   };
 
   const exportJson = () => {
@@ -1816,11 +2106,11 @@ function App() {
         errors={validationErrors}
         onEdit={(key) => goToStep(steps.findIndex((step) => step.key === key))}
         completeness={{
-          insured: Object.keys(collectStepErrors('insured')).length === 0,
-          object: Object.keys(collectStepErrors('object')).length === 0,
-          risk: Object.keys(collectStepErrors('risk')).length === 0,
-          coverage: Object.keys(collectStepErrors('coverage')).length === 0,
-          additional: formData.occupancyCategory === 'Nonkomersial' || Object.keys(collectStepErrors('additional')).length === 0,
+          insured: stepCompleteness.insured,
+          object: stepCompleteness.object,
+          risk: stepCompleteness.risk,
+          coverage: stepCompleteness.coverage,
+          additional: formData.occupancyCategory === 'Nonkomersial' || stepCompleteness.additional,
         }}
       />;
       default: return null;
@@ -1839,13 +2129,13 @@ function App() {
           <img src="/production-assets/jasindo-white-all.814f5299.png" alt="Asuransi Jasindo" />
         </div>
         <nav className="portal-nav" aria-label="Navigasi utama">
-          <button type="button" onClick={() => window.location.assign('/?view=home&role=internal')}><Icon name="home" size={16} /><span>Beranda</span></button>
-          <button type="button" className="active" onClick={() => window.location.assign('/?view=products&role=internal')}><Icon name="sparkles" size={16} /><span>Produk</span></button>
+          <button type="button" onClick={() => goInternal('/?view=home&role=internal')}><Icon name="home" size={16} /><span>Beranda</span></button>
+          <button type="button" className="active" onClick={() => goInternal('/?view=products&role=internal')}><Icon name="sparkles" size={16} /><span>Produk</span></button>
         </nav>
         <div className="portal-actions">
           <div className="portal-access"><span>Akses</span><strong>Internal</strong></div>
           <button type="button" className="portal-language" aria-label="Bahasa Indonesia"><span className="flag-id" />ID</button>
-          <button type="button" className="portal-login" onClick={() => window.location.assign('/dashboard?role=internal')}><Icon name="login" size={18} /><span>Masuk</span></button>
+          <button type="button" className="portal-login" onClick={() => goInternal('/dashboard?role=internal')}><Icon name="login" size={18} /><span>Masuk</span></button>
         </div>
       </header>
 
@@ -1871,14 +2161,13 @@ function App() {
                 <button type="button" className={activeStep === index ? 'active' : ''} onClick={() => goToStep(index)}>
                   <span className="step-index">{index + 1}</span>
                   <span><strong>{step.short}</strong><small>{step.source}</small></span>
-                  {activeStep > index && <span className="step-done"><Icon name="check" size={14} /></span>}
+                  {stepCompleteness[step.key] && <span className="step-done" aria-label="Bagian lengkap"><Icon name="check" size={14} /></span>}
                 </button>
               </React.Fragment>
             );
           })}
         </nav>
         <div className="sidebar-profile"><span>UR</span><div><strong>Underwriting Ritel</strong><small>Maker</small></div></div>
-        <div className="sidebar-security"><Icon name="shield" size={22} /><div><strong>Draft lokal</strong><span>Isian tersimpan otomatis di browser perangkat ini.</span></div></div>
       </aside>
 
       {sidebarOpen && <button type="button" className="backdrop" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi" />}
@@ -1887,30 +2176,18 @@ function App() {
         <header className="topbar">
           <button type="button" className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi"><Icon name="menu" /></button>
           <div className="topbar-title"><span>{activeMeta.source}</span><strong>{activeMeta.title}</strong></div>
-          <div className="topbar-actions">
-            <div className="simulation-control">
-              <button type="button" className="button magic compact" onClick={() => setSimulationOpen((open) => !open)} aria-expanded={simulationOpen}><Icon name="wand" size={17} /> Simulasi</button>
-              {simulationOpen && <div className="simulation-menu">
-                <header><strong>Pilih skenario simulasi</strong><span>Data contoh akan terisi dan langsung membuka halaman Ringkasan.</span></header>
-                <button type="button" className="simulation-option" onClick={() => applySimulation('personal')}><span><Icon name="wand" size={17} /></span><span><strong>Perseorangan – Rumah Tinggal</strong><small>Jalur nonkomersial · IDR</small></span><Icon name="chevronRight" size={16} /></button>
-                <button type="button" className="simulation-option" onClick={() => applySimulation('trade')}><span><Icon name="wand" size={17} /></span><span><strong>Badan Usaha – Usaha Perniagaan</strong><small>Jalur tambahan perniagaan · SGD</small></span><Icon name="chevronRight" size={16} /></button>
-                <button type="button" className="simulation-option" onClick={() => applySimulation('industry')}><span><Icon name="wand" size={17} /></span><span><strong>Badan Usaha – Industri</strong><small>Jalur pertanyaan industri · USD</small></span><Icon name="chevronRight" size={16} /></button>
-                <p className="simulation-note">Fitur ini hanya untuk demonstrasi dan pengujian alur, bukan data pengajuan sebenarnya.</p>
-              </div>}
-            </div>
-            <div className="save-status"><Icon name="clock" size={16} />{lastSaved ? `Tersimpan ${lastSaved.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : 'Draft siap'}</div>
+          {activeStep === steps.length - 1 && <div className="topbar-actions">
             <button type="button" className="button ghost compact" onClick={exportJson}><Icon name="download" size={17} /> Ekspor</button>
             <button type="button" className="button ghost compact" onClick={() => window.print()}><Icon name="print" size={17} /> Cetak</button>
-          </div>
+          </div>}
         </header>
         <div className="mobile-progress"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
         <div className="content-wrap">
           <div className="form-intro">
             <div><span className="form-step-badge">Langkah {activeStep + 1} dari {steps.length}</span><h2>{activeMeta.title}</h2></div>
-            <div className="source-note"><Icon name="info" size={18} /> Redaksi asli tetap dipertahankan.</div>
           </div>
           {Object.keys(validationErrors).length > 0 && (
-            <div className="validation-summary" role="alert">
+            <div className="validation-summary" role="alert" ref={validationSummaryRef} tabIndex="-1">
               <strong>Lengkapi isian berikut sebelum melanjutkan:</strong>
               <ul>{Object.values(validationErrors).map((message) => <li key={message}>{message}</li>)}</ul>
             </div>
@@ -1918,7 +2195,7 @@ function App() {
           <form onSubmit={(event) => event.preventDefault()}>{renderStep()}</form>
           <div className="navigation-bar">
             <button type="button" className="button ghost" onClick={() => goToStep(activeStep - 1)} disabled={activeStep === 0}><Icon name="chevronLeft" size={18} /> Sebelumnya</button>
-            <button type="button" className="button danger ghost" onClick={resetForm}><Icon name="trash" size={17} /> Hapus Draft</button>
+            {activeStep === steps.length - 1 && <button type="button" className="button danger ghost" onClick={resetForm}><Icon name="trash" size={17} /> Hapus Data</button>}
             {activeStep < steps.length - 1 ? (
               <button type="button" className="button primary" onClick={goNext}>Simpan & Lanjutkan <Icon name="chevronRight" size={18} /></button>
             ) : (
@@ -1939,9 +2216,9 @@ function App() {
 function StepOne({ data, update, errors = {} }) {
   return (
     <div className="step-stack">
-      <section className="hero-form-header">
+      <section className="hero-form-header" aria-label="Identitas formulir SPAU">
         <div className="hero-accent" />
-        <div><p>PT ASURANSI JASA INDONESIA</p><h2>SURAT PERMOHONAN ASURANSI UMUM<br />(SPAU) PT ASURANSI JASA INDONESIA</h2></div>
+        <div><p>PT ASURANSI JASA INDONESIA</p><h2>SURAT PERMOHONAN ASURANSI UMUM (SPAU)</h2></div>
         <img src={LOGO_DATA} alt="Asuransi Jasindo - A member of IFG" />
       </section>
 
@@ -2022,7 +2299,6 @@ function StepOne({ data, update, errors = {} }) {
         <OptionGroup label="Selanjutnya, Kami/Saya:" name="marketingConsent" options={['Setuju', 'Tidak Setuju']} value={data.marketingConsent} onChange={update} columns={2} error={errors.marketingConsent} />
         <div className="consent-copy">Dapat dihubungi melalui sarana komunikasi pribadi (seperti surat, surat elektronik (email), short message service (sms), telepon, aplikasi pesan singkat dan media komunikasi digital/elektronik lainnya) oleh Penanggung atau pihak yang diberikan kuasa dan/atau ditunjuk oleh Penanggung, dalam rangka penawaran/kampanye produk dan/atau layanan.</div>
       </Card>
-      <div className="source-contact-strip" aria-label="Kontak pada dokumen sumber"><span>AsuransiJasindo</span><span>@jasindoID</span><span>jasindo.id</span><span>1500073</span><span>www.jasindo.co.id</span></div>
     </div>
   );
 }
@@ -2056,7 +2332,7 @@ function StepTwo({ data, update, errors = {} }) {
 
   return (
     <div className="step-stack">
-      <PageHeader eyebrow="Dokumen sumber - Halaman 2" />
+      <PageHeader />
       <Card><NumberedQuestion number="1."><div className="form-grid two"><TextAreaField label="Nama lengkap dan alamat Pemohon" name="applicantNameAddress" value={data.applicantNameAddress} onChange={update} rows={4} error={errors.applicantNameAddress} /><Field label="Kode Pos" name="applicantPostal" value={data.applicantPostal} onChange={update} inputMode="numeric" /></div></NumberedQuestion></Card>
       <Card><NumberedQuestion number="2."><div className="form-grid two"><TextAreaField label="Lokasi (alamat) Harta Benda yang akan dipertanggungkan" name="insuredPropertyLocation" value={data.insuredPropertyLocation} onChange={update} rows={4} error={errors.insuredPropertyLocation} /><Field label="Kode Pos" name="insuredPropertyPostal" value={data.insuredPropertyPostal} onChange={update} inputMode="numeric" /></div><div className="copy-address-row"><button type="button" className={`copy-address-button ${sameAddress ? 'active' : ''}`} onClick={copyApplicantAddress} disabled={!data.applicantNameAddress}><Icon name={sameAddress ? 'check' : 'copy'} size={16} />{sameAddress ? 'Alamat objek sama dengan alamat pemohon' : 'Gunakan alamat pemohon'}</button></div></NumberedQuestion></Card>
       <Card><NumberedQuestion number="3."><h3 className="inline-question-title">Rincian Harta Benda yang akan dipertanggungkan</h3><div className="currency-toolbar"><label>Mata uang Nilai yang akan dipertanggungkan<select value={currency} onChange={(event) => update('assetCurrency', event.target.value)}>{currencyOptions.map(([code, label]) => <option key={code} value={code}>{code} — {label}</option>)}</select></label><p>Satu mata uang berlaku untuk seluruh rincian pada tabel. Jumlah dihitung otomatis dari seluruh nilai yang diisi.</p></div><div className="table-wrap"><table className="data-table asset-table"><thead><tr><th>Rincian Harta Benda yang akan dipertanggungkan</th><th>Nilai yang akan dipertanggungkan</th></tr></thead><tbody>{assets.map(([letter, label, note, key]) => <tr key={key}><td><strong>{letter}</strong> {label}{note && <small>{note}</small>}</td><td><CurrencyInput currency={currency} value={data[key]} onChange={update} name={key} label={label} /></td></tr>)}<tr><td><strong>Jumlah</strong></td><td><div className="currency-total" aria-label="Jumlah nilai yang akan dipertanggungkan"><span>{currency}</span><strong>{formatCurrencyAmount(assetTotal, currency)}</strong></div></td></tr></tbody></table></div></NumberedQuestion></Card>
@@ -2084,7 +2360,7 @@ function StepThree({ data, update, errors = {} }) {
 
   return (
     <div className="step-stack">
-      <PageHeader eyebrow="Dokumen sumber - Halaman 3" />
+      <PageHeader />
 
       <Card>
         <NumberedQuestion number="8.">
@@ -2197,7 +2473,7 @@ function StepThree({ data, update, errors = {} }) {
 function StepFour({ data, update, errors = {} }) {
   return (
     <div className="step-stack">
-      <PageHeader eyebrow="Dokumen sumber - Halaman 4" />
+      <PageHeader />
       <Card><NumberedQuestion number="13."><h3 className="inline-question-title">Luas jaminan pertanggungan yang diminta :</h3><div className={`coverage-block ${errors.basicFireCoverage ? 'has-error-block' : ''}`}><h4>Jaminan Pokok :</h4><label className={`coverage-choice ${data.basicFireCoverage ? 'selected' : ''}`}><input type="checkbox" checked={Boolean(data.basicFireCoverage)} onChange={(event) => update('basicFireCoverage', event.target.checked)} /><span className="control-mark">{data.basicFireCoverage && <Icon name="check" size={14} />}</span>Kebakaran (kebakaran, petir, ledakan, kejatuhan pesawat terbang, asap)</label>{errors.basicFireCoverage && <small className="field-error block-error">{errors.basicFireCoverage}</small>}</div><div className="coverage-block"><h4>Perluasan Jaminan :</h4><OptionGroup label="" name="coverageExtensions" options={coverageExtensions} value={data.coverageExtensions} onChange={update} allowMultiple columns={2} className="no-legend" /><Field label="Lain-lain" name="coverageOther" value={data.coverageOther} onChange={update} /></div></NumberedQuestion></Card>
       <Card><NumberedQuestion number="14."><OptionGroup label="Khusus untuk pertanggungan atas hilangnya uang sewa" name="rentCoverageRequested" options={['Ya', 'Tidak']} value={data.rentCoverageRequested} onChange={update} columns={2} error={errors.rentCoverageRequested} />{data.rentCoverageRequested === 'Ya' && <div className="form-grid two conditional-fields"><Field label="a. Nama pemilik / penyewa *)" name="rentOwnerTenant" value={data.rentOwnerTenant} onChange={update} /><Field label="b. Jangka waktu kontrak atau sewa menyewa" name="rentContractPeriod" value={data.rentContractPeriod} onChange={update} /><Field label="c. Besarnya uang sewa per- bulan / tahun *)" name="rentAmount" value={data.rentAmount} onChange={update} span={2} /></div>}</NumberedQuestion></Card>
       <Card title="Yang bertandatangan di bawah ini:" className="legal-card"><ol className="legal-list alphabetic"><li>menyatakan bahwa keterangan tersebut di atas dibuat dengan sejujurnya dan sesuai dengan keadaan sebenarnya menurut pengetahuan saya atau yang seharusnya saya ketahui;</li><li>menyadari bahwa keterangan tersebut akan digunakan sebagai dasar dan merupakan bagian yang tidak terpisahkan dari polis yang akan diterbitkan, oleh karenanya ketidak benarannya dapat mengakibatkan batalnya pertanggungan dan ditolaknya setiap klaim oleh Penanggung;</li><li>mengerti bahwa pertanggungan yang diminta ini baru berlaku setelah mendapat persetujuan tertulis dari Penanggung.</li></ol></Card>
@@ -2207,7 +2483,7 @@ function StepFour({ data, update, errors = {} }) {
 }
 
 function AdditionalHeader({ page }) {
-  return <><PageHeader eyebrow={`Dokumen sumber - Halaman ${page}`} /><div className="supplement-title"><h3>LEMBAR PERTANYAAN TAMBAHAN UNTUK USAHA PERNIAGAAN DAN INDUSTRI</h3><p>(Merupakan bagian yang tidak terpisahkan dari Surat Permohonan Penutupan Asuransi Kebakaran PSAKI)</p></div></>;
+  return <><PageHeader /><div className="supplement-title"><h3>LEMBAR PERTANYAAN TAMBAHAN UNTUK USAHA PERNIAGAAN DAN INDUSTRI</h3><p>(Merupakan bagian yang tidak terpisahkan dari Surat Permohonan Penutupan Asuransi Kebakaran PSAKI)</p></div></>;
 }
 
 
@@ -2222,7 +2498,7 @@ function StepAdditional({ data, update, errors = {}, handleFiles }) {
     return (
       <div className="step-stack">
         <AdditionalHeader page="5" />
-        <Card><NumberedQuestion number="1."><h3 className="inline-question-title">Keterangan tambahan dalam hal Usaha Perniagaan</h3><div className="long-question-list"><QuestionTextArea prompt="a. Apakah tersimpan juga barang-barang milik orang / pihak lain dalam bangunan yang akan dipertanggungkan atau bangunan dalam mana tersimpan barang-barang yang akan dipertanggungkan? Bila ya, agar dijelaskan" name="tradeOtherPeopleGoods" value={data.tradeOtherPeopleGoods} onChange={update} rows={4} /><QuestionTextArea prompt="b. Apakah tersimpan barang-barang berbahaya api atau mudah terbakar yang terdapat di dalam bangunan yang akan dipertanggungkan, (mis. BBM, spritus, alkohol, thinner, dll)? Bila ya, agar disebutkan jenis dan banyaknya barang tersebut" name="tradeFlammableGoods" value={data.tradeFlammableGoods} onChange={update} rows={4} /></div></NumberedQuestion></Card>
+        <Card><NumberedQuestion number="1."><h3 className="inline-question-title">Keterangan tambahan dalam hal Usaha Perniagaan</h3><div className="long-question-list"><QuestionTextArea prompt="a. Apakah tersimpan juga barang-barang milik orang / pihak lain dalam bangunan yang akan dipertanggungkan atau bangunan dalam mana tersimpan barang-barang yang akan dipertanggungkan? Bila ya, agar dijelaskan" name="tradeOtherPeopleGoods" value={data.tradeOtherPeopleGoods} onChange={update} rows={4} error={errors.tradeOtherPeopleGoods} /><QuestionTextArea prompt="b. Apakah tersimpan barang-barang berbahaya api atau mudah terbakar yang terdapat di dalam bangunan yang akan dipertanggungkan, (mis. BBM, spritus, alkohol, thinner, dll)? Bila ya, agar disebutkan jenis dan banyaknya barang tersebut" name="tradeFlammableGoods" value={data.tradeFlammableGoods} onChange={update} rows={4} error={errors.tradeFlammableGoods} /></div></NumberedQuestion></Card>
       </div>
     );
   }
@@ -2272,6 +2548,7 @@ function StepReview({ data, update, errors = {}, onEdit, completeness = {} }) {
     .filter(([key]) => isFieldRelevant(key, data))
     .map(([key]) => [key, data[key]])
     .filter(([, value]) => isNonEmpty(value))
+    .filter(([key]) => key !== 'assetCurrency' || assetValueKeys.some((assetKey) => isNonEmpty(data[assetKey])))
     .filter(([key]) => !['signatureMain', 'signatureMainName', 'fireSignaturePlace', 'fireSignatureDate', 'fireSignatureYear'].includes(key));
 
   const insuredKeys = ['namaKodeProduk', 'statusTertanggung', 'tujuanTransaksi', 'tujuanTransaksiLainnya', 'insuredCategory', 'marketingConsent'];
@@ -2287,14 +2564,14 @@ function StepReview({ data, update, errors = {}, onEdit, completeness = {} }) {
 
   return (
     <div className="step-stack">
-      <PageHeader eyebrow="Ringkasan seluruh formulir" />
+      <PageHeader />
       <Card className="review-card"><div className="review-complete"><span><Icon name="shield" size={30} /></span><div><p>Formulir telah disusun sesuai jalur pengisian yang dipilih.</p><h3>Periksa kembali seluruh jawaban sebelum menandatangani dan menyimpan formulir.</h3></div></div></Card>
       <SummarySection title="Data Tertanggung" entries={insuredEntries} complete={Boolean(completeness.insured)} onEdit={() => onEdit('insured')} data={data} />
       <SummarySection title="Data Objek & Okupasi" entries={objectEntries} complete={Boolean(completeness.object)} onEdit={() => onEdit('object')} data={data} />
       <SummarySection title="Lingkungan, Proteksi & Riwayat" entries={riskEntries} complete={Boolean(completeness.risk)} onEdit={() => onEdit('risk')} data={data} />
       <SummarySection title="Jaminan Pertanggungan" entries={coverageEntries} complete={Boolean(completeness.coverage)} onEdit={() => onEdit('coverage')} data={data} />
-      {data.occupancyCategory !== 'Nonkomersial' && <SummarySection title="Pertanyaan Tambahan" entries={additionalEntries} complete={Boolean(completeness.additional)} onEdit={() => onEdit('additional')} data={data} />}
-      {(!completeness.insured || !completeness.object || !completeness.risk || !completeness.coverage || (data.occupancyCategory !== 'Nonkomersial' && !completeness.additional)) && <div className="review-alert"><Icon name="info" size={17} />Masih ada bagian yang belum lengkap. Gunakan tombol Edit pada setiap section untuk memperbaikinya.</div>}
+      {['Usaha Perniagaan', 'Industri'].includes(data.occupancyCategory) && <SummarySection title="Pertanyaan Tambahan" entries={additionalEntries} complete={Boolean(completeness.additional)} onEdit={() => onEdit('additional')} data={data} />}
+      {(!completeness.insured || !completeness.object || !completeness.risk || !completeness.coverage || (['Usaha Perniagaan', 'Industri'].includes(data.occupancyCategory) && !completeness.additional)) && <div className="review-alert"><Icon name="info" size={17} />Masih ada bagian yang belum lengkap. Gunakan tombol Edit pada setiap section untuk memperbaikinya.</div>}
 
       <Card title="Penandatanganan Pemohon" description="Satu tanda tangan ini mengesahkan seluruh data tertanggung, material fact, persetujuan, dan pernyataan dalam SPAU ini.">
         <div className="form-grid three signature-date-row"><Field label="Tempat" name="fireSignaturePlace" value={data.fireSignaturePlace} onChange={update} /><Field label="tanggal" name="fireSignatureDate" value={data.fireSignatureDate} onChange={update} type="date" /><Field label="20………" name="fireSignatureYear" value={data.fireSignatureYear} onChange={update} placeholder="20..." inputMode="numeric" /></div>
