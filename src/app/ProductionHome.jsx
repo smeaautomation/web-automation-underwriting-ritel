@@ -13,6 +13,19 @@ function resolveHomeSessionLabel(sessionRole) {
   return HOME_SESSION_OPTIONS.find((item) => item.key === sessionRole)?.label || "Tanpa Login Eks";
 }
 
+function resolveInitialHomeView() {
+  if (typeof window === "undefined") return "home";
+  return new URLSearchParams(window.location.search).get("view") === "products" ? "products" : "home";
+}
+
+function replaceHomeView(view) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (view === "products") url.searchParams.set("view", "products");
+  else url.searchParams.delete("view");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
 function HomeLikeHeader({
   activeView,
   sessionRole,
@@ -100,7 +113,7 @@ export default function ProductionHome({
   onSelectRole,
   onGuestLogin,
 }) {
-  const [activeView, setActiveView] = useState("home");
+  const [activeView, setActiveView] = useState(resolveInitialHomeView);
   const propertyItems = useMemo(
     () => ({
       safeItem: sessionRole === "internal" ? "property-internal" : "property-external",
@@ -125,11 +138,13 @@ export default function ProductionHome({
   );
   const openHome = () => {
     clearSharedJourneyParams();
+    replaceHomeView("home");
     setActiveView("home");
     onOpenJourney("");
   };
   const openProducts = () => {
     clearSharedJourneyParams();
+    replaceHomeView("products");
     setActiveView("products");
     onOpenJourney("");
   };
