@@ -661,22 +661,57 @@ body { background: #fff; color: #041E42; }
 /* UX refinement: accessible type, touch targets, truthful focus, compact mobile shell */
 body { font-size: 15px; line-height: 1.5; }
 .app-shell {
-  display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
+  display: block;
 }
 .portal-header { position: absolute; }
-.sidebar {
-  position: sticky;
-  top: 0;
-  bottom: auto;
-  grid-column: 1;
-  height: 100vh;
-}
 .main-content {
-  grid-column: 2;
   margin-left: 0;
 }
 .topbar { top: 0; }
+.desktop-stepper {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(138px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 22px;
+  border-bottom: 1px solid #D9E1EA;
+  background: #F8FAFC;
+}
+.desktop-stepper button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 7px 10px;
+  border: 1px solid #D9E1EA;
+  border-radius: 9px;
+  color: #304B68;
+  text-align: left;
+  background: #fff;
+}
+.desktop-stepper button:hover { border-color: #AFC6DC; background: #F1F7FB; }
+.desktop-stepper button.active { color: #fff; border-color: #004B78; background: #004B78; }
+.stepper-index {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #CFE0EE;
+  border-radius: 7px;
+  color: #004B78;
+  background: #EEF5FA;
+  font-size: 12px;
+  font-weight: 800;
+}
+.desktop-stepper button.active .stepper-index { border-color: #fff; background: #fff; }
+.desktop-stepper strong,
+.desktop-stepper small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-stepper strong { font-size: 13px; }
+.desktop-stepper small { margin-top: 2px; color: #7A90A8; font-size: 10px; }
+.desktop-stepper button.active small { color: rgba(255,255,255,.76); }
+.mobile-step-select { display: none; }
 .field-label,
 .option-field legend,
 .currency-toolbar label,
@@ -707,6 +742,25 @@ body { font-size: 15px; line-height: 1.5; }
 .review-alert,
 .route-result,
 .branch-placeholder p { font-size: 13px; line-height: 1.55; }
+.legal-list {
+  max-width: 96ch;
+  padding-left: 30px;
+}
+.legal-list li {
+  padding-left: 7px;
+  color: #304B68;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.legal-list li + li { margin-top: 14px; }
+.legal-list li::marker { color: #004B78; font-weight: 800; }
+.legal-list a { color: #005F92; font-weight: 700; text-underline-offset: 2px; }
+.consent-copy {
+  padding: 16px 18px;
+  color: #304B68;
+  font-size: 15px;
+  line-height: 1.65;
+}
 .card-heading h3,
 .inline-question-title,
 .industry-section h4 { font-size: 16px; line-height: 1.45; }
@@ -761,6 +815,133 @@ body { font-size: 15px; line-height: 1.5; }
 .signature-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .signature-actions .text-button { color: #7B3030; }
 .table-wrap { position: relative; scrollbar-gutter: stable; }
+.simple-address-picker { min-width: 0; }
+.address-picker-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.address-picker-heading h3 { margin: 0; color: #041E42; font-size: 16px; line-height: 1.45; }
+.address-picker-heading h3 em { margin-left: 4px; color: #B93A3A; font-style: normal; }
+.address-picker-heading p { margin: 4px 0 0; color: #5F7A99; font-size: 13px; }
+.address-mode-switch {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  border: 1px solid #D9E1EA;
+  border-radius: 10px;
+  background: #F6F8FA;
+}
+.address-mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 7px;
+  color: #5F7A99;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+.address-mode-switch button.active { color: #fff; background: #004B78; }
+.address-manual-fields { margin-top: 15px; }
+.address-manual-fields .field:last-child { max-width: 320px; }
+.compact-map-picker { margin-top: 14px; }
+.map-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.map-search input {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #C9D7E4;
+  border-radius: 8px;
+  color: #041E42;
+  background: #fff;
+  font-size: 14px;
+}
+.map-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #004B78;
+  font-size: 13px;
+  font-weight: 700;
+}
+.simple-map {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border: 1px solid #BDD0DF;
+  border-radius: 10px;
+  background: #DDECE3;
+  cursor: crosshair;
+}
+.map-road { position: absolute; z-index: 2; display: block; background: #fff; box-shadow: 0 0 0 1px #C6D1DA; }
+.road-one { left: -5%; top: 44%; width: 110%; height: 18px; transform: rotate(-8deg); }
+.road-two { left: 39%; top: -10%; width: 16px; height: 120%; transform: rotate(16deg); }
+.road-three { left: -8%; top: 76%; width: 88%; height: 11px; transform: rotate(12deg); }
+.map-block { position: absolute; z-index: 1; display: block; border: 1px solid #B9CFBF; border-radius: 6px; background: #C9DEC9; }
+.block-one { left: 8%; top: 10%; width: 22%; height: 25%; }
+.block-two { right: 9%; top: 12%; width: 28%; height: 30%; }
+.block-three { left: 15%; bottom: 7%; width: 31%; height: 25%; }
+.selected-map-pin {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -100%);
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 8px;
+  color: #fff;
+  background: #E49316;
+  box-shadow: 0 6px 16px rgba(4,30,66,.25);
+}
+.map-instruction {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: #304B68;
+  background: rgba(255,255,255,.92);
+  font-size: 12px;
+  font-weight: 700;
+}
+.map-address-result {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 9px;
+  padding: 11px 12px;
+  border: 1px solid #D9E1EA;
+  border-radius: 9px;
+  color: #004B78;
+  background: #F8FAFC;
+}
+.map-address-result span,
+.map-address-result strong,
+.map-address-result small { display: block; }
+.map-address-result span { color: #5F7A99; font-size: 11px; font-weight: 700; }
+.map-address-result strong { margin-top: 2px; color: #041E42; font-size: 13px; line-height: 1.45; }
+.map-address-result small { margin-top: 3px; color: #5F7A99; font-size: 12px; }
 
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
   outline: 3px solid #F2A62A !important;
@@ -775,10 +956,6 @@ body { font-size: 15px; line-height: 1.5; }
 }
 .validation-summary:focus-visible { outline-offset: 4px; }
 
-@media (max-width: 1100px) {
-  .app-shell { grid-template-columns: 250px minmax(0, 1fr); }
-}
-
 @media (max-width: 860px) {
   .app-shell { display: block; }
   .portal-header {
@@ -790,10 +967,29 @@ body { font-size: 15px; line-height: 1.5; }
   .portal-brand img:nth-child(2) { width: 72px; }
   .portal-login { min-height: 44px; padding: 0 13px; }
   .app-shell { padding-top: 72px; }
-  .sidebar { position: fixed; top: 0; height: 100vh; }
   .main-content { min-height: calc(100vh - 72px); }
   .topbar { top: 0; min-height: 58px; padding: 7px 14px; }
-  .mobile-progress { top: 58px; }
+  .desktop-stepper { display: none; }
+  .mobile-step-select {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #D9E1EA;
+    background: #F8FAFC;
+  }
+  .mobile-step-select span { color: #5F7A99; font-size: 12px; font-weight: 700; }
+  .mobile-step-select select {
+    min-height: 44px;
+    width: 100%;
+    padding: 0 38px 0 12px;
+    border: 1px solid #C9D7E4;
+    border-radius: 8px;
+    color: #041E42;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .mobile-progress { position: sticky; top: 58px; z-index: 29; }
   .content-wrap { width: min(100% - 24px, 720px); padding: 16px 0 32px; }
   .form-intro { margin-bottom: 10px; }
   .form-intro h2 { display: none; }
@@ -806,6 +1002,12 @@ body { font-size: 15px; line-height: 1.5; }
   .source-page-header h2 { margin: 0 0 3px; font-size: 18px; line-height: 1.3; }
   .source-page-header img { display: none; }
   .step-stack { gap: 10px; }
+  .address-picker-heading { flex-direction: column; gap: 10px; }
+  .address-picker-heading .copy-address-button { width: 100%; }
+  .address-mode-switch { display: grid; width: 100%; }
+  .address-mode-switch button { padding-inline: 10px; }
+  .address-manual-fields .field:last-child { max-width: none; }
+  .simple-map { height: 190px; }
   .toast { top: 80px; }
 }
 
@@ -853,6 +1055,7 @@ body { font-size: 15px; line-height: 1.5; }
 
 @media print {
   .portal-header { display: none !important; }
+  .desktop-stepper, .mobile-step-select { display: none !important; }
   .app-shell { padding-top: 0; }
   .sidebar { top: 0; }
   .main-content { min-height: auto; }
@@ -1504,6 +1707,8 @@ function Icon({ name, size = 20 }) {
     wand: <><path d="m15 4 5 5L9 20l-5-5L15 4Z" /><path d="m13 6 5 5" /><path d="M6 3v3M4.5 4.5h3M20 15v3M18.5 16.5h3" /></>,
     edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
     copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
+    mapPin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   };
 
   return <svg {...common}>{paths[name]}</svg>;
@@ -1516,7 +1721,6 @@ function PageHeader() {
         <h2>SURAT PERMOHONAN ASURANSI UMUM</h2>
         <p className="source-subtitle">ASURANSI KEBAKARAN PSAKI</p>
       </div>
-      <img src={LOGO_DATA} alt="Asuransi Jasindo - A member of IFG" />
     </div>
   );
 }
@@ -1584,6 +1788,85 @@ function TextAreaField({ label, name, value, onChange, rows = 3, span = 2, place
       {hint && <small id={hintId}>{hint}</small>}
       {error && <small className="field-error" id={errorId}>{error}</small>}
     </label>
+  );
+}
+
+const ADDRESS_MAP_OPTIONS = [
+  { address: 'Jl. Jenderal Sudirman Kav. 44, Setiabudi, Jakarta Selatan', postal: '12930' },
+  { address: 'Jl. Boulevard Raya Blok A3, Kelapa Gading, Jakarta Utara', postal: '14240' },
+  { address: 'Jl. Pahlawan No. 18, Palmerah, Jakarta Barat', postal: '11480' },
+];
+
+function SimpleAddressPicker({ title, addressName, postalName, address, postal, onChange, onChangeMany, error = '', copyFrom }) {
+  const [mode, setMode] = useState('manual');
+  const [query, setQuery] = useState('');
+  const [pin, setPin] = useState(null);
+
+  const chooseLocation = (index, position = { x: 50, y: 48 }) => {
+    const location = ADDRESS_MAP_OPTIONS[index % ADDRESS_MAP_OPTIONS.length];
+    onChangeMany({ [addressName]: location.address, [postalName]: location.postal });
+    setPin(position);
+  };
+
+  const selectFromMap = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(12, Math.min(88, ((event.clientY - rect.top) / rect.height) * 100));
+    chooseLocation(Math.floor((x / 100) * ADDRESS_MAP_OPTIONS.length), { x, y });
+  };
+
+  const searchLocation = () => {
+    const score = Array.from(query.trim()).reduce((total, character) => total + character.charCodeAt(0), 0);
+    chooseLocation(score || 0);
+  };
+
+  const copyAddress = () => {
+    if (!copyFrom?.address) return;
+    onChangeMany({ [addressName]: copyFrom.address, [postalName]: copyFrom.postal || '' });
+    setMode('manual');
+    setPin(null);
+  };
+
+  return (
+    <div className="simple-address-picker">
+      <div className="address-picker-heading">
+        <div><h3>{title}<em aria-label="wajib">*</em></h3><p>Pilih dari peta atau tulis alamat secara langsung.</p></div>
+        {copyFrom && <button type="button" className={`copy-address-button ${copyFrom.active ? 'active' : ''}`} onClick={copyAddress} disabled={!copyFrom.address}><Icon name={copyFrom.active ? 'check' : 'copy'} size={16} />{copyFrom.active ? 'Sama dengan alamat pemohon' : 'Gunakan alamat pemohon'}</button>}
+      </div>
+      <div className="address-mode-switch" role="tablist" aria-label={`Cara mengisi ${title}`}>
+        <button type="button" role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'active' : ''} onClick={() => setMode('manual')}>Tulis alamat</button>
+        <button type="button" role="tab" aria-selected={mode === 'map'} className={mode === 'map' ? 'active' : ''} onClick={() => setMode('map')}><Icon name="mapPin" size={16} /> Pilih dari peta</button>
+      </div>
+      {mode === 'manual' ? (
+        <div className="form-grid two address-manual-fields">
+          <TextAreaField label="Alamat lengkap" name={addressName} value={address} onChange={onChange} rows={3} placeholder="Nama jalan, nomor, kelurahan, kecamatan, kota" error={error} />
+          <Field label="Kode Pos" name={postalName} value={postal} onChange={onChange} inputMode="numeric" placeholder="Contoh: 12930" />
+        </div>
+      ) : (
+        <div className={`compact-map-picker ${error && !address ? 'has-error' : ''}`}>
+          <div className="map-search">
+            <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && searchLocation()} placeholder="Cari area atau nama jalan" aria-label="Cari lokasi pada peta" />
+            <button type="button" onClick={searchLocation}><Icon name="search" size={17} /> Cari</button>
+          </div>
+          <div className="simple-map" role="button" tabIndex="0" aria-label="Peta. Klik untuk menentukan titik alamat." onClick={selectFromMap} onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              chooseLocation(0);
+            }
+          }}>
+            <span className="map-road road-one" /><span className="map-road road-two" /><span className="map-road road-three" />
+            <span className="map-block block-one" /><span className="map-block block-two" /><span className="map-block block-three" />
+            {pin && <span className="selected-map-pin" style={{ left: `${pin.x}%`, top: `${pin.y}%` }}><Icon name="mapPin" size={22} /></span>}
+            <span className="map-instruction">Klik peta untuk menaruh pin</span>
+          </div>
+          <div className="map-address-result">
+            <Icon name="mapPin" size={18} />
+            <div><span>{address ? 'Lokasi dipilih' : 'Belum ada lokasi dipilih'}</span><strong>{address || 'Cari lokasi atau klik pada peta.'}</strong>{postal && <small>Kode Pos {postal}</small>}</div>
+          </div>
+          {error && !address && <small className="field-error">{error}</small>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1845,7 +2128,6 @@ function DataTable({ columns, rows, renderCell, label = 'Tabel data formulir' })
 
 function App() {
   const [activeStep, setActiveStep] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [formData, setFormData] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -1937,6 +2219,15 @@ function App() {
     });
   };
 
+  const updateFields = (changes) => {
+    setFormData((current) => ({ ...current, ...changes }));
+    setValidationErrors((current) => {
+      const next = { ...current };
+      Object.keys(changes).forEach((name) => delete next[name]);
+      return next;
+    });
+  };
+
   const collectStepErrors = (key) => {
     const errors = {};
     const required = (field, message) => {
@@ -2009,9 +2300,6 @@ function App() {
   const stepCompleteness = Object.fromEntries(
     steps.map((step) => [step.key, Object.keys(collectStepErrors(step.key)).length === 0])
   );
-  const progressSteps = steps.filter((step) => step.key !== 'review');
-  const completedSteps = progressSteps.filter((step) => stepCompleteness[step.key]).length;
-  const completion = progressSteps.length > 0 ? Math.round((completedSteps / progressSteps.length) * 100) : 0;
 
   const focusFirstInvalid = (errors) => {
     const firstName = Object.keys(errors)[0];
@@ -2044,7 +2332,6 @@ function App() {
     if (firstInvalidIndex >= 0) {
       const errors = collectStepErrors(steps[firstInvalidIndex].key);
       setActiveStep(firstInvalidIndex);
-      setSidebarOpen(false);
       setValidationErrors(errors);
       setToast('Formulir belum dapat disimpan. Periksa kembali isian utama.');
       focusFirstInvalid(errors);
@@ -2057,7 +2344,6 @@ function App() {
   const goToStep = (step) => {
     setActiveStep(Math.max(0, Math.min(steps.length - 1, step)));
     setValidationErrors({});
-    setSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2073,7 +2359,6 @@ function App() {
     setActiveStep(0);
     setValidationErrors({});
     setSimulationOpen(false);
-    setSidebarOpen(false);
     setToast('Data simulasi berhasil dimuat.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2121,7 +2406,7 @@ function App() {
   const renderStep = () => {
     switch (activeMeta.key) {
       case 'insured': return <StepOne data={formData} update={update} errors={validationErrors} />;
-      case 'object': return <StepTwo data={formData} update={update} errors={validationErrors} />;
+      case 'object': return <StepTwo data={formData} update={update} updateFields={updateFields} errors={validationErrors} />;
       case 'risk': return <StepThree data={formData} update={update} errors={validationErrors} />;
       case 'coverage': return <StepFour data={formData} update={update} errors={validationErrors} />;
       case 'additional': return <StepAdditional data={formData} update={update} errors={validationErrors} handleFiles={handleFiles} />;
@@ -2142,8 +2427,6 @@ function App() {
     }
   };
 
-  let previousGroup = '';
-
   return (
     <div className="app-shell">
       {toast && <div className="toast"><Icon name="check" size={18} />{toast}</div>}
@@ -2163,39 +2446,8 @@ function App() {
         </div>
       </header>
 
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-brand">
-          <button type="button" className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi"><Icon name="close" /></button>
-        </div>
-        <h1>SPAU Digital</h1>
-        <p className="sidebar-subtitle">ASURANSI KEBAKARAN PSAKI</p>
-        <div className="progress-panel">
-          <div className="progress-copy"><span>Kelengkapan isian utama</span><strong>{completion}%</strong></div>
-          <div className="progress-track"><span style={{ width: `${completion}%` }} /></div>
-        </div>
-        <nav className="step-nav" aria-label="Tahapan formulir">
-          {steps.map((step, index) => {
-            const showGroup = step.group !== previousGroup;
-            previousGroup = step.group;
-            return (
-              <React.Fragment key={step.key}>
-                {showGroup && <span className="nav-group-label">{step.group}</span>}
-                <button type="button" className={activeStep === index ? 'active' : ''} onClick={() => goToStep(index)}>
-                  <span className="step-index">{index + 1}</span>
-                  <span><strong>{step.short}</strong><small>{step.source}</small></span>
-                  {stepCompleteness[step.key] && <span className="step-done" aria-label="Bagian lengkap"><Icon name="check" size={14} /></span>}
-                </button>
-              </React.Fragment>
-            );
-          })}
-        </nav>
-      </aside>
-
-      {sidebarOpen && <button type="button" className="backdrop" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi" />}
-
       <main className="main-content">
         <header className="topbar">
-          <button type="button" className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi"><Icon name="menu" /></button>
           <div className="topbar-title"><span>{activeMeta.source}</span><strong>{activeMeta.title}</strong></div>
           <div className="topbar-actions">
             <div className="simulation-control">
@@ -2215,6 +2467,26 @@ function App() {
             {activeStep === steps.length - 1 && <button type="button" className="button ghost compact" onClick={() => window.print()}><Icon name="print" size={17} /> Cetak</button>}
           </div>
         </header>
+        <nav className="desktop-stepper" aria-label="Tahapan formulir">
+          {steps.map((step, index) => (
+            <button
+              type="button"
+              key={step.key}
+              className={activeStep === index ? 'active' : ''}
+              onClick={() => goToStep(index)}
+              aria-current={activeStep === index ? 'step' : undefined}
+            >
+              <span className="stepper-index">{stepCompleteness[step.key] ? <Icon name="check" size={14} /> : index + 1}</span>
+              <span><strong>{step.short}</strong><small>{step.source}</small></span>
+            </button>
+          ))}
+        </nav>
+        <label className="mobile-step-select">
+          <span>Pilih bagian formulir</span>
+          <select value={activeStep} onChange={(event) => goToStep(Number(event.target.value))}>
+            {steps.map((step, index) => <option key={step.key} value={index}>{index + 1}. {step.title}{stepCompleteness[step.key] ? ' — Lengkap' : ''}</option>)}
+          </select>
+        </label>
         <div className="mobile-progress"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
         <div className="content-wrap">
           <div className="form-intro">
@@ -2253,7 +2525,6 @@ function StepOne({ data, update, errors = {} }) {
       <section className="hero-form-header" aria-label="Identitas formulir SPAU">
         <div className="hero-accent" />
         <div><p>PT ASURANSI JASA INDONESIA</p><h2>SURAT PERMOHONAN ASURANSI UMUM (SPAU)</h2></div>
-        <img src={LOGO_DATA} alt="Asuransi Jasindo - A member of IFG" />
       </section>
 
       <Card title="Informasi Pengajuan">
@@ -2339,7 +2610,7 @@ function StepOne({ data, update, errors = {} }) {
 }
 
 
-function StepTwo({ data, update, errors = {} }) {
+function StepTwo({ data, update, updateFields, errors = {} }) {
   const assets = [
     ['a.', 'Bangunan-Bangunan', '(tidak termasuk Pondasi, Bangunan di bawah tanah/ Basement, Pagar)', 'assetBuilding'],
     ['b.', 'Pondasi', '', 'assetFoundation'],
@@ -2359,17 +2630,11 @@ function StepTwo({ data, update, errors = {} }) {
     if (String(data.assetTotal ?? '') !== nextTotal) update('assetTotal', nextTotal);
   }, [assetTotal]);
 
-  const copyApplicantAddress = () => {
-    if (!data.applicantNameAddress) return;
-    update('insuredPropertyLocation', data.applicantNameAddress);
-    update('insuredPropertyPostal', data.applicantPostal || '');
-  };
-
   return (
     <div className="step-stack">
       <PageHeader />
-      <Card><NumberedQuestion number="1."><div className="form-grid two"><TextAreaField label="Nama lengkap dan alamat Pemohon" name="applicantNameAddress" value={data.applicantNameAddress} onChange={update} rows={4} error={errors.applicantNameAddress} /><Field label="Kode Pos" name="applicantPostal" value={data.applicantPostal} onChange={update} inputMode="numeric" /></div></NumberedQuestion></Card>
-      <Card><NumberedQuestion number="2."><div className="form-grid two"><TextAreaField label="Lokasi (alamat) Harta Benda yang akan dipertanggungkan" name="insuredPropertyLocation" value={data.insuredPropertyLocation} onChange={update} rows={4} error={errors.insuredPropertyLocation} /><Field label="Kode Pos" name="insuredPropertyPostal" value={data.insuredPropertyPostal} onChange={update} inputMode="numeric" /></div><div className="copy-address-row"><button type="button" className={`copy-address-button ${sameAddress ? 'active' : ''}`} onClick={copyApplicantAddress} disabled={!data.applicantNameAddress}><Icon name={sameAddress ? 'check' : 'copy'} size={16} />{sameAddress ? 'Alamat objek sama dengan alamat pemohon' : 'Gunakan alamat pemohon'}</button></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="1."><SimpleAddressPicker title="Nama lengkap dan alamat Pemohon" addressName="applicantNameAddress" postalName="applicantPostal" address={data.applicantNameAddress} postal={data.applicantPostal} onChange={update} onChangeMany={updateFields} error={errors.applicantNameAddress} /></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="2."><SimpleAddressPicker title="Lokasi Harta Benda yang akan dipertanggungkan" addressName="insuredPropertyLocation" postalName="insuredPropertyPostal" address={data.insuredPropertyLocation} postal={data.insuredPropertyPostal} onChange={update} onChangeMany={updateFields} error={errors.insuredPropertyLocation} copyFrom={{ address: data.applicantNameAddress, postal: data.applicantPostal, active: sameAddress }} /></NumberedQuestion></Card>
       <Card><NumberedQuestion number="3."><h3 className="inline-question-title">Rincian Harta Benda yang akan dipertanggungkan</h3><div className="currency-toolbar"><label>Mata uang Nilai yang akan dipertanggungkan<select value={currency} onChange={(event) => update('assetCurrency', event.target.value)}>{currencyOptions.map(([code, label]) => <option key={code} value={code}>{code} — {label}</option>)}</select></label><p>Satu mata uang berlaku untuk seluruh rincian pada tabel. Jumlah dihitung otomatis dari seluruh nilai yang diisi.</p></div><div className="table-wrap"><table className="data-table asset-table"><thead><tr><th>Rincian Harta Benda yang akan dipertanggungkan</th><th>Nilai yang akan dipertanggungkan</th></tr></thead><tbody>{assets.map(([letter, label, note, key]) => <tr key={key}><td><strong>{letter}</strong> {label}{note && <small>{note}</small>}</td><td><CurrencyInput currency={currency} value={data[key]} onChange={update} name={key} label={label} /></td></tr>)}<tr><td><strong>Jumlah</strong></td><td><div className="currency-total" aria-label="Jumlah nilai yang akan dipertanggungkan"><span>{currency}</span><strong>{formatCurrencyAmount(assetTotal, currency)}</strong></div></td></tr></tbody></table></div></NumberedQuestion></Card>
       <Card><NumberedQuestion number="4."><h3 className="inline-question-title">Keterangan mengenai bahan / konstruksi bangunan</h3><div className="construction-grid"><div className="construction-panel"><h4>a. Dinding :</h4><Field label="- Luar" name="constructionWallOutside" value={data.constructionWallOutside} onChange={update} /><Field label="- Dalam" name="constructionWallInside" value={data.constructionWallInside} onChange={update} /><Field label="- Pemisah" name="constructionWallDivider" value={data.constructionWallDivider} onChange={update} /><Field label="b. Lantai" name="constructionFloor" value={data.constructionFloor} onChange={update} /><Field label="c. Balok Lantai" name="constructionFloorBeam" value={data.constructionFloorBeam} onChange={update} /><Field label="d. Balok langit-langit" name="constructionCeilingBeam" value={data.constructionCeilingBeam} onChange={update} /></div><div className="construction-panel"><Field label="e. Tiang" name="constructionColumn" value={data.constructionColumn} onChange={update} /><Field label="f. Anak Tangga" name="constructionStairs" value={data.constructionStairs} onChange={update} /><Field label="g. Langit-langit" name="constructionCeiling" value={data.constructionCeiling} onChange={update} /><Field label="h. Jumlah Lantai" name="constructionFloorCount" value={data.constructionFloorCount} onChange={update} hint="(tidak termasuk basement)" inputMode="numeric" /><Field label="i. Jumlah Basement" name="constructionBasementCount" value={data.constructionBasementCount} onChange={update} inputMode="numeric" /><Field label="j Pondasi" name="constructionFoundation" value={data.constructionFoundation} onChange={update} /></div></div></NumberedQuestion></Card>
       <Card><NumberedQuestion number="5."><OptionGroup label="Jenis Penerangan yang Digunakan" name="lightingTypes" options={['Listrik PLN', 'Generator', 'Lampu Minyak', 'Lain-lain, agar disebutkan']} value={data.lightingTypes} onChange={update} allowMultiple columns={4} />{Array.isArray(data.lightingTypes) && data.lightingTypes.includes('Lain-lain, agar disebutkan') && <Field label="Lain-lain, agar disebutkan" name="lightingOther" value={data.lightingOther} onChange={update} />}</NumberedQuestion></Card>
