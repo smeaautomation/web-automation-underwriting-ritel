@@ -5411,39 +5411,55 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{shortProductTitle(activeProduct?.title) || "Produk Kendaraan"}</h1>
                 <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeProduct?.subtitle || "Perlindungan kendaraan untuk risiko yang dijamin sesuai produk yang dipilih."}</p>
               </div>
-              {/*
-                Bayangan kotak stepper diperhalus dari shadow-2xl/black-15 (berat, membuat
-                transisi ke kartu form di bawahnya terlihat abu-abu kotor) ke shadow-sm — samakan
-                dengan bayangan tipis yang dipakai kartu form itu sendiri, supaya transisinya
-                bersih sekarang keduanya sudah menempel (-2px).
-              */}
-              <div className={cls("mx-auto mt-6 max-w-[860px] rounded-2xl bg-white p-3 shadow-sm md:mt-7 md:max-w-[960px] md:p-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
-                <div className="rounded-2xl border border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5">
-                  <div className="flex flex-col gap-5 md:flex-row md:gap-5">
-                    <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
-                    <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
+            </div>
+            {/*
+              Dulu kotak stepper punya bingkai putihnya SENDIRI (rounded-2xl bg-white p-3
+              shadow-sm) yang membungkus kotak abu-kebiruan di dalamnya — dua "frame"
+              bertumpuk dengan jarak/bayangan masing-masing, terlihat seperti dua kartu
+              terpisah, bukan satu bidang menyatu seperti ESPPA. Sekarang bingkai luarnya
+              dihapus; kotak abu-kebiruan langsung jadi kartu stepper (sudut atas saja yang
+              membulat, sisi bawah rata + tanpa border-bawah) supaya menyatu tanpa celah
+              dengan kartu form di bawahnya (lihat .vehicle-form-primary-card).
+
+              PENTING — pembungkus ini SENGAJA berada di LUAR container judul
+              (max-w-[1280px] px-4 md:px-6) dan kelasnya dibuat PERSIS sama dengan
+              pembungkus kartu form di bawah (lihat *-form-content). Dua percobaan
+              sebelumnya gagal justru karena itu:
+                - tanpa px sama sekali -> di layar LEBAR stepper jadi 960px penuh sementara
+                  kartu form hanya 960-48=912px (padding ikut dihitung, box-sizing:
+                  border-box), stepper menonjol 24px di tiap sisi;
+                - dengan px tapi masih di DALAM container judul -> paddingnya jadi DOBEL
+                  (container judul + pembungkus ini), sehingga di layar 1024px stepper
+                  malah lebih sempit 24px di tiap sisi.
+              Dengan berada di level yang sama dan berkelas sama, geometrinya identik di
+              SEMUA lebar layar, bukan hanya yang kebetulan mentok max-width.
+            */}
+            <div className="mx-auto mt-6 max-w-[860px] px-4 md:mt-7 md:max-w-[960px] md:px-6">
+              <div className={cls("rounded-t-2xl border border-b-0 border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
+                <div className="flex flex-col gap-5 md:flex-row md:gap-5">
+                  <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
+                  <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
+                  <StepNode
+                    step="Langkah 2"
+                    title="Data Lanjutan"
+                    subtitle={step === 2 ? (readyForNextStage ? (isInternalMode ? "Siap dikirim" : "Siap dibayar") : "Sedang diisi") : isInternalMode ? "Menunggu" : step > 2 ? "Selesai" : "Menunggu"}
+                    active={step === 2}
+                    done={!isInternalMode && step > 2}
+                    icon={<FileText className="h-4 w-4" />}
+                    onClick={canOpenStepTwo ? () => setStep(2) : undefined}
+                  />
+                  {!isInternalMode ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
+                  {!isInternalMode ? (
                     <StepNode
-                      step="Langkah 2"
-                      title="Data Lanjutan"
-                      subtitle={step === 2 ? (readyForNextStage ? (isInternalMode ? "Siap dikirim" : "Siap dibayar") : "Sedang diisi") : isInternalMode ? "Menunggu" : step > 2 ? "Selesai" : "Menunggu"}
-                      active={step === 2}
-                      done={!isInternalMode && step > 2}
-                      icon={<FileText className="h-4 w-4" />}
-                      onClick={canOpenStepTwo ? () => setStep(2) : undefined}
+                      step="Langkah 3"
+                      title="Pembayaran"
+                      subtitle={step === 3 ? "Sedang dibuka" : readyForNextStage ? "Menunggu" : "Tertunda"}
+                      active={step === 3}
+                      done={false}
+                      icon={<Wallet className="h-4 w-4" />}
+                      onClick={canOpenStepThree ? () => setStep(3) : undefined}
                     />
-                    {!isInternalMode ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
-                    {!isInternalMode ? (
-                      <StepNode
-                        step="Langkah 3"
-                        title="Pembayaran"
-                        subtitle={step === 3 ? "Sedang dibuka" : readyForNextStage ? "Menunggu" : "Tertunda"}
-                        active={step === 3}
-                        done={false}
-                        icon={<Wallet className="h-4 w-4" />}
-                        onClick={canOpenStepThree ? () => setStep(3) : undefined}
-                      />
-                    ) : null}
-                  </div>
+                  ) : null}
                 </div>
               </div>
             </div>

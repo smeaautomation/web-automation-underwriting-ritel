@@ -380,6 +380,30 @@ function isValidIdNumber(customerType, value) {
   return digits.length === 16;
 }
 
+/**
+ * Tiga slot foto properti. Urutan TAMPILNYA sengaja berbeda antar mode karena tata letak ESPPA
+ * sudah seperti itu sejak awal; yang wajib adalah KETIGA slot bisa diisi di kedua mode.
+ *
+ * CACAT YANG DIPERBAIKI (31 Juli 2026): kartu ke-2 dan ke-3 dulu sama-sama menulis ke
+ * `sideRightView` pada mode non-ESPPA, sehingga `sideLeftView` TIDAK PERNAH bisa terisi dan
+ * `hasRequiredUploads()` mustahil terpenuhi — tombol lanjut mati kecuali lewat tombol
+ * "Simulasi" yang mengisi ketiganya secara paksa. Terjadi di mode internal dan di jalur render
+ * yang tidak mengirim prop `variant`. Ditulis sebagai daftar supaya slot dan tujuannya tidak
+ * bisa lagi tertukar diam-diam.
+ */
+const PROPERTY_PHOTO_SLOTS = {
+  esppa: [
+    { key: "frontView", title: "Foto Depan" },
+    { key: "sideLeftView", title: "Foto Samping Kiri" },
+    { key: "sideRightView", title: "Foto Samping Kanan" },
+  ],
+  default: [
+    { key: "frontView", title: "Foto Tampak Depan" },
+    { key: "sideRightView", title: "Foto Samping Kanan" },
+    { key: "sideLeftView", title: "Foto Samping Kiri" },
+  ],
+};
+
 function hasRequiredUploads(uploads) {
   return Boolean(uploads.frontView && uploads.sideRightView && uploads.sideLeftView);
 }
@@ -1583,12 +1607,23 @@ function UnderwritingSections({
   setEvidence,
   external = false,
   variant = "default",
+  // Identitas calon pemegang polis dipindah ke langkah ini pada alur nasabah
+  // (lihat movePolicyIdentityToStepTwo). Default false supaya pemanggil lain tidak berubah.
+  showPolicyIdentity = false,
+  setField = () => {},
+  setSelectedCustomer = () => {},
+  phoneFieldError = "",
+  emailFieldError = "",
 }) {
   const isEsppa = variant === "esppa";
   const identityLabel = customerType === "Badan Usaha" ? "NPWP" : "NIK";
   const insuredName = selectedCustomer ? selectedCustomer.name : form.identity;
   const coverageEndDate = calculateCoverageEnd(uwForm.coverageStartDate);
-  const customerSectionTitle = isEsppa ? "Informasi Nasabah Lanjutan" : "Informasi Calon Pemegang Polis";
+  // Saat identitas dasar ikut di sini, bagian ini bukan lagi "Lanjutan" — ia menjadi
+  // SATU-SATUNYA tempat data calon pemegang polis diisi.
+  const customerSectionTitle = showPolicyIdentity
+    ? "Informasi Calon Pemegang Polis"
+    : isEsppa ? "Informasi Nasabah Lanjutan" : "Informasi Calon Pemegang Polis";
   const propertySectionTitle = isEsppa ? "Informasi Properti Lanjutan" : "Informasi Properti";
   const photoSectionTitle = isEsppa ? "Foto Obyek" : external ? "Lampiran Foto Properti" : "Foto Properti";
   const photoSectionSubtitle = external
@@ -1620,6 +1655,33 @@ function UnderwritingSections({
     <div className={cls(isEsppa ? "space-y-0" : "space-y-5")}>
       <SectionCard title={customerSectionTitle} variant={isEsppa ? "esppa" : "default"}>
         <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
+          {showPolicyIdentity ? (
+            <>
+              <div className="md:col-span-2">
+                <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
+                <TextInput
+                  value={form.identity}
+                  onChange={(value) => {
+                    setSelectedCustomer(null);
+                    setField("identity", value);
+                  }}
+                  placeholder="Masukkan nama calon pemegang polis"
+                />
+              </div>
+              <div>
+                <FieldLabel label="Tipe Nasabah" required icon={<Building2 className="h-4 w-4" />} />
+                <SelectInput value={form.customerType} onChange={(value) => setField("customerType", value)} options={CUSTOMER_TYPES} placeholder="Nasabah Perorangan" />
+              </div>
+              <div>
+                <FieldLabel label="Nomor Handphone" required icon={<User className="h-4 w-4" />} />
+                <TextInput value={form.phone} onChange={(value) => setField("phone", value)} placeholder="Contoh: 081234567890" invalid={Boolean(phoneFieldError)} />
+              </div>
+              <div className="md:col-span-2">
+                <FieldLabel label="Alamat Email" required icon={<User className="h-4 w-4" />} />
+                <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="Masukkan alamat email" type="email" invalid={Boolean(emailFieldError)} />
+              </div>
+            </>
+          ) : null}
           <div className="md:col-span-2"><FieldLabel label={identityLabel} required={isEsppa} /><TextInput value={uwForm.idNumber} onChange={(value) => setUwField("idNumber", onlyDigits(value))} placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"} icon={<User className="h-4 w-4" />} /></div>
           {customerType === "Badan Usaha" ? <div><FieldLabel label="Kontak di Lokasi" required /><div className="space-y-2"><TextInput value={uwForm.picName} onChange={(value) => setUwField("picName", value)} placeholder={insuredName || "Nama kontak yang bisa dihubungi di lokasi"} icon={<User className="h-4 w-4" />} /><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={uwForm.sameAsInsured} onChange={(event) => setUwField("sameAsInsured", event.target.checked)} />Sama dengan pemegang polis</label></div></div> : null}
         </div>
@@ -1729,7 +1791,27 @@ function UnderwritingSections({
       </SectionCard>
 
       <SectionCard title={photoSectionTitle} subtitle={isEsppa ? "" : photoSectionSubtitle} variant={isEsppa ? "esppa" : "default"}>
-        <div className="grid gap-4 md:grid-cols-3"><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title={isEsppa ? "Foto Depan" : "Foto Tampak Depan"} description={isEsppa ? "Opsional." : "Wajib diisi."} image={uploads.frontView} onCapture={(value) => { setUploads((prev) => ({ ...prev, frontView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, frontView: value ? createPhotoEvidence({ label: "Foto Tampak Depan", declaredAddress: form.locationSearch }) : null } })); }} /><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title={isEsppa ? "Foto Samping Kiri" : "Foto Samping Kanan"} description={isEsppa ? "Opsional." : "Wajib diisi."} image={isEsppa ? uploads.sideLeftView : uploads.sideRightView} onCapture={(value) => { if (isEsppa) { setUploads((prev) => ({ ...prev, sideLeftView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideLeftView: value ? createPhotoEvidence({ label: "Foto Samping Kiri", declaredAddress: form.locationSearch }) : null } })); } else { setUploads((prev) => ({ ...prev, sideRightView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideRightView: value ? createPhotoEvidence({ label: "Foto Samping Kanan", declaredAddress: form.locationSearch }) : null } })); } }} /><CameraCaptureCard variant={isEsppa ? "esppa" : "default"} title="Foto Samping Kanan" description={isEsppa ? "Opsional." : "Wajib diisi."} image={uploads.sideRightView} onCapture={(value) => { setUploads((prev) => ({ ...prev, sideRightView: value })); setEvidence((prev) => ({ ...prev, photos: { ...prev.photos, sideRightView: value ? createPhotoEvidence({ label: "Foto Samping Kanan", declaredAddress: form.locationSearch }) : null } })); }} /></div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {(isEsppa ? PROPERTY_PHOTO_SLOTS.esppa : PROPERTY_PHOTO_SLOTS.default).map((slot) => (
+            <CameraCaptureCard
+              key={slot.key}
+              variant={isEsppa ? "esppa" : "default"}
+              title={slot.title}
+              description={isEsppa ? "Opsional." : "Wajib diisi."}
+              image={uploads[slot.key]}
+              onCapture={(value) => {
+                setUploads((prev) => ({ ...prev, [slot.key]: value }));
+                setEvidence((prev) => ({
+                  ...prev,
+                  photos: {
+                    ...prev.photos,
+                    [slot.key]: value ? createPhotoEvidence({ label: slot.title, declaredAddress: form.locationSearch }) : null,
+                  },
+                }));
+              }}
+            />
+          ))}
+        </div>
       </SectionCard>
     </div>
   );
@@ -2954,6 +3036,18 @@ export default function PropertyStepOneFrontendCompact({
   });
   const effectiveReferralCode = sharedReferralCode || referralCode;
   const effectiveSenderName = sharedSenderName || sessionName;
+  /*
+    Identitas calon pemegang polis (nama/tipe nasabah/HP/email) dipindah ke LANGKAH 2 pada alur
+    nasabah — sama seperti yang sudah dilakukan di alur kendaraan. Langkah 1 dikembalikan ke
+    desain awalnya: hanya informasi MINIMUM yang dibutuhkan untuk menghitung premi, sehingga
+    nasabah bisa melihat indikasi harga dulu sebelum menyerahkan data dirinya.
+
+    Dua pengecualian sengaja tetap menampilkannya di langkah 1:
+    - INTERNAL: petugas memulai dari pencarian/pemilihan nasabah, jadi identitas justru pintu masuknya.
+    - penawaran kiriman (sharedOfferSnapshot): nasabah sedang MENINJAU data yang sudah disiapkan
+      internal — data itu harus terlihat untuk diperiksa, bukan disembunyikan ke langkah berikutnya.
+  */
+  const movePolicyIdentityToStepTwo = !isInternalMode && !sharedOfferSnapshot;
   const hasValidStepOneIdentity = Boolean(form.identity.trim());
   const hasValidPhoneContact = Boolean(form.phone.trim()) && isValidPhone(form.phone);
   const hasValidEmailContact = Boolean(form.email.trim()) && isValidEmail(form.email);
@@ -2976,20 +3070,29 @@ export default function PropertyStepOneFrontendCompact({
   const hasValidObjects = !isInternalMode ? propertyCardsAreValid && totalValue > 0 : totalValue > 0 && objectRows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0);
   const hasStockObject = objectRows.some((row) => row.type === "Stok");
   const hasRequiredFloorCount = !showFloorInput || Number(floorCount) > 0;
-  const canAdvanceInternalStepOne = hasValidStepOneIdentity && hasValidStepOneContact && hasValidStepOneOccupancy && hasValidStepOneLocation && hasValidConstruction && hasValidObjects && hasRequiredFloorCount;
+  // Identitas & kontak hanya menahan langkah 1 bila memang MASIH ada di langkah 1.
+  const stepOneRequiresIdentity = !movePolicyIdentityToStepTwo;
+  const canAdvanceInternalStepOne = (!stepOneRequiresIdentity || (hasValidStepOneIdentity && hasValidStepOneContact)) && hasValidStepOneOccupancy && hasValidStepOneLocation && hasValidConstruction && hasValidObjects && hasRequiredFloorCount;
   const hasValidUwIdentity = !uwForm.idNumber.trim() || isValidIdNumber(form.customerType, uwForm.idNumber);
   const hasValidPicName = form.customerType !== "Badan Usaha" || Boolean(uwForm.picName.trim());
   const hasValidStockType = !hasStockObject || Boolean(String(uwForm.stockType || "").trim());
   const hasValidUnderwriting = Boolean(uwForm.coverageStartDate) && hasValidFireProtection(uwForm) && Boolean(uwForm.claimHistory) && hasValidStockType;
   const hasCompleteUploads = hasRequiredUploads(uploads);
-  const canAdvanceUnderwriting = hasValidUwIdentity && hasValidPicName && hasValidUnderwriting && hasCompleteUploads;
+  // Identitas hanya BERPINDAH, bukan hilang — begitu ada di langkah 2, langkah 2 yang wajib menahannya.
+  const stepTwoIdentityComplete = !movePolicyIdentityToStepTwo || (hasValidStepOneIdentity && hasValidStepOneContact);
+  const canAdvanceUnderwriting = hasValidUwIdentity && hasValidPicName && hasValidUnderwriting && hasCompleteUploads && stepTwoIdentityComplete;
   const stepOnePendingItems = [];
-  if (!hasValidStepOneIdentity) stepOnePendingItems.push(isInternalMode ? "Isi nama calon pemegang polis atau pilih CIF." : "Isi nama calon pemegang polis.");
+  if (stepOneRequiresIdentity && !hasValidStepOneIdentity) stepOnePendingItems.push(isInternalMode ? "Isi nama calon pemegang polis atau pilih CIF." : "Isi nama calon pemegang polis.");
   if (!hasValidStepOneOccupancy) stepOnePendingItems.push("Pilih penggunaan properti yang diasuransikan.");
   if (!hasValidStepOneLocation) stepOnePendingItems.push("Isi lokasi properti atau gunakan tombol lokasi cepat.");
   if (!hasValidConstruction) stepOnePendingItems.push("Pilih kelas konstruksi.");
   if (!hasRequiredFloorCount) stepOnePendingItems.push("Lengkapi jumlah lantai pada perluasan Risiko Gempa Bumi.");
   const underwritingPendingItems = [];
+  if (movePolicyIdentityToStepTwo) {
+    if (!hasValidStepOneIdentity) underwritingPendingItems.push("Isi nama calon pemegang polis.");
+    if (!hasValidPhoneContact) underwritingPendingItems.push("Lengkapi nomor handphone yang valid.");
+    if (!hasValidEmailContact) underwritingPendingItems.push("Lengkapi alamat email yang valid.");
+  }
   if (uwForm.idNumber.trim() && !hasValidUwIdentity) underwritingPendingItems.push(form.customerType === "Badan Usaha" ? "NPWP yang diisi minimal 15 digit." : "NIK yang diisi harus 16 digit.");
   if (!hasValidPicName) underwritingPendingItems.push("Lengkapi kontak di lokasi.");
   if (!hasValidUnderwriting) underwritingPendingItems.push("Lengkapi data tambahan yang wajib.");
@@ -3563,6 +3666,8 @@ export default function PropertyStepOneFrontendCompact({
                     variant="esppaTitle"
                   />
 
+                  {/* Dipindah ke langkah 2 pada alur nasabah — lihat movePolicyIdentityToStepTwo. */}
+                  {!movePolicyIdentityToStepTwo ? (
                   <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
@@ -3595,6 +3700,7 @@ export default function PropertyStepOneFrontendCompact({
                       </div>
                     </div>
                   </SectionCard>
+                  ) : null}
 
                   <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={!isInternalMode ? <PropertyActionGroup onAddProperty={addPropertyCard} /> : null}>
                     {!isInternalMode ? (
@@ -3888,7 +3994,7 @@ export default function PropertyStepOneFrontendCompact({
                   variant="esppaTitle"
                 />
 
-                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} />
+                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} showPolicyIdentity={movePolicyIdentityToStepTwo} setField={setField} setSelectedCustomer={setSelectedCustomer} phoneFieldError={phoneFieldError} emailFieldError={emailFieldError} />
                 {!isInternalMode && requiresSharedOfferDataConfirmation ? (
                   <button
                     type="button"

@@ -211,10 +211,20 @@ function vehicleLabel(vehicle, index) {
   return String(vehicle?.quote?.vehicleName || "").trim() || vehicle.title || `Kendaraan ${index + 1}`;
 }
 
-export function getMultiVehicleStepOnePendingItems({ flowType = "motor", insuredName = "", phone = "", email = "", vehicles = [] } = {}) {
+/**
+ * requireCustomerIdentity: pada alur NASABAH (eksternal), identitas calon pemegang polis
+ * (nama/tipe/HP/email) sudah dipindah ke langkah 2 — langkah 1 sengaja hanya meminta data
+ * MINIMUM yang benar-benar dibutuhkan untuk menghitung premi, sesuai desain awal. Karena
+ * itu di alur tersebut field identitas TIDAK boleh ikut menahan tombol "Cek Premi".
+ * Default true supaya alur INTERNAL (yang masih menaruhnya di langkah 1, karena butuh
+ * pencarian CIF di awal) dan pemanggil lama tidak berubah perilakunya.
+ */
+export function getMultiVehicleStepOnePendingItems({ flowType = "motor", insuredName = "", phone = "", email = "", vehicles = [], requireCustomerIdentity = true } = {}) {
   const items = [];
-  if (!String(insuredName || "").trim()) items.push("Isi nama calon pemegang polis atau pilih CIF.");
-  if (!isValidPhoneNumber(phone) || !isValidEmailAddress(email)) items.push("Lengkapi nomor handphone dan alamat email yang valid.");
+  if (requireCustomerIdentity) {
+    if (!String(insuredName || "").trim()) items.push("Isi nama calon pemegang polis atau pilih CIF.");
+    if (!isValidPhoneNumber(phone) || !isValidEmailAddress(email)) items.push("Lengkapi nomor handphone dan alamat email yang valid.");
+  }
   if (!vehicles.length) items.push("Tambahkan minimal satu kendaraan.");
   vehicles.forEach((vehicle, index) => {
     const label = vehicleLabel(vehicle, index);

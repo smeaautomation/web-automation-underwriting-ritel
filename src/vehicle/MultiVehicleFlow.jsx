@@ -1556,6 +1556,18 @@ export default function MultiVehicleFlow({
   onOpenLog = () => {},
 }) {
   const isInternalMode = entryMode === "internal";
+  /*
+    Identitas calon pemegang polis (nama/tipe nasabah/HP/email) ditempatkan di LANGKAH 2
+    untuk alur nasabah — mengembalikan desain awal: langkah 1 hanya berisi informasi
+    MINIMUM yang dibutuhkan untuk menghitung premi, sehingga nasabah bisa mendapat indikasi
+    harga dulu sebelum menyerahkan data dirinya.
+
+    Dua pengecualian sengaja tetap di langkah 1:
+    - INTERNAL: petugas memulai dari pencarian CIF nasabah, jadi identitas justru pintu masuknya.
+    - sharedPreview: nasabah sedang MENINJAU penawaran yang sudah disiapkan internal —
+      datanya harus terlihat untuk diperiksa, bukan disembunyikan ke langkah berikutnya.
+  */
+  const movePolicyIdentityToStepTwo = !isInternalMode && !sharedPreview;
   const policyTotals = useMemo(() => calculateMultiVehiclePolicy(flowType, vehicles), [flowType, vehicles]);
   const vehicleTerms = useMemo(() => buildMultiVehicleTerms(flowType, vehicles), [flowType, vehicles]);
   const totalVehicleTerms = vehicleTerms.clauses.length + vehicleTerms.warranties.length;
@@ -1567,8 +1579,9 @@ export default function MultiVehicleFlow({
         phone: policyForm.phone,
         email: policyForm.email,
         vehicles,
+        requireCustomerIdentity: !movePolicyIdentityToStepTwo,
       }),
-    [flowType, policyForm.email, policyForm.insuredName, policyForm.phone, vehicles],
+    [flowType, movePolicyIdentityToStepTwo, policyForm.email, policyForm.insuredName, policyForm.phone, vehicles],
   );
   const stepTwoPendingItems = useMemo(
     () =>
@@ -1654,6 +1667,87 @@ export default function MultiVehicleFlow({
     ? customerOptions.filter((item) => item.name.toLowerCase().includes(customerKeyword) || item.cif.toLowerCase().includes(customerKeyword)).slice(0, 5)
     : [];
   const updatePolicy = (patch) => setPolicyForm((prev) => ({ ...prev, ...patch }));
+
+  /*
+    Field identitas calon pemegang polis — SATU sumber, dipakai di langkah 1 (alur internal &
+    tinjau-penawaran) maupun langkah 2 (alur nasabah). Sengaja fungsi biasa yang DIPANGGIL
+    ({renderPolicyIdentityFields()}), bukan komponen <X /> yang dibuat saat render — pola yang
+    sama seperti sharedEditButton di atas, dan menghindari state field ter-reset tiap render.
+    Menduplikasi JSX-nya ke dua tempat berisiko keduanya lama-lama berbeda diam-diam.
+  */
+  const renderPolicyIdentityFields = () => (
+    <>
+      <div className="md:col-span-2">
+        <FieldLabel label="Nama Calon Pemegang Polis" required />
+        <div className="relative">
+          <TextInput
+            value={policyForm.insuredName || ""}
+            onChange={(value) => updatePolicy(
+              // `quoted: false` hanya saat field ini ada di LANGKAH 1: mengubah nama di sana
+              // membatalkan indikasi premi sehingga harus dihitung ulang. Di langkah 2 premi
+              // sudah terkunci — meresetnya akan melempar nasabah mundur ke langkah 1 hanya
+              // karena membetulkan ejaan namanya.
+              movePolicyIdentityToStepTwo
+                ? { insuredName: value, selectedCustomerCif: "" }
+                : { insuredName: value, selectedCustomerCif: "", quoted: false },
+            )}
+            placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama calon pemegang polis"}
+            icon={<User className="h-4 w-4" />}
+          />
+          {allowCustomerLookup && !policySectionLocked && policyForm.insuredName && customerSuggestions.length > 0 && !selectedCustomer ? (
+            <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
+              {customerSuggestions.map((item) => (
+                <button
+                  key={item.cif}
+                  type="button"
+                  onClick={() =>
+                    updatePolicy({
+                      insuredName: `${item.name} - ${item.cif}`,
+                      selectedCustomerCif: item.cif,
+                      customerType: item.type,
+                      phone: item.phone || policyForm.phone,
+                      email: item.email || policyForm.email,
+                      ...(movePolicyIdentityToStepTwo ? {} : { quoted: false }),
+                    })
+                  }
+                  className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50"
+                >
+                  <div>
+                    <div className="font-semibold text-slate-900">{item.name}</div>
+                    <div className="text-xs text-slate-500">{item.type}</div>
+                  </div>
+                  <div className="rounded-full bg-[#F8FBFE] px-3 py-1 text-xs font-semibold text-[#0A4D82]">{item.cif}</div>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {allowCustomerLookup && selectedCustomer ? (
+          <div className="mt-1 text-xs text-green-600">Data CIF terpilih. Anda akan melanjutkan sebagai nasabah yang sudah terdaftar.</div>
+        ) : allowCustomerLookup && policyForm.insuredName ? (
+          <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
+        ) : null}
+      </div>
+      {/*
+        Samakan dengan ESPPA: "Tipe Nasabah" SELALU tampil, tidak disembunyikan sampai
+        nama diketik — bug yang sama sudah diperbaiki di sisi single-vehicle (MotorLatestExact.tsx).
+      */}
+      <div>
+        <FieldLabel label="Tipe Nasabah" required />
+        <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Pilih tipe nasabah" />
+      </div>
+      <div>
+        <FieldLabel label="Nomor Handphone" required />
+        <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} />
+      </div>
+      {/* Di langkah 2 email dibuat selebar penuh supaya tidak menyisakan kolom kosong
+          sebelum NIK/alamat yang juga selebar penuh. */}
+      <div className={movePolicyIdentityToStepTwo ? "md:col-span-2" : undefined}>
+        <FieldLabel label="Alamat Email" required />
+        <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" />
+      </div>
+    </>
+  );
   React.useEffect(() => {
     const previousSignature = dataConfirmationSignatureRef.current;
     if (dataConfirmed && previousSignature && previousSignature !== dataConfirmationSignature) {
@@ -1717,7 +1811,7 @@ export default function MultiVehicleFlow({
           "Informasi Kendaraan Lanjutan" disatukan jadi satu kartu bersambung, pola yang sama
           seperti yang dipakai di step 1 — bukan tiga kotak terpisah berjarak.
         */}
-        <div className="rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+        <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
         <div className="p-4 text-center md:p-5">
           <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
@@ -1727,8 +1821,13 @@ export default function MultiVehicleFlow({
           </div>
         </div>
         <div className="border-t border-[#D8E1EA] p-4 md:p-5">
-          <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis Lanjutan</div>
+          {/* Judul tanpa "Lanjutan" saat identitas dasar ikut di sini — bagian ini menjadi
+              SATU-SATUNYA tempat data calon pemegang polis diisi, bukan lanjutan dari langkah 1. */}
+          <div className="text-[18px] font-bold text-slate-900">
+            {movePolicyIdentityToStepTwo ? "Informasi Calon Pemegang Polis" : "Informasi Calon Pemegang Polis Lanjutan"}
+          </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {movePolicyIdentityToStepTwo ? renderPolicyIdentityFields() : null}
             <div className="md:col-span-2">
               <FieldLabel label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required />
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -1870,7 +1969,7 @@ export default function MultiVehicleFlow({
           halaman 1 dan 2. `PolicySummaryPanel` (kotak ringkasan gelap) TIDAK ikut disatukan
           karena itu memang gaya visual yang berbeda (hero/CTA), bukan bagian form.
         */}
-        <div className="rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+        <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
         <div className="p-4 md:p-5">
           <div className="text-[18px] font-bold text-slate-900">Ringkasan Sebelum Pembayaran</div>
           <div className="mt-1 text-sm leading-6 text-slate-500">Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran.</div>
@@ -2077,7 +2176,7 @@ export default function MultiVehicleFlow({
         sekarang dipasang di sini karena INI yang benar-benar dilihat nasabah sejak
         vehicleObjectMode default-nya "multi".
       */}
-      <div className="rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+      <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
       <div className="p-4 text-center md:p-5">
         {/* Warna latar disamakan kembali jadi putih polos — sempat dibuat krem/peach, diminta dibatalkan. */}
         <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">{sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}</div>
@@ -2090,71 +2189,22 @@ export default function MultiVehicleFlow({
             : "Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya."}
         </div>
       </div>
-      <div className="border-t border-dotted border-[#C7D2DE] p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis</div>
-          {sharedPreview ? sharedEditButton("policy") : null}
-        </div>
-        <fieldset disabled={policySectionLocked} className="mt-5 min-w-0 border-0 p-0 disabled:opacity-75">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <FieldLabel label="Nama Calon Pemegang Polis" required />
-              <div className="relative">
-                <TextInput value={policyForm.insuredName || ""} onChange={(value) => updatePolicy({ insuredName: value, selectedCustomerCif: "", quoted: false })} placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama calon pemegang polis"} icon={<User className="h-4 w-4" />} />
-                {allowCustomerLookup && !policySectionLocked && policyForm.insuredName && customerSuggestions.length > 0 && !selectedCustomer ? (
-                  <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-                    {customerSuggestions.map((item) => (
-                      <button
-                        key={item.cif}
-                        type="button"
-                        onClick={() =>
-                          updatePolicy({
-                            insuredName: `${item.name} - ${item.cif}`,
-                            selectedCustomerCif: item.cif,
-                            customerType: item.type,
-                            phone: item.phone || policyForm.phone,
-                            email: item.email || policyForm.email,
-                            quoted: false,
-                          })
-                        }
-                        className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-slate-50"
-                      >
-                        <div>
-                          <div className="font-semibold text-slate-900">{item.name}</div>
-                          <div className="text-xs text-slate-500">{item.type}</div>
-                        </div>
-                        <div className="rounded-full bg-[#F8FBFE] px-3 py-1 text-xs font-semibold text-[#0A4D82]">{item.cif}</div>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              {allowCustomerLookup && selectedCustomer ? (
-                <div className="mt-1 text-xs text-green-600">Data CIF terpilih. Anda akan melanjutkan sebagai nasabah yang sudah terdaftar.</div>
-              ) : allowCustomerLookup && policyForm.insuredName ? (
-                <div className="mt-1 text-xs text-slate-500">Nama belum cocok dengan CIF simulasi. Sistem akan memperlakukan sebagai nasabah baru.</div>
-              ) : null}
-            </div>
-            {/*
-              Samakan dengan ESPPA: "Tipe Nasabah" SELALU tampil, tidak disembunyikan sampai
-              nama diketik — bug yang sama sudah diperbaiki di sisi single-vehicle (MotorLatestExact.tsx).
-            */}
-            <div>
-              <FieldLabel label="Tipe Nasabah" required />
-              <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Pilih tipe nasabah" />
-            </div>
-            <div>
-              <FieldLabel label="Nomor Handphone" required />
-              <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} />
-            </div>
-            <div>
-              <FieldLabel label="Alamat Email" required />
-              <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" />
-            </div>
+      {!movePolicyIdentityToStepTwo ? (
+        <div className="border-t border-dotted border-[#C7D2DE] p-4 md:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-[18px] font-bold text-slate-900">Informasi Calon Pemegang Polis</div>
+            {sharedPreview ? sharedEditButton("policy") : null}
           </div>
-        </fieldset>
-      </div>
-      <div className="border-t border-[#D8E1EA] p-4 md:p-5">
+          <fieldset disabled={policySectionLocked} className="mt-5 min-w-0 border-0 p-0 disabled:opacity-75">
+            <div className="grid gap-4 md:grid-cols-2">
+              {renderPolicyIdentityFields()}
+            </div>
+          </fieldset>
+        </div>
+      ) : null}
+      {/* Saat identitas pindah ke langkah 2, bagian ini jadi yang PERTAMA di bawah judul —
+          pembatasnya ikut memakai garis putus-putus supaya tampilannya tetap sama. */}
+      <div className={cls("p-4 md:p-5", movePolicyIdentityToStepTwo ? "border-t border-dotted border-[#C7D2DE]" : "border-t border-[#D8E1EA]")}>
         <div className="flex items-start justify-between gap-4">
           <div className="text-[18px] font-bold text-slate-900">Informasi Kendaraan</div>
           {sharedPreview ? sharedEditButton("vehicle") : (

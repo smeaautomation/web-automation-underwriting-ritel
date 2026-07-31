@@ -147,6 +147,58 @@ describe("multiVehicleDomain", () => {
     assert.deepEqual(getMultiVehicleStepOnePendingItems(base), []);
   });
 
+  it("lets the customer journey quote a premium without any policyholder identity", () => {
+    // Desain: langkah 1 hanya meminta data MINIMUM untuk menghitung premi. Identitas calon
+    // pemegang polis dipindah ke langkah 2, jadi kosongnya nama/HP/email TIDAK boleh menahan
+    // "Cek Premi" — sementara data kendaraan yang kurang tetap harus menahan.
+    const vehicle = createMultiVehicleDraft("carTlo", 0, {
+      quote: {
+        plateRegion: "D - Bandung",
+        year: "2023",
+        usage: "Pribadi",
+        vehicleName: "Toyota Avanza 1.5 G",
+        vehicleType: "Angkutan Penumpang",
+        marketValue: "248000000",
+      },
+    });
+    const tanpaIdentitas = { flowType: "carTlo", insuredName: "", phone: "", email: "", vehicles: [vehicle] };
+
+    assert.deepEqual(
+      getMultiVehicleStepOnePendingItems({ ...tanpaIdentitas, requireCustomerIdentity: false }),
+      [],
+    );
+
+    // Alur internal (default) tetap mewajibkannya karena dimulai dari pencarian CIF.
+    assert.deepEqual(getMultiVehicleStepOnePendingItems(tanpaIdentitas), [
+      "Isi nama calon pemegang polis atau pilih CIF.",
+      "Lengkapi nomor handphone dan alamat email yang valid.",
+    ]);
+
+    // Melewati identitas TIDAK boleh ikut melonggarkan pemeriksaan data kendaraan.
+    vehicle.quote.marketValue = "";
+    assert.deepEqual(
+      getMultiVehicleStepOnePendingItems({ ...tanpaIdentitas, requireCustomerIdentity: false }),
+      ["Toyota Avanza 1.5 G: isi harga pertanggungan yang valid."],
+    );
+  });
+
+  it("still blocks step two when policyholder identity is missing", () => {
+    // Identitas hanya BERPINDAH, bukan hilang — langkah 2 wajib tetap menahannya.
+    const items = getMultiVehicleStepTwoPendingItems({
+      flowType: "carTlo",
+      customerType: "Pribadi",
+      insuredName: "",
+      phone: "",
+      email: "",
+      idNumber: "",
+      address: "",
+      vehicles: [],
+    });
+    assert.ok(items.includes("Nama nasabah belum lengkap."));
+    assert.ok(items.includes("Nomor handphone belum lengkap."));
+    assert.ok(items.includes("Alamat email belum lengkap."));
+  });
+
   it("returns step two pending items per vehicle", () => {
     const completeVehicle = createMultiVehicleDraft("motor", 0, {
       vehicle: {

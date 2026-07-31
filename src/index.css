@@ -2064,29 +2064,45 @@ video {
 }
 
 /*
-  Jarak vertikal antara kartu langkah (stepper) dan kartu form di bawahnya dipersempit —
-  samakan dengan ESPPA, keduanya menempel, tidak berjarak jauh dengan warna latar biru
-  terlihat di antaranya. Nilai lama: padding-bottom 62px + margin-top -34px = jarak
-  bersih 28px. HANYA blok KENDARAAN (motor/carTlo/carComp) yang diubah di sini — blok
-  PROPERTI (property-fire/property-par) memakai pola identik tapi sengaja TIDAK disentuh,
-  di luar cakupan permintaan ini.
+  Jarak vertikal antara kartu langkah (stepper) dan kartu form di bawahnya: sekarang 0 —
+  keduanya menyatu jadi satu bidang (lihat .vehicle-form-primary-card), bukan lagi
+  berjarak atau tumpang tindih lewat margin negatif. HANYA blok KENDARAAN
+  (motor/carTlo/carComp) yang diubah di sini — blok PROPERTI (property-fire/property-par)
+  memakai pola identik tapi sengaja TIDAK disentuh, di luar cakupan permintaan ini.
+*/
+/*
+  Diminta: bagian form (hero+stepper+kartu) tampil seperti browser di-zoom 135%, jadi
+  dibesarkan langsung lewat CSS zoom (bukan zoom manual pemakai). Hero & content
+  di-zoom terpisah (dua elemen bertumpuk, bukan satu wrapper) tapi dengan faktor SAMA
+  supaya keduanya tetap terlihat sebagai satu unit yang serasi. Mobile dikembalikan ke
+  ukuran normal (lihat media query di bawah) — di layar kecil 135% membuat konten
+  meluber ke samping.
 */
 .vehicle-motor-tlo-form-hero {
   background: transparent !important;
-  padding-bottom: 10px !important;
+  padding-bottom: 0 !important;
+  zoom: 1.35;
 }
 
 .vehicle-motor-tlo-form-stepper {
+  /* TANPA box-shadow: dulu ada bayangan besar (0 18px 42px) yang jatuh KE BAWAH, tepat di
+     atas kartu form — walau sudutnya sudah menyatu (lihat .vehicle-form-primary-card),
+     bayangan itu sendiri tetap terlihat sebagai garis pemisah, membuatnya kembali terlihat
+     seperti dua kotak terpisah. Elevasi keseluruhan cukup diwakili shadow-sm milik kartu
+     form di bawahnya. */
   background: rgba(237, 244, 251, 0.94) !important;
-  box-shadow: 0 18px 42px rgba(4, 30, 66, 0.18);
   backdrop-filter: blur(4px);
 }
 
 .vehicle-motor-tlo-form-content {
   /* !important WAJIB: Tailwind meletakkan utility (mt-3 di JSX) di akhir berkas CSS
-     gabungan, jadi tanpa !important aturan ini KALAH meski spesifisitasnya sama. */
-  margin-top: -32px !important;
+     gabungan, jadi tanpa !important aturan ini KALAH meski spesifisitasnya sama.
+     Dulu -32px (menumpuk di bawah bingkai putih stepper yang sekarang sudah dihapus,
+     lihat .vehicle-form-primary-card) — sekarang 0, kartu form langsung menempel rata
+     di bawah kartu stepper, bukan lagi tumpang tindih. */
+  margin-top: 0 !important;
   padding-bottom: 56px;
+  zoom: 1.35;
 }
 
 .vehicle-car-tlo-form-page {
@@ -2099,18 +2115,19 @@ video {
 
 .vehicle-car-tlo-form-hero {
   background: transparent !important;
-  padding-bottom: 10px !important;
+  padding-bottom: 0 !important;
+  zoom: 1.35;
 }
 
 .vehicle-car-tlo-form-stepper {
   background: rgba(237, 244, 251, 0.94) !important;
-  box-shadow: 0 18px 42px rgba(4, 30, 66, 0.18);
   backdrop-filter: blur(4px);
 }
 
 .vehicle-car-tlo-form-content {
-  margin-top: -32px !important;
+  margin-top: 0 !important;
   padding-bottom: 56px;
+  zoom: 1.35;
 }
 
 .vehicle-car-comp-form-page {
@@ -2123,18 +2140,33 @@ video {
 
 .vehicle-car-comp-form-hero {
   background: transparent !important;
-  padding-bottom: 10px !important;
+  padding-bottom: 0 !important;
+  zoom: 1.35;
 }
 
 .vehicle-car-comp-form-stepper {
   background: rgba(237, 244, 251, 0.94) !important;
-  box-shadow: 0 18px 42px rgba(4, 30, 66, 0.18);
   backdrop-filter: blur(4px);
 }
 
 .vehicle-car-comp-form-content {
-  margin-top: -32px !important;
+  margin-top: 0 !important;
   padding-bottom: 56px;
+  zoom: 1.35;
+}
+
+/*
+  Kartu form pertama tepat di bawah kartu stepper (lihat MultiVehicleFlow.jsx) — sudut
+  atasnya diratakan dan border-atasnya dihapus supaya menyambung rata dengan sisi bawah
+  kartu stepper di atasnya (yang juga rata/tanpa border-bawah), membentuk SATU bidang
+  menyatu alih-alih dua kartu terpisah berjarak.
+*/
+.vehicle-motor-tlo-form-content .vehicle-form-primary-card,
+.vehicle-car-tlo-form-content .vehicle-form-primary-card,
+.vehicle-car-comp-form-content .vehicle-form-primary-card {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: none;
 }
 
 @media (max-width: 768px) {
@@ -2172,15 +2204,18 @@ video {
   }
 
   .vehicle-motor-tlo-form-hero {
-    padding-bottom: 18px !important;
+    padding-bottom: 0 !important;
+    zoom: 1;
   }
 
   .vehicle-car-tlo-form-hero {
-    padding-bottom: 18px !important;
+    padding-bottom: 0 !important;
+    zoom: 1;
   }
 
   .vehicle-car-comp-form-hero {
-    padding-bottom: 18px !important;
+    padding-bottom: 0 !important;
+    zoom: 1;
   }
 
   .property-fire-form-content {
@@ -2194,18 +2229,21 @@ video {
   }
 
   .vehicle-motor-tlo-form-content {
-    margin-top: -20px !important;
+    margin-top: 0 !important;
     padding-bottom: 36px;
+    zoom: 1;
   }
 
   .vehicle-car-tlo-form-content {
-    margin-top: -20px !important;
+    margin-top: 0 !important;
     padding-bottom: 36px;
+    zoom: 1;
   }
 
   .vehicle-car-comp-form-content {
-    margin-top: -20px !important;
+    margin-top: 0 !important;
     padding-bottom: 36px;
+    zoom: 1;
   }
 
   .property-fire-form-card {
