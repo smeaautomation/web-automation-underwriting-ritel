@@ -67,6 +67,7 @@ export default function ProductionFooter() {
           <a href="https://asuransijasindo.co.id/">Website Asuransi Jasindo</a>
           <a href="https://asuransijasindo.co.id/representative-office">Representative Office</a>
           <a href="https://asuransijasindo.co.id/privacy-policy">Pusat Privasi</a>
+          <a href="/spau-digital/">SPAU Digital</a>
         </div>
         <div className="production-footer__certs">
           <img src={PRODUCTION_ASSETS.iso} alt="ISO Jasindo" />

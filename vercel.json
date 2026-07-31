@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/spau-digital",
+      "destination": "/spau-digital/index.html"
+    },
+    {
+      "source": "/spau-digital/",
+      "destination": "/spau-digital/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

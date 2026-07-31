@@ -1,0 +1,2310 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SPAU Digital | Asuransi Jasindo</title>
+<style>@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Montserrat', Arial, Helvetica, sans-serif;
+  color: #152942;
+  background: #edf3f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --navy-950: #0c2039;
+  --navy-900: #12345b;
+  --navy-800: #17446f;
+  --blue-600: #008ccf;
+  --cyan-500: #00afd7;
+  --orange-500: #f5a623;
+  --orange-400: #ffb53f;
+  --ink: #152942;
+  --muted: #607086;
+  --line: #d7e0e9;
+  --surface: #ffffff;
+  --surface-soft: #f7fafc;
+  --danger: #b64242;
+  --shadow: 0 12px 36px rgba(27, 55, 84, 0.09);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 100% 0%, rgba(0, 175, 215, .08), transparent 26rem), #edf3f8; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+a { color: var(--blue-600); }
+
+.app-shell { min-height: 100vh; }
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: 292px;
+  overflow-y: auto;
+  padding: 24px 20px;
+  color: #fff;
+  background:
+    linear-gradient(160deg, rgba(0, 175, 215, .22), transparent 34%),
+    linear-gradient(180deg, #102f53 0%, #0b2038 100%);
+  box-shadow: 12px 0 40px rgba(9, 29, 51, .18);
+}
+.sidebar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 90px;
+  height: 8px;
+  background: linear-gradient(90deg, var(--orange-500), var(--cyan-500));
+}
+.sidebar-brand { display: flex; justify-content: space-between; align-items: center; min-height: 62px; }
+.sidebar-brand img { width: 142px; height: 78px; object-fit: contain; object-position: left center; border-radius: 8px; mix-blend-mode: screen; }
+.sidebar-close { display: none; color: #fff; }
+.document-chip { display: inline-flex; align-items: center; gap: 7px; margin-top: 24px; padding: 7px 11px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.sidebar h1 { margin: 14px 0 3px; font-size: 28px; letter-spacing: -.035em; }
+.sidebar-subtitle { margin: 0 0 22px; color: #b8cae0; font-size: 11px; font-weight: 700; letter-spacing: .075em; }
+.progress-panel { margin-bottom: 18px; padding: 13px; border: 1px solid rgba(255,255,255,.11); border-radius: 14px; background: rgba(255,255,255,.055); }
+.progress-copy { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; color: #cad8e8; font-size: 11px; }
+.progress-copy strong { color: #fff; font-size: 12px; }
+.progress-track { height: 7px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.12); }
+.progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--orange-500), var(--cyan-500)); transition: width .3s ease; }
+.step-nav { display: grid; gap: 5px; }
+.step-nav button { position: relative; display: grid; grid-template-columns: 32px 1fr 20px; align-items: center; gap: 10px; width: 100%; padding: 10px 10px; border: 0; border-radius: 12px; color: #b9cbe0; text-align: left; background: transparent; transition: .18s ease; }
+.step-nav button:hover { background: rgba(255,255,255,.06); color: #fff; }
+.step-nav button.active { color: #fff; background: linear-gradient(90deg, rgba(0,175,215,.2), rgba(255,255,255,.08)); box-shadow: inset 3px 0 var(--orange-500); }
+.step-index { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.06); }
+.step-nav button.active .step-index { color: var(--navy-950); border-color: #fff; background: #fff; }
+.step-nav strong { display: block; font-size: 12px; line-height: 1.25; }
+.step-nav small { display: block; margin-top: 2px; color: #8098b3; font-size: 9px; font-weight: 600; }
+.step-done { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; background: #2c9f75; }
+.sidebar-security { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin-top: 22px; padding: 14px; border-radius: 14px; color: #d7e3ef; background: rgba(255,255,255,.06); }
+.sidebar-security strong, .sidebar-security span { display: block; }
+.sidebar-security strong { margin-bottom: 3px; font-size: 11px; }
+.sidebar-security span { color: #91a8bf; font-size: 9px; line-height: 1.55; }
+
+.main-content { min-height: 100vh; margin-left: 292px; }
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; min-height: 74px; padding: 12px 30px; border-bottom: 1px solid rgba(215,224,233,.85); background: rgba(255,255,255,.88); backdrop-filter: blur(18px); }
+.topbar-title { display: flex; flex-direction: column; }
+.topbar-title span { color: #7b8b9e; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .11em; }
+.topbar-title strong { margin-top: 3px; font-size: 14px; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.save-status { display: inline-flex; align-items: center; gap: 7px; margin-right: 4px; color: #6c7d91; font-size: 10px; font-weight: 600; }
+.menu-button { display: none; margin-right: 10px; }
+.mobile-progress { display: none; height: 3px; background: #dce7f0; }
+.mobile-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--orange-500), var(--cyan-500)); }
+.content-wrap { width: min(1060px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0 52px; }
+.form-intro { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; margin-bottom: 20px; }
+.form-intro h2 { margin: 8px 0 0; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.045em; color: var(--navy-950); }
+.form-step-badge { display: inline-flex; padding: 6px 10px; border-radius: 999px; color: var(--navy-800); background: #dceef7; font-size: 10px; font-weight: 800; letter-spacing: .05em; }
+.source-note { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; padding: 9px 12px; border: 1px solid #d8e4ed; border-radius: 12px; color: #63758a; background: rgba(255,255,255,.72); font-size: 10px; font-weight: 600; }
+.step-stack { display: grid; gap: 16px; }
+
+.hero-form-header { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; min-height: 168px; overflow: hidden; padding: 30px 34px; border-radius: 22px; color: #fff; background: linear-gradient(125deg, #0aa9d4 0%, #078fc6 38%, #153c66 100%); box-shadow: var(--shadow); }
+.hero-form-header::after { content: ''; position: absolute; right: 0; top: 0; width: 38%; height: 9px; background: linear-gradient(90deg, var(--orange-500), #ffd083); clip-path: polygon(9% 0,100% 0,100% 100%,0 100%); }
+.hero-accent { position: absolute; left: -30px; bottom: -48px; width: 160px; height: 95px; border: 12px solid rgba(255,255,255,.13); transform: rotate(-18deg); }
+.hero-form-header p { position: relative; z-index: 1; margin: 0 0 9px; color: #cceef7; font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: .04em; }
+.hero-form-header h2 { position: relative; z-index: 1; margin: 0; max-width: 670px; font-size: clamp(22px, 3vw, 34px); line-height: 1.15; letter-spacing: -.04em; }
+.hero-form-header img { position: relative; z-index: 1; width: 155px; padding: 10px; border-radius: 14px; background: #fff; }
+.source-page-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 28px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, var(--navy-900), #0b7eb4); box-shadow: var(--shadow); }
+.source-page-header h2 { margin: 4px 0 2px; font-size: clamp(18px, 2.4vw, 26px); letter-spacing: -.025em; }
+.source-subtitle { margin: 0; color: #c8e9f4; font-size: 13px; font-weight: 700; letter-spacing: .05em; }
+.eyebrow { margin: 0; color: #9edbeb; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .13em; }
+.source-page-header img { width: 125px; padding: 7px; border-radius: 11px; background: #fff; }
+
+.form-card { padding: 24px; border: 1px solid rgba(205,217,229,.85); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 7px 24px rgba(33, 61, 88, .055); }
+.card-heading { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #e4ebf1; }
+.card-heading h3 { margin: 0; color: var(--navy-900); font-size: 14px; letter-spacing: .015em; }
+.card-heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.form-grid { display: grid; gap: 17px 18px; }
+.form-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.span-1 { grid-column: span 1; }
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.field-label { color: #344b65; font-size: 10.5px; font-weight: 700; line-height: 1.45; }
+.field-label em { margin-left: 3px; color: var(--orange-500); font-style: normal; }
+.field input, .field textarea, .question-answer textarea, .answer-line input, .answer-line textarea, .data-table input { width: 100%; border: 1px solid #ccd8e3; border-radius: 10px; outline: 0; color: var(--ink); background: #fbfdff; transition: border-color .18s, box-shadow .18s, background .18s; }
+.field input, .answer-line input, .data-table input { min-height: 42px; padding: 9px 11px; }
+.field textarea, .question-answer textarea, .answer-line textarea { resize: vertical; padding: 11px 12px; line-height: 1.55; }
+.field input:focus, .field textarea:focus, .question-answer textarea:focus, .answer-line input:focus, .answer-line textarea:focus, .data-table input:focus { border-color: var(--blue-600); background: #fff; box-shadow: 0 0 0 3px rgba(0, 140, 207, .11); }
+.field small { color: #74879a; font-size: 9px; line-height: 1.45; }
+.field-note, .source-footnote { margin: 9px 0 0; color: #6d7c8e; font-size: 9.5px; font-style: italic; }
+.source-footnote.strong { font-style: normal; font-weight: 600; line-height: 1.55; }
+.option-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.option-field legend { margin-bottom: 8px; color: #344b65; font-size: 10.5px; font-weight: 700; }
+.option-grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 8px; }
+.option-card { position: relative; display: flex; align-items: center; gap: 8px; min-height: 41px; padding: 9px 10px; border: 1px solid #d6e0e8; border-radius: 10px; color: #42576e; background: #fbfdff; font-size: 9.5px; font-weight: 600; line-height: 1.35; transition: .16s ease; }
+.option-card:hover { border-color: #a9c2d5; background: #fff; }
+.option-card.selected { color: var(--navy-900); border-color: #7cb9d5; background: #ebf7fb; box-shadow: 0 0 0 2px rgba(0,140,207,.06); }
+.option-card input { position: absolute; opacity: 0; pointer-events: none; }
+.control-mark { display: grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; border: 1.5px solid #9aacbd; border-radius: 5px; color: #fff; background: #fff; }
+.option-card.selected .control-mark, .coverage-choice.selected .control-mark { border-color: var(--blue-600); background: var(--blue-600); }
+.option-field:not(.no-legend) + .field { margin-top: 10px; }
+.no-legend legend { display: none; }
+
+.numbered-question { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+.question-number { display: grid; place-items: center; align-self: start; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: var(--navy-900); font-size: 12px; font-weight: 800; }
+.question-body { min-width: 0; }
+.inline-question-title { margin: 4px 0 17px; color: #213b59; font-size: 13px; line-height: 1.55; }
+.table-wrap { overflow-x: auto; border: 1px solid #d6e0e9; border-radius: 12px; }
+.data-table { width: 100%; min-width: 700px; border-collapse: collapse; }
+.data-table th { padding: 11px 10px; color: #fff; background: var(--navy-900); font-size: 9.5px; text-align: left; vertical-align: middle; }
+.data-table td { padding: 9px 10px; border-top: 1px solid #e0e7ee; color: #394f68; font-size: 9.5px; vertical-align: middle; }
+.data-table tr:nth-child(even) td { background: #f8fbfd; }
+.data-table input { min-height: 36px; padding: 7px 9px; }
+.asset-table td:first-child { width: 62%; line-height: 1.45; }
+.asset-table td small { display: block; margin: 3px 0 0 20px; color: #6b7c8e; font-size: 8.5px; font-style: italic; }
+.construction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.construction-panel { display: grid; gap: 13px; padding: 16px; border: 1px solid #e0e8ef; border-radius: 13px; background: #f9fbfd; }
+.construction-panel h4 { margin: 0; color: var(--navy-900); font-size: 11px; }
+.protection-list { display: grid; gap: 10px; }
+.protection-item { display: grid; grid-template-columns: minmax(140px, .6fr) 1fr .5fr; gap: 12px; align-items: end; padding: 14px; border: 1px solid #e0e7ee; border-radius: 12px; background: #fafcfe; }
+.simple-check { display: flex; align-items: center; gap: 9px; align-self: center; color: #29435e; font-size: 10.5px; font-weight: 700; }
+.simple-check input { position: absolute; opacity: 0; }
+.simple-check span { display: inline-block; width: 19px; height: 19px; border: 1.5px solid #9cafc1; border-radius: 5px; background: #fff; }
+.simple-check input:checked + span { border-color: var(--blue-600); background: var(--blue-600); box-shadow: inset 0 0 0 4px #fff; }
+.long-question-list { display: grid; gap: 13px; }
+.question-answer { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(220px, .8fr); gap: 15px; align-items: start; padding: 14px; border: 1px solid #e0e8ef; border-radius: 12px; background: #fafcfe; }
+.question-answer p { margin: 0; color: #2d455e; font-size: 10.5px; font-weight: 600; line-height: 1.65; }
+.question-answer small { color: #78899a; }
+.question-answer textarea { min-height: 78px; }
+.period-copy { margin: 2px 0 12px; color: #2d455e; font-size: 11px; font-weight: 600; }
+.coverage-block { margin-top: 16px; padding: 17px; border: 1px solid #e0e8ef; border-radius: 14px; background: #fafcfe; }
+.coverage-block:first-of-type { margin-top: 0; }
+.coverage-block h4 { margin: 0 0 11px; color: var(--navy-900); font-size: 11.5px; }
+.coverage-choice { display: flex; gap: 9px; align-items: center; padding: 12px; border: 1px solid #d8e2ea; border-radius: 10px; color: #344d66; background: #fff; font-size: 10px; font-weight: 600; }
+.coverage-choice input { position: absolute; opacity: 0; }
+.legal-card { border-left: 4px solid var(--orange-500); }
+.legal-list { margin: 0; padding-left: 24px; }
+.legal-list li { padding-left: 5px; color: #334a63; font-size: 10.3px; line-height: 1.75; }
+.legal-list li + li { margin-top: 11px; }
+.legal-list.alphabetic { list-style-type: lower-alpha; }
+.consent-copy { margin-top: 16px; padding: 15px; border-radius: 12px; color: #334b64; background: #f1f6fa; font-size: 10px; line-height: 1.75; }
+.signature-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr); gap: 20px; align-items: end; }
+.signature-box { min-width: 0; }
+.signature-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #344b65; font-size: 10.5px; font-weight: 700; }
+.signature-box canvas { display: block; width: 100%; height: 175px; touch-action: none; border: 1px dashed #9fb3c5; border-radius: 12px; background: repeating-linear-gradient(0deg, #fff, #fff 28px, #f1f5f8 29px); }
+.signature-help { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #7b8c9e; font-size: 8.5px; }
+.text-button { padding: 0; border: 0; color: var(--danger); background: none; font-size: 8.5px; font-weight: 700; }
+.signature-date-row { margin-bottom: 20px; }
+.source-note-box { margin-top: 18px; padding: 13px; border-radius: 10px; color: #52687f; background: #f4f7fa; font-size: 9.5px; line-height: 1.55; }
+.supplement-title { padding: 20px 24px; border: 1px solid #d7e3ec; border-radius: 16px; text-align: center; background: #fff; }
+.supplement-title h3 { margin: 0; color: var(--navy-900); font-size: 13px; line-height: 1.5; }
+.supplement-title p { margin: 7px 0 0; color: #617286; font-size: 9.5px; font-style: italic; }
+.industry-section { margin-top: 17px; padding-top: 17px; border-top: 1px solid #e1e8ef; }
+.industry-section.first { margin-top: 0; padding-top: 0; border-top: 0; }
+.industry-section h4 { margin: 0 0 12px; color: var(--navy-900); font-size: 11.5px; line-height: 1.55; }
+.nested-question { margin: 13px 0; padding: 15px; border-left: 3px solid var(--cyan-500); border-radius: 0 12px 12px 0; background: #f4f9fc; }
+.nested-question h5 { margin: 0 0 11px; color: #28445f; font-size: 10.5px; }
+.industry-section .question-answer { margin-top: 8px; }
+.upload-zone { display: grid; place-items: center; min-height: 190px; padding: 25px; border: 1.5px dashed #93b8cd; border-radius: 15px; text-align: center; color: #2e4a65; background: linear-gradient(180deg, #fbfdff, #f1f8fb); transition: .18s ease; }
+.upload-zone:hover { border-color: var(--blue-600); background: #eef9fc; }
+.upload-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.upload-zone strong { margin-top: 10px; font-size: 11.5px; }
+.upload-zone small { margin-top: 5px; color: #76899b; font-size: 9px; }
+.upload-icon { display: grid; place-items: center; width: 55px; height: 55px; border-radius: 16px; color: #fff; background: linear-gradient(140deg, var(--blue-600), var(--cyan-500)); box-shadow: 0 9px 20px rgba(0,140,207,.2); }
+.attachment-list { display: grid; gap: 8px; margin-top: 13px; }
+.attachment-list > div { display: flex; gap: 9px; align-items: center; padding: 10px 12px; border: 1px solid #e0e7ee; border-radius: 10px; background: #fafcfe; }
+.attachment-list span, .attachment-list strong, .attachment-list small { display: block; }
+.attachment-list strong { color: #314a64; font-size: 9.5px; }
+.attachment-list small { margin-top: 2px; color: #8090a1; font-size: 8px; }
+.review-card { border: 0; color: #fff; background: linear-gradient(120deg, var(--navy-900), #0c80b8); }
+.review-complete { display: grid; grid-template-columns: 60px 1fr; gap: 16px; align-items: center; }
+.review-complete > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--navy-900); background: #fff; }
+.review-complete p { margin: 0 0 5px; color: #bfe6f1; font-size: 9.5px; }
+.review-complete h3 { margin: 0; font-size: 16px; line-height: 1.45; }
+
+.navigation-bar { position: sticky; bottom: 14px; z-index: 20; display: flex; gap: 10px; align-items: center; margin-top: 22px; padding: 12px; border: 1px solid rgba(208,220,230,.88); border-radius: 16px; background: rgba(255,255,255,.9); box-shadow: 0 14px 36px rgba(29,53,79,.14); backdrop-filter: blur(14px); }
+.navigation-bar .danger { margin-left: auto; }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 42px; padding: 10px 14px; border: 1px solid transparent; border-radius: 10px; font-size: 10px; font-weight: 700; transition: .16s ease; }
+.button.primary { color: #fff; background: linear-gradient(120deg, var(--navy-900), #0b86bd); box-shadow: 0 7px 16px rgba(20,61,98,.18); }
+.button.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(20,61,98,.23); }
+.button.ghost { color: #41576e; border-color: #d7e1e9; background: #fff; }
+.button.ghost:hover { border-color: #aec3d3; background: #f9fbfd; }
+.button.compact { min-height: 36px; padding: 8px 10px; font-size: 9px; }
+.button.danger { color: var(--danger); }
+.icon-button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #d8e2e9; border-radius: 10px; color: #385069; background: #fff; }
+.toast { position: fixed; top: 20px; left: 50%; z-index: 100; display: flex; align-items: center; gap: 8px; transform: translateX(-50%); padding: 11px 15px; border-radius: 12px; color: #fff; background: #1e795d; box-shadow: 0 12px 30px rgba(23,75,59,.25); font-size: 10px; font-weight: 700; animation: toast-in .25s ease; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+.backdrop { display: none; }
+
+@media (max-width: 1100px) {
+  .sidebar { width: 260px; }
+  .main-content { margin-left: 260px; }
+  .content-wrap { width: min(100% - 34px, 960px); }
+  .topbar { padding-inline: 20px; }
+  .option-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+}
+
+@media (max-width: 860px) {
+  .sidebar { transform: translateX(-105%); transition: transform .22s ease; }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-close { display: grid; }
+  .backdrop { position: fixed; inset: 0; z-index: 35; display: block; border: 0; background: rgba(8,25,43,.42); backdrop-filter: blur(2px); }
+  .main-content { margin-left: 0; }
+  .menu-button { display: grid; }
+  .topbar { min-height: 66px; }
+  .mobile-progress { display: block; position: sticky; top: 66px; z-index: 29; }
+  .content-wrap { width: min(100% - 28px, 760px); padding-top: 24px; }
+  .save-status { display: none; }
+  .hero-form-header { grid-template-columns: 1fr; }
+  .hero-form-header img { width: 130px; }
+  .question-answer { grid-template-columns: 1fr; }
+  .signature-layout { grid-template-columns: 1fr; }
+  .protection-item { grid-template-columns: 1fr 1fr; }
+  .protection-item .simple-check { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .topbar-actions .button { width: 36px; padding: 0; font-size: 0; }
+  .topbar-actions .button svg { width: 18px; height: 18px; }
+  .content-wrap { width: min(100% - 20px, 580px); }
+  .form-intro { align-items: flex-start; }
+  .source-note { display: none; }
+  .form-card { padding: 18px 15px; border-radius: 16px; }
+  .hero-form-header { min-height: 190px; padding: 26px 21px; border-radius: 17px; }
+  .hero-form-header h2 { font-size: 22px; }
+  .source-page-header { padding: 20px; border-radius: 16px; }
+  .source-page-header img { display: none; }
+  .form-grid.two, .form-grid.three, .construction-grid { grid-template-columns: 1fr; }
+  .span-2, .span-3 { grid-column: span 1; }
+  .option-grid { grid-template-columns: 1fr !important; }
+  .numbered-question { grid-template-columns: 30px minmax(0,1fr); gap: 9px; }
+  .question-number { width: 30px; height: 30px; }
+  .protection-item { grid-template-columns: 1fr; }
+  .protection-item .simple-check { grid-column: auto; }
+  .navigation-bar { bottom: 7px; display: grid; grid-template-columns: 1fr 1fr; padding: 9px; }
+  .navigation-bar .danger { display: none; }
+  .navigation-bar .button:last-child { grid-column: 2; }
+  .button { padding-inline: 10px; }
+  .supplement-title { padding: 17px 14px; }
+  .review-complete { grid-template-columns: 1fr; }
+  .review-complete > span { width: 48px; height: 48px; }
+}
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; }
+  .sidebar, .topbar, .mobile-progress, .form-intro, .navigation-bar, .toast, .signature-help, .text-button { display: none !important; }
+  .main-content { margin: 0; }
+  .content-wrap { width: 100%; padding: 0; }
+  .step-stack { gap: 8px; }
+  .form-card, .hero-form-header, .source-page-header, .supplement-title { break-inside: avoid; box-shadow: none; }
+  .form-card { padding: 13px; border-radius: 8px; }
+  .hero-form-header { min-height: auto; padding: 18px; border-radius: 8px; }
+  .source-page-header { padding: 15px; border-radius: 8px; }
+  .field input, .field textarea, .question-answer textarea, .data-table input { border-color: #9ea9b4; background: #fff; }
+  .option-card { min-height: 32px; padding: 6px 8px; }
+  .signature-box canvas { height: 120px; }
+}
+
+.source-contact-strip { display: flex; flex-wrap: wrap; gap: 9px 18px; align-items: center; padding: 12px 18px; border-radius: 12px; color: #b56e00; background: linear-gradient(90deg, #fff7e8, #fff); font-size: 8.5px; font-weight: 700; }
+.source-contact-strip span::before { content: '•'; margin-right: 6px; color: var(--orange-500); }
+
+/* Smart-form enhancements */
+.nav-group-label {
+  display: block;
+  margin: 17px 10px 6px;
+  color: #6f89a4;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.nav-group-label:first-child { margin-top: 2px; }
+.routing-card {
+  border-color: rgba(0, 140, 207, .24);
+  background:
+    linear-gradient(135deg, rgba(0,175,215,.055), transparent 48%),
+    #fff;
+}
+.routing-card .card-heading h3 { font-size: 15px; }
+.conditional-card { border-top: 4px solid var(--cyan-500); }
+.route-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 15px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  color: #245a73;
+  background: #eaf7fb;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.route-result svg { flex: 0 0 auto; margin-top: 1px; }
+.branch-placeholder {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 20px;
+  border: 1px dashed #abc1d1;
+  border-radius: 15px;
+  color: #4a627a;
+  background: rgba(255,255,255,.58);
+}
+.branch-placeholder > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--blue-600), var(--cyan-500));
+}
+.branch-placeholder strong { display: block; color: var(--navy-900); font-size: 11px; }
+.branch-placeholder p { margin: 4px 0 0; font-size: 9.5px; line-height: 1.55; }
+.conditional-fields { margin-top: 18px; padding-top: 18px; border-top: 1px solid #e3ebf1; }
+.validation-summary {
+  margin-bottom: 16px;
+  padding: 14px 17px;
+  border: 1px solid #efc4c4;
+  border-left: 4px solid #c54b4b;
+  border-radius: 13px;
+  color: #7b3030;
+  background: #fff7f7;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.validation-summary strong { display: block; margin-bottom: 5px; }
+.validation-summary ul { margin: 0; padding-left: 17px; }
+.field.has-error input,
+.field.has-error textarea,
+.option-field.has-error .option-card,
+.has-error-block {
+  border-color: #cf6868;
+  background: #fffafa;
+}
+.field.has-error input:focus,
+.field.has-error textarea:focus { box-shadow: 0 0 0 3px rgba(198,72,72,.11); }
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #b43f3f !important;
+  font-size: 8.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.45;
+}
+.block-error { margin-top: 9px; }
+.has-error-block { padding: 16px; border: 1px solid #cf6868; border-radius: 12px; }
+.summary-section {
+  overflow: hidden;
+  border: 1px solid rgba(205,217,229,.9);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(33,61,88,.055);
+}
+.summary-section > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 21px;
+  color: #fff;
+  background: linear-gradient(120deg, var(--navy-900), #0b7eb4);
+}
+.summary-section h3 { margin: 0; font-size: 13px; }
+.summary-section header span {
+  padding: 5px 8px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
+  background: rgba(255,255,255,.1);
+}
+.summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.summary-item {
+  min-width: 0;
+  padding: 14px 18px;
+  border-right: 1px solid #e6edf2;
+  border-bottom: 1px solid #e6edf2;
+}
+.summary-item:nth-child(even) { border-right: 0; }
+.summary-item span,
+.summary-item strong { display: block; overflow-wrap: anywhere; }
+.summary-item span { color: #738397; font-size: 8.5px; line-height: 1.45; }
+.summary-item strong { margin-top: 5px; color: #263e57; font-size: 9.7px; line-height: 1.55; white-space: pre-wrap; }
+
+@media (max-width: 640px) {
+  .branch-placeholder { grid-template-columns: 38px 1fr; padding: 15px; }
+  .branch-placeholder > span { width: 38px; height: 38px; }
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-item { border-right: 0; }
+}
+
+@media print {
+  .validation-summary, .branch-placeholder, .route-result { display: none !important; }
+  .summary-section { break-inside: auto; box-shadow: none; }
+  .summary-section > header { color: #111; background: #fff; border-bottom: 2px solid #111; }
+  .summary-section header span { color: #111; border-color: #999; }
+}
+
+
+/* UX v3: simulation, multi-currency, address copy, summary editing */
+.simulation-control { position: relative; }
+.button.magic { color: #fff; border-color: #df8d0f; background: linear-gradient(120deg, #f5a623, #e78208); box-shadow: 0 7px 17px rgba(220,126,7,.22); }
+.button.magic:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(220,126,7,.28); }
+.simulation-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(340px, calc(100vw - 28px)); overflow: hidden; padding: 8px; border: 1px solid #d5e0e9; border-radius: 15px; background: #fff; box-shadow: 0 18px 50px rgba(22,49,76,.22); }
+.simulation-menu::before { content: ''; position: absolute; top: -6px; right: 24px; width: 12px; height: 12px; transform: rotate(45deg); border-top: 1px solid #d5e0e9; border-left: 1px solid #d5e0e9; background: #fff; }
+.simulation-menu header { padding: 10px 11px 8px; }
+.simulation-menu header strong, .simulation-menu header span { display: block; }
+.simulation-menu header strong { color: var(--navy-900); font-size: 11px; }
+.simulation-menu header span { margin-top: 3px; color: #718298; font-size: 8.5px; line-height: 1.45; }
+.simulation-option { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 11px; color: #29435e; text-align: left; background: transparent; }
+.simulation-option:hover { background: #f1f7fb; }
+.simulation-option > span:first-child { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, var(--navy-900), var(--cyan-500)); }
+.simulation-option strong, .simulation-option small { display: block; }
+.simulation-option strong { font-size: 9.5px; }
+.simulation-option small { margin-top: 3px; color: #7b8b9c; font-size: 7.8px; }
+.simulation-note { margin: 6px 10px 8px; padding-top: 8px; border-top: 1px solid #e6edf2; color: #8795a4; font-size: 7.8px; line-height: 1.45; }
+.currency-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 13px 14px; border: 1px solid #dbe5ed; border-radius: 12px; background: #f7fafc; }
+.currency-toolbar label { display: flex; flex-direction: column; gap: 6px; color: #344b65; font-size: 9px; font-weight: 700; }
+.currency-toolbar select { min-width: 235px; min-height: 40px; padding: 8px 35px 8px 10px; border: 1px solid #cbd8e3; border-radius: 10px; outline: none; color: var(--ink); background: #fff; }
+.currency-toolbar p { margin: 0; max-width: 460px; color: #718196; font-size: 8.5px; line-height: 1.5; }
+.currency-input { display: grid; grid-template-columns: auto minmax(120px,1fr); align-items: stretch; min-width: 210px; }
+.currency-input span { display: grid; place-items: center; min-width: 46px; padding: 0 9px; border: 1px solid #ccd8e3; border-right: 0; border-radius: 10px 0 0 10px; color: var(--navy-800); background: #eaf3f8; font-size: 9px; font-weight: 800; }
+.currency-input input { border-radius: 0 10px 10px 0; }
+.currency-total { display: grid; grid-template-columns: auto minmax(120px,1fr); align-items: center; min-height: 42px; overflow: hidden; border: 1px solid #aac3d4; border-radius: 10px; color: var(--navy-900); background: #eef7fb; font-weight: 800; }
+.currency-total span { align-self: stretch; display: grid; place-items: center; min-width: 46px; padding: 0 9px; border-right: 1px solid #aac3d4; font-size: 9px; }
+.currency-total strong { padding: 9px 11px; font-size: 10px; overflow-wrap: anywhere; }
+.copy-address-row { display: flex; justify-content: flex-end; margin-top: 13px; }
+.copy-address-button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 8px 11px; border: 1px solid #bfd3e1; border-radius: 10px; color: var(--navy-800); background: #f5fafc; font-size: 9px; font-weight: 700; }
+.copy-address-button:hover:not(:disabled) { border-color: var(--blue-600); background: #edf8fc; }
+.copy-address-button.active { color: #19765c; border-color: #9bcdbb; background: #effaf6; }
+.summary-header-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.summary-actions { display: flex; align-items: center; gap: 7px; }
+.summary-status { padding: 5px 8px; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; font-size: 7.8px; font-weight: 800; }
+.summary-status.complete { color: #fff; background: rgba(28,150,105,.45); }
+.summary-status.incomplete { color: #fff; background: rgba(190,82,82,.52); }
+.summary-edit { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; color: #fff; background: rgba(255,255,255,.1); font-size: 7.8px; font-weight: 800; }
+.summary-edit:hover { background: rgba(255,255,255,.2); }
+.summary-empty { padding: 15px 18px; color: #7d8b9b; font-size: 9px; font-style: italic; }
+.review-alert { display: flex; align-items: center; gap: 9px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; color: #704a08; background: #fff5dd; font-size: 8.5px; font-weight: 650; }
+@media (max-width: 640px) {
+  .simulation-menu { position: fixed; top: 62px; right: 10px; left: 10px; width: auto; }
+  .simulation-menu::before { display: none; }
+  .currency-toolbar { align-items: stretch; }
+  .currency-toolbar label, .currency-toolbar select { width: 100%; min-width: 0; }
+  .currency-input, .currency-total { min-width: 175px; }
+  .summary-section > header { align-items: flex-start; }
+  .summary-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+@media print {
+  .simulation-control, .copy-address-row, .summary-edit { display: none !important; }
+}
+
+
+
+/* =========================================================
+   INTERNAL WORKSPACE THEME — aligned with the underwriting
+   retail portal: #004B78 primary, white sidebar, subtle cards.
+   ========================================================= */
+:root {
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --navy-950: #041E42;
+  --navy-900: #004B78;
+  --navy-800: #004B78;
+  --blue-600: #004B78;
+  --cyan-500: #1D94C5;
+  --orange-500: #F2A62A;
+  --orange-400: #F7B84B;
+  --ink: #041E42;
+  --muted: #5F7A99;
+  --line: #D9E1EA;
+  --surface: #FFFFFF;
+  --surface-soft: #F6F8FA;
+  --shadow: 0 8px 20px rgba(4, 30, 66, .06);
+  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+}
+body { background: #fff; color: #041E42; }
+.app-shell { padding-top: 72px; background: #fff; }
+.portal-header {
+  position: fixed; inset: 0 0 auto 0; z-index: 70; height: 72px;
+  display: grid; grid-template-columns: minmax(270px, auto) minmax(260px, 1fr) auto;
+  align-items: center; gap: 24px; padding: 0 34px;
+  color: #fff; background: #004B78; box-shadow: 0 2px 12px rgba(4,30,66,.12);
+}
+.portal-brand { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.portal-danantara { color: #fff; font-size: 14px; font-weight: 900; line-height: .95; letter-spacing: -.03em; }
+.portal-danantara span { display: block; margin-top: 4px; font-size: 8px; font-weight: 700; letter-spacing: .2em; opacity: .84; }
+.portal-brand-divider { width: 1px; height: 34px; background: rgba(255,255,255,.3); }
+.portal-jasindo-logo { display: flex; align-items: center; height: 47px; padding: 3px 9px; border-radius: 7px; background: #fff; }
+.portal-jasindo-logo img { width: 86px; height: 40px; object-fit: contain; }
+.portal-nav { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.portal-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 15px; border: 0; border-radius: 5px; color: #fff; background: rgba(0,34,68,.2); font-size: 13px; font-weight: 700; }
+.portal-nav button.active { background: #F2A62A; }
+.portal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.portal-access { display: flex; align-items: baseline; gap: 7px; min-height: 42px; padding: 0 12px; border: 1px solid rgba(255,255,255,.24); border-radius: 5px; background: rgba(255,255,255,.11); }
+.portal-access span { font-size: 9px; font-weight: 800; text-transform: uppercase; opacity: .72; }
+.portal-access strong { font-size: 12px; }
+.portal-language { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 11px; border-radius: 5px; background: rgba(0,34,68,.2); font-size: 11px; font-weight: 800; }
+.flag-id { width: 19px; height: 19px; border-radius: 50%; background: linear-gradient(#EF2B2D 0 50%,#fff 50% 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.portal-user { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 10px 4px 5px; border-radius: 5px; background: rgba(0,34,68,.2); }
+.portal-avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: #004B78; background: #fff; font-size: 11px; font-weight: 900; }
+.portal-user strong,.portal-user small { display: block; }
+.portal-user strong { font-size: 11px; line-height: 1.2; }
+.portal-user small { margin-top: 2px; color: rgba(255,255,255,.72); font-size: 8px; }
+
+.sidebar {
+  top: 72px; bottom: 0; width: 270px; padding: 18px 12px 12px;
+  display: flex; flex-direction: column; color: #041E42;
+  border-right: 1px solid #D9E1EA; background: #fff; box-shadow: none;
+}
+.sidebar::before { display: none; }
+.sidebar-brand { display: none; }
+.document-chip { align-self: flex-start; margin: 0 8px 10px; padding: 5px 9px; border-color: #CFE0EE; color: #004B78; background: #EEF5FA; font-size: 10px; letter-spacing: .05em; }
+.sidebar h1 { margin: 0 8px 2px; color: #041E42; font-size: 19px; letter-spacing: -.025em; }
+.sidebar-subtitle { margin: 0 8px 15px; color: #5F7A99; font-size: 9px; letter-spacing: .06em; }
+.progress-panel { margin: 0 0 13px; padding: 11px; border: 1px solid #D9E1EA; border-radius: 10px; background: #F6F8FA; }
+.progress-copy { color: #5F7A99; }
+.progress-copy strong { color: #004B78; }
+.progress-track { background: #DCE7F0; }
+.progress-track span { background: #F2A62A; }
+.step-nav { flex: 1; overflow-y: auto; gap: 4px; padding-right: 2px; }
+.nav-group-label { margin: 13px 10px 5px; color: #9AAAC0; font-size: 8px; letter-spacing: .14em; }
+.step-nav button { grid-template-columns: 29px 1fr 18px; gap: 9px; min-height: 40px; padding: 7px 9px; border-radius: 6px; color: #004B78; }
+.step-nav button:hover { color: #004B78; background: #EEF5FA; }
+.step-nav button.active { color: #fff; background: #004B78; box-shadow: none; }
+.step-index { width: 27px; height: 27px; border-color: #CFE0EE; border-radius: 6px; color: #004B78; background: #EEF5FA; }
+.step-nav button.active .step-index { color: #004B78; border-color: #fff; background: #fff; }
+.step-nav strong { font-size: 11px; }
+.step-nav small { color: #9AAAC0; font-size: 8px; }
+.step-nav button.active small { color: rgba(255,255,255,.72); }
+.step-done { color: #004B78; background: #fff; }
+.sidebar-profile { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border: 1px solid #D9E1EA; border-radius: 10px; background: #fff; box-shadow: var(--shadow); }
+.sidebar-profile > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; color: #fff; background: #004B78; font-size: 12px; font-weight: 900; }
+.sidebar-profile strong,.sidebar-profile small { display: block; }
+.sidebar-profile strong { color: #041E42; font-size: 11px; }
+.sidebar-profile small { margin-top: 3px; color: #004B78; font-size: 9px; font-weight: 700; }
+.sidebar-security { margin-top: 8px; padding: 10px; border: 1px solid #E3EAF2; border-radius: 8px; color: #304B68; background: #F8FAFC; }
+.sidebar-security strong { color: #041E42; }
+.sidebar-security span { color: #5F7A99; }
+
+.main-content { min-height: calc(100vh - 72px); margin-left: 270px; background: #fff; }
+.topbar { top: 72px; min-height: 64px; padding: 10px 22px; border-bottom: 1px solid #D9E1EA; background: rgba(255,255,255,.97); backdrop-filter: blur(12px); }
+.topbar-title span { color: #9AAAC0; font-size: 9px; }
+.topbar-title strong { color: #041E42; font-size: 13px; }
+.content-wrap { width: min(1100px, calc(100% - 44px)); padding: 22px 0 44px; }
+.form-intro { margin-bottom: 14px; }
+.form-intro h2 { color: #041E42; font-size: clamp(22px,2.6vw,30px); }
+.form-step-badge { color: #004B78; background: #EEF5FA; }
+.source-note { border-color: #D9E1EA; border-radius: 8px; color: #5F7A99; background: #fff; }
+.step-stack { gap: 12px; }
+.hero-form-header,.source-page-header { border-radius: 12px; color: #fff; background: #004B78; box-shadow: none; }
+.hero-form-header { min-height: 146px; padding: 26px 28px; }
+.hero-form-header::after { height: 6px; background: #F2A62A; clip-path: none; }
+.hero-accent { display: none; }
+.hero-form-header p,.source-subtitle,.eyebrow { color: rgba(255,255,255,.78); }
+.hero-form-header img,.source-page-header img { border: 1px solid rgba(255,255,255,.2); border-radius: 8px; }
+.source-page-header { padding: 19px 22px; }
+.form-card { padding: 19px; border: 1px solid #D9E1EA; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(4,30,66,.035); }
+.card-heading { margin-bottom: 16px; padding-bottom: 12px; border-color: #E3EAF2; }
+.card-heading h3 { color: #041E42; font-size: 13px; }
+.card-heading p { color: #5F7A99; }
+.field input,.field textarea,.question-answer textarea,.answer-line input,.answer-line textarea,.data-table input { border-color: #D9E1EA; border-radius: 8px; color: #041E42; background: #fff; }
+.field input:focus,.field textarea:focus,.question-answer textarea:focus,.answer-line input:focus,.answer-line textarea:focus,.data-table input:focus { border-color: #004B78; box-shadow: 0 0 0 3px rgba(0,75,120,.1); }
+.option-card { border-color: #D9E1EA; border-radius: 8px; color: #304B68; background: #fff; }
+.option-card:hover { border-color: #AFC6DC; background: #F8FAFC; }
+.option-card.selected { color: #004B78; border-color: #B8D7EF; background: #F1F8FE; box-shadow: none; }
+.option-card.selected .control-mark,.coverage-choice.selected .control-mark { border-color: #004B78; background: #004B78; }
+.routing-card { border-color: #B8D7EF; background: #F8FBFE; }
+.conditional-card { border-top: 3px solid #F2A62A; }
+.route-result { color: #004B78; background: #EEF5FA; }
+.branch-placeholder { border-color: #AFC6DC; color: #304B68; background: #F8FAFC; }
+.branch-placeholder > span,.upload-icon { background: #004B78; }
+.review-card { background: #004B78; }
+.summary-section { border-color: #D9E1EA; border-radius: 12px; box-shadow: none; }
+.summary-section > header { background: #004B78; }
+.summary-status.complete { background: rgba(28,150,105,.55); }
+.summary-status.incomplete { background: rgba(242,166,42,.65); }
+.button { border-radius: 7px; }
+.button.primary { background: #004B78; box-shadow: none; }
+.button.primary:hover { background: #003D63; box-shadow: none; }
+.button.ghost { color: #304B68; border-color: #D9E1EA; background: #fff; }
+.button.ghost:hover { border-color: #AFC6DC; background: #F6F8FA; }
+.button.magic { color: #fff; border-color: #E39A21; background: #F2A62A; box-shadow: none; }
+.button.magic:hover { background: #E99B20; box-shadow: none; }
+.simulation-menu { border-color: #D9E1EA; border-radius: 10px; box-shadow: 0 16px 38px rgba(4,30,66,.16); }
+.simulation-option > span:first-child { background: #004B78; }
+.navigation-bar { bottom: 10px; border-color: #D9E1EA; border-radius: 10px; background: rgba(255,255,255,.96); box-shadow: 0 10px 26px rgba(4,30,66,.1); }
+.single-signature-confirm { display: flex; align-items: center; gap: 8px; margin-top: 15px; padding: 10px 12px; border: 1px solid #CFE0EE; border-radius: 8px; color: #004B78; background: #EEF5FA; font-size: 10px; font-weight: 700; }
+.signature-box canvas { border-color: #AFC6DC; border-radius: 8px; background: repeating-linear-gradient(0deg,#fff,#fff 28px,#F1F5F8 29px); }
+.toast { top: 82px; background: #19765C; }
+
+@media (max-width: 1100px) {
+  .portal-header { grid-template-columns: auto 1fr auto; padding-inline: 20px; }
+  .portal-danantara,.portal-brand-divider { display: none; }
+  .sidebar { width: 250px; }
+  .main-content { margin-left: 250px; }
+}
+@media (max-width: 860px) {
+  .portal-header { height: 64px; grid-template-columns: auto 1fr auto; gap: 10px; padding: 0 12px; }
+  .portal-nav { display: none; }
+  .portal-access,.portal-user div { display: none; }
+  .portal-jasindo-logo { height: 42px; }
+  .portal-jasindo-logo img { width: 74px; height: 34px; }
+  .app-shell { padding-top: 64px; }
+  .sidebar { top: 64px; width: 270px; box-shadow: 12px 0 34px rgba(4,30,66,.16); }
+  .sidebar-brand { display: flex; min-height: 36px; justify-content: flex-end; }
+  .sidebar-close { display: grid; color: #004B78; }
+  .main-content { margin-left: 0; min-height: calc(100vh - 64px); }
+  .topbar { top: 64px; }
+  .mobile-progress { top: 128px; }
+}
+@media (max-width: 640px) {
+  .portal-language { display: none; }
+  .portal-header { grid-template-columns: 1fr auto; }
+  .portal-actions { justify-content: flex-end; }
+  .content-wrap { width: min(100% - 20px,580px); }
+  .form-card { padding: 16px 14px; }
+  .hero-form-header { padding: 22px 18px; }
+}
+@media print {
+  .portal-header { display: none !important; }
+  .app-shell { padding-top: 0; }
+  .sidebar { top: 0; }
+  .main-content { min-height: auto; }
+}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useEffect, useMemo, useRef, useState } = React;
+
+const LOGO_DATA = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCADSATsDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikJ2g8007gMk/rQtxX7D6KhjckE4OM96cHBONxqW5WulcG7O0tCSiiiqGFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFB4GaACioy5K9DzUTuYQTI5CH+Itih6bibVn5FmivOfir+0/8ABX4NWP2rx349srZvM2GFJxI6n3VcmvEfEn/BWn4A2cgj0LSdZ1Ed2jiEf869vAcOZ7mkebC4eUl6WPj848QODsgq+yx2Npwn2cv8rn1pRXyFp/8AwVy+Cd7L5Or+FtasoccXOzcPyFetfCj9tX9nn4sSiw8PfEi0gupBlbW+YwS/lKAKvHcL8Q5dDnr4aSXff8jnyjxK4Gz3EfV8DjoTn2vb8XZHsdFUre9trqEXNvdeZGy5QxuCG+hqz5gGcuOOuTXgtM+4jKMoqSe/4+ncVcck1DPcx2qGa5m2JjkuQAv1NKwaWMsrEbuntXH/ABysTf8Awf8AEdq0UkhGjXDKIydxkWMldvoSa4sfinhsHVqU1eUIt2726X8zfDU1UrQpyduZ29PMPHHx4+GPw/tDd+JPFVqn+wswJ/IVL8JPi54X+Mfh5/E3hTz/ALMk7wn7RHsO4GvhHwl+zp8a/H6i60TwReeWf+Xi/wD3f/jpr7C/Y/8AhR4r+Enw0k8PeMLSOC7lvpZiqSbgATX5LwbxzxXxJnrpYzA+xod2n+Z95xJw1w7keVqWGxKq17rT/gHr46UUDgUV+zn56FFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFB6UUHpzQBA28wnEoyT1zXnH7R/hf43+KvAw0b4I+I7DTNRmO24ur8MdkR6lSvIb3r0orH0C8D2pisrA43HB5zWlDFTwtZTik30T6nDmWX0sywE8JUk4xl1TtL7z4o8J/8ABJIaxqD+I/i58XLm71KZt1w9nGCc+pduSa65/wDgk1+zr5PlNrWutJ/eFypH8q+j/Evj/wAG+DbV5vE3iSytE7i4uAD+VeU+Kf2+fgx4fGNNa61QellFn+dbZv4v4jKffxeYqil00i/uWp8llXgDwfi6fs6GV+2/vT5pP72z5y+K3/BI7xVoscmp/Cbxpb3yiMs1nqqtGxf0Vk6Cvk/xv4B8YfC/xXN4O8aaJJpuo2ozJE8bfL/uN91vwr9Cda/4KT6OqCLRfh5OJB0a6vkA/SvFf2jP2hv+GkPD58JeJfh1p1q/nB7W9hWQXUQ9uePwrDJfpa8IZfifq+Y4n28PKDb/ACR8zxj9CrNs5wssVw7R+r1l9mU0ov8AG6Ob/ZP/AOChnjn4PXdt4W+JN3Nq3hZX2PLIheezHYZJywr9GfBvjLw58QPDdv4s8Lail5Y3tussM8Tj5/Y+hr8mofhJ4ZX5pGvTg5BZq9G+G/xX+IXwl8LP4K8C+LLyy0+W583bG7Ps+gJ4r4zj36Q/hHmNX6xk0Krr9YKHLH729z77wd8C/HPh2m8DxHOk8Mv4b5+ecPklsfpH4h8XaD4Ys2u/EGqQ2kSAFpJX2qP1zXlnh39q3wx8Tfi7p/wv8E2JvbOUXJ1K8kT5AqRfJs7NuPrXxHeah4q8Y6iIr+5vtQupv4JNzufyya+yP2Mv2cL34XaPN408WKv9oapDG0cLLzAmOh/2vWvy/h7xI4i48z6ng8vw/s8PBp1JSV9FurrTU/eM74MyfhHLp1cbX567VopaWff0Pe1hWMbYYlX3pyIBglVyB1HapQqkdKjykfLHj1OK/fVBqNos/KG48/NJktFRiRSnyyAj1DUeao4aUKcfdLDNVf3rDurXJKKh8wKNnmc46ZpfMEa5aTj3NOz1BXdtCWimFiVJ34x7im+chQMDwfukt1pXQXJaKhDMhAzlf726k8xR8ouMnPy7iBmhPmvboLmta+lyeimKwJ+/+tNVixxuwfQMKSldXHcloqGOTzPmEu4dwKeS+D83emm3e62C6drdR9FHWimMKKKKACiiigAooooAKKKKACiiigAooooAKKKDwM0AQyN5UbSNwAOpNfNf7Sf7bkfg64n8F/DGWG41GP5Lu8bmO2PqP7xrc/be+OF38N/B8Ph/wxqqwavfPyUJzGn97jkV8QP9okkO8GR5DuwvrX86eLfiXicoqSybLH77tzS6xv0Xmj9g8PeBqGaRjmGYK9PWy9Or8uxf8S+K/EHjTVJNX8R6rLe3Mx3nznJCD0GelUraCeYYtmaT6Hd/6CK+hf2c/wBiy+8cW1t4x+JTy2+m3MUb2unq2HmUjPzHqB7V9UeDfg98NvA9kLTwx4SsrYD+NIgzfma/POHPB7iTi2CxuYVXTi/tSvKX3M+wzrxKyPIpvDYKkpNdY2SPz50D4L/FbXU26F4D1O4H+xbbB/49XUab+xp8e9VhKL4LaIEci6cL/Kv0JSGFF2pGAMdAKUxoE2hBj0xX6fhPo/cOxh/tWInN91aP+Z8VivF3Nq1SU6eHgr97v/I/NP41/AX4i/AXwevjjx7o8Mdj5mxjBMWZP96vG9T+MFmvOnaUT/vGv0Y/4KK6PBqf7JHjC4VV32ttBcB8cqEmjZsfVQQfYkV+TcWtwsOcfjX9BeFv0ZfCjMsDPF4zDzqTjLls5vl2T9fxP448e/pMeL/DGf08DleJjRpzjzXjBc27Vrt+R+q/7D/gT4U6v8I9D+MHhjwysd/eW7/app38wiRHkjIXPTkfpXvSzLvAdVAK5k4/Kvl//gkt4sj179nGTRFnZn0zU5lKlshQ7luPTJ3n6knvX1PJFE4I8scjnjrWuY8P5dwtmdfAYKkqdOMmkkrel++h+j8HcTZlxbwpg80x1RzqTpK7fcmUggEelfKH/BRH4m+BPhsNFvfiX+2Lq3w902W2mjPhnw5aI+oa1Izgq0T4MiMER1AA27j619XDG3g9RXxL+2N+w/8AtNeKf24/CX7bX7Ol/wCE9TuNA8Mf2Re+HfGPnFM+fNKJIzEcKf3g568CtsuVJ4n947I782ddYT91G78jxv8AYC/b0+KOvfto+If2Z9L+JniXxj4UvPDr3vhS58aaK1pf2s0UDy4kLANIrYHJ64rmv2bP2pPH3xn+LfiPwT+2b+1/4v8AhV8T7fxfc22i+GIbWOz0tbJBuSNRKu2ZixlXcx6Kg7CvdvhF+wR+2ZZft2p+278aviJ4JvLmXw/dWUWi6NFcwpYsYJYreFPMQh0HmLukb5zt71iftQfsg/8ABR39s/4YTfs/fGPSvg7YWFzexNceNtLju2vooI5xJ+6UnKM4Qg4IyD717rrYF4hq8Fdb3X+R81RoZnDDJuM2/Q634m/tJfGbw5/wWL8B/s5aV49uB4L1b4WnU7/TfLiMU939tkTeHxn7oAz6Crn/AAUg/aO+MHwf/aX/AGdvAHw58ZTafpnjL4l6dp/iOzjtw32y0a4iDozcbAQSDjqCayf2xP8Agn/+0Rrn7Rvw3/a//ZN+IWh2/if4f+GI9Cu9N8TmTyNTtEdpeXXJDMX5PfAzXLfEb/gn/wD8FAv2mP2i/hX+0X+0D8XPBFtF4B8eafq8fhDQYboQQWsEwkmKSSoWkuGES4zxhjyK56dPAtwqOSsk7rq2b15ZmoVKUYyvKpzJ9o9jBk+IX7cf7Tv/AAUW+KH7K3gD9oabwr4G8Pi2n1C+tbKJ7y1ikDlFtn6gl4yp5HGa6j9qv4kfDL4Ja7pfgP4v/wDBQ3x2b+y0e2tLfwp4NtYjfrNGNn2ucxhpW3tywduT617J+zl+xp8Q/g9+258Zf2mNc17SZ9I+Itvp0ek2lnJKbiI2xmLecrRhV5lH3Sa8f8PfsK/tufs3/tnfFT9o/wDZ51D4e+J9P+Kd4LiQeLHuUm0vEpcRhocFlAPAHFTGvhpV9LWSXb/Ic8LmMcPbW5wn7H/7f3x8+Kf7L/7RnhPW/iPqGo658NfC+pXnhXxVqOji1vAq2UsyGaL/AJ6KSmCeePYVo/sq+C/28v2y/wBjKH9oj4j/ALZOqaNqraJdS+FbDw1ZRRIrwiSNWuSuPOLNEDls/eNdP+z7/wAEy/2ovANp+0Fc/Fn4n+Gtd1f4weGbyzs9R09JIY4rmW1MA82PywFUcfdzwMYr6I/Ym/Zi8Y/s3fsYaJ+zv4w1Wwu9V03Sbm2lubF3NuWdmIILfMMFs/nWuNxOCpyl7C2rX/BDLcJmOIjH6y3ofIGgft5ft3eOP+CUniD4sfDuz/tL4m+D/F03h7W9SttNWWQxW/l77tYeQ5/eDivUf+CcHxM+GHxp8SWXjb4cfty+LfFVzHbSDVvCHiqWNZJZfKB3LE4DIo3g/IP4G960P2Zv2Ov2y/2Ov2avEPgD4Ra/4EvvFGq/E3UNfB1h7p7I6fcRIgT93GD526MHGNuawPBP/BP/APag+K/7e/g/9uD4+z+BvCA8F6bLbwaH4Iil36oSJgGuHk9pj3P3RROtgpQrRhZX2/y2/IilQzClVoyle63Rq/8ABFb9pn43ftI+D/iXf/GrxxLrNxoXjiWw0x2VFEduJJcDgcHAA/AV9xkbhkcZr5I/4JafsN/Ez9h/wz470j4j+JNH1GTxT4tm1WxbRnkKpEWkOH3Rj5vnH5e1fWEt3DDD5kr4U/xlhj9a8nNZUJ5jP2GsXtY+gyhV6eWQeI0a3uWOlFQRTpOolhkBQ/dKtkGnksqkknr3rzk25NNWseqmna2zJKKaCCfvH6U6ndPYNeoUUUUDCiiigAooooAKKKKACiiigAoPQ5oobofpQwPz7/bY8R3+tftEavpcrgwWBjhtlz90GOMkH2yTx70n7IfwSf4ufEVbm8Rf7L0WRJb7eufNIxtT3DbGyO+TUP7aOi3el/tF6/cT27ot28U8MvaQeVFwK9P/AGW/Hnhz4CfAdfiN4giHla/4qttPmnJC+V88ke4n+6Cje3Jr+NuHOHKvFPjNXw+IXNarUc0+0dj+is9zulw/4Y0cVQkop04Qv2b+Jn1nbWltZ2i2lrBGkaKFSNFAVQOwHapCHCZTAOahguobm3W6tZBJHIqtHJG+VdTzkYqwnzJyhH1r+xo01Td1ol06fcfzn7Tmnfd/11HjpzQ3Q/Sm7x34pGbPIz+Bq9XsNu254b/wUR1K10X9jL4gX1wwCvohgH+9I6Rj9TX4wwa6zLuEjfnX6Xf8FsP2hdJ8DfAaL4F2d4ran4qnie4iEmHhtopVkDn2Z49vvyK/KePWFa5LDgf3c+1f0X4UYTEYfh+dWcbKc+Zedkkfxf4/zo5pxbTp02m6dNJ/4uZu3rqfrn/wRj0W6h/Z01DxXcDCaprD+T7hMj+ZP619jJk5rwX/AIJv/C/VvhT+yD4R8N69beVetDNc3SEYIMk0sg/8dZR9AB2r3lt7A7WOCOK/EOKsZHH8Q4qqv52/u0/Q/p/w/wAtllXBmBw0laUaauiQ7QuCeKotqdhA6wS3cYkYARqzgbifu4BOeaurknB9a/HX/goh4+8daX/wXs+D3hbS/Fuo2+n3Wt+HVubGC/kSGZTfSqQyA7WBUAHI5AxXDl2AlmNWUYuzUXL7j282zP8AsqhGo1dOSj9/U/YCV4YIWZpljGdzs68fXIxWcnjLwPNcJaQeLNLeUnCRpfRls89MNnufzrwf9vn9jTxt+2XpPh3w5ov7R+ueBPD+nXTv4nt9I+R9Ut22kqJMjy2XacHtk18efH//AII6fse+Evh5f3/wr/bj1bQ/GFnamTT7zWvH0G0yDs6hgf51rgcDhK8U6lV3faN/yObH5jjMK5OFJci6udr+iZ+qMYQgyW+wCQ5DIchuMZ/IfpVbUNY0rRoftOqX0NvGeC87iMH0GWIr87P+CAH7eHxd/aZ+HXi74TfHbxpceItb8I30clhq7mNjJaFY4zG7oMs3mkncc5DV8xar478Xf8FJf+Cqfif9nj9qb9oDW/AvgXRI55dE0CC/XT97xm1WK2RpOHZ1kkcsRyRXZDh6tLGVqNSVlSV2+/otznq8UUJYChiKMb+1+FPT8z9rNN8QeH9dBOkata3OB963uFkA/wC+Tmppry3ikEUl0qMV3Rl2XDf7uCCa+Mv2Yf8AgkN8Of2Xv2i9I+P/AMIfj94wu9KtbaYXXhvVdZFxa3ZeFkRt4TLYZgw9wCOa+O/+C+njzxx4W/4KT/CrR/D/AIt1Gxs7jQNKae1tL6SKOQvqdyjllUgEsqqpz1CgdBXPhsqo47MPq9Cd/d5r2a26GmKz6vl+WrE16dve5bXX3n7KvNBCoZrhV3Ngbm6sf4QcioNQ13TtHga91e/gtokUkyTzBFRfVix/UV+bf/BzD4r8SeEv2X/A+oeGfEF9p80njiKOSWxu3iZkNrcttJQgkZVTjplR6VzH7PP/AATe/ag/4KN/B3w78a/23/2p/FGl6VfaLDJ4P8M+E7iO2Npasm1GmLRfO7KqPk5JLE1pSyWlHAQxVSooqXTW+hNfPayzKeCpUnJxipXVran6laXquiazE1zouo29yowrtBKsmOuASp+tW2gURERgfeyOK/Cb416V+1f/AMEJf2rvDr+EfjbqniT4f+KZGkt7TUrgP9rgWYpJbyq3HmqhjbfEFPzV+iH/AAV7/wCCjH/DEn7Lw1v4f6gy+M/FsIh8LsEEi2YZSzXTKfvBUDAD+8VoxGQVYzpLDy5lWvZrpbuTheJKM6VapiIOEqNr3trfsfXGp+LfC+iyLaa3r1layuM+XcXSIRn1Bavh/wD4OB/it41+HH7B8fiv4V/EG/0e9bxTYxR6nouqG3Zo2J3J5qNnae4zz3rwf9lT/git8W/2rfA9t+0X+3V+0543TWPFNjHqFjpOi6iYDawSIXXzTKhKNh1+RfQeleI/8Fev2Jf2mP2HfgVbeB/D/wAftb8X/BvUdZieHS9dfz7rTbtMeWC6xcqdzf8AfA9K9HLMry+lm1Omqyk476PX0PMznOsxqZNUqewlFS21Wh+sP/BMvxP4j8YfsIfDTxV4u1i51DUbzwxDLeXt3cNLLO5zlndiSze5Oa9s1LXdL0iBbjWdUt7ZW4WS5lEan8GIr4i+C/7VmmfsW/8ABFPwj+0De6Wt/c6R4Kthp2mGXYbi5kkESpnuPMJP+6K+Yf2O/wBkH9q3/gr/AKcf2sf2yP2h9e03wXqE850Hw9oNwLbf5cgjJULgCHKNzjOSfWuKeVqtVrYirNQpqTV31Z6NLOHh8PQw9KDnUcVJpW91d2frxpnijQdcJGjaza3QA+9b3CSD/wAdOa0wRjNfkB+21/wS1+M//BPL4e3X7X37C/7S3jSGfw95L6voepXpuWlV54og8Y8s7lXe7sG/hHoK+w/+CQP/AAULb9vf9nk6l4njMXi/wrBa2nihkACXMskbbblV/hDmKX5fasMXlUKeBeKoTUorfSzXqdWDzqVTMFg8RBwm1zRv1Pr3rRQOlFeOfQBRRRQAUUUUAFFFFABRRRQAUHkYooPSgD5v/by+C/8AwlXhG2+IWgWLyX+mSD7QI+8GOgX16V4J8Q9Fu/iN/wAEzvGugaOZTfeF2k1ILExDlVEkw5HPBdiPcZr7/u7Ozv7Zre7hSSOQYZZFBBrw3T/2eI/h34g13RdG09rzwh4ytDZa5pobD2YIKl1/vIVdwR6CvzzDZDPh3xMw3EuFheE1asvN9f8AM+jx+ZRz7gDFcP13aWrg+mvT5dD5S/4Ju/8ABXzwlqeh6f8AAz9pbWINEvtOtYrXSvEM1yoiulQYKz9kfCrlu++v0S0DxHo/iPTF1Tw7rsF9bSDK3NtOjx/mDX4Gfty/sieN/wBk341an4V1XRLlfDuoX80vh3UFiZ4poHkwsasOMgMgw390egrkvhv+1J+0T8FsD4W/GTWdKjX7sMF7vUfhnFf1vmXhrlfEMP7Vyiqop9HqvuWp/JOUeKWacLSlledUXPk0utJfez+i55NqESM2F5YkEcfUmvA/2r/+Cif7P/7Kfhi7vdb8Z2Oq65GPLtfDOnahHJdTSH1jGWUD3r8b/F3/AAUF/bO8dabNoPiX4/69cW7jDwB0iJHoWU815RqOqa5rN9JquqXk9zczD99LcSl2ce5Ykn8axyvwj5qqqY6tePaKa/FnTnPjbKWG9ll1Hll3m0/yPUv2pf2pvG37Vfxe1D4qePXjDyYgsLGMcWVqGLCDPc7iTu9Tmu0/4J8fsi69+2T8aYvCxa4ttC0tPtGtX3lEIy/u/wB2r/3uT+dcr+yh+xJ8bv2t/Gdt4b8DaFcWeldL3Xr22dLOCPy88tjJ57LX7bfskfsn/Dj9kz4UWXw38CWcbskQOoaky/vb2XAzMxz3x0+le9xjxVl3DGVvLMC7VV8CX2V5nyHA/AmYcXZ1HNcxi/ZOXNNv7T8j03TrWx0rT4dOsogkEEWyNMcBRwB7CrAkV/lXowyKl8mLGCg6Y6UeWoHCjgcV/Ol03zPd7n9aqHLG0dLPT07Av3j9a/GD/gpAq/8AEQR8F2wM/wBveHOf+3+Wv2WuryCzhM17crEijLsz4A/E1+KP7T/jLR/2kP8Ag4P+HMXwuvk1a38N+JNFh1C9sCJYsQSm5lIYcAASBN/96voeGoyhWrVJL3VCSv6nyfFtWE6NChF3lKpH8Dvv+Cvn7aXx48d/tyeF/wDgnb8OvHlx4F8MavqdhYa7q9s7RS3X2ySMMwkBBVQGYde59a9o1n/ghV/wTa+FPwu1Hxd8X5Na1B9N0/zL/wAQ+IPFslvEZlXYpO1sRqzY4OeTXpX/AAUe/wCCQ/wk/bz1aw+Jtj4ou/CXjfSCDbeILBQwmMZXy/OHB+Qp8pH3e1ea+CP+CMHxi8aT2PhX9sn9uDxL4/8ACenRgJ4SgkNtDMoOQJGHzsAeeSa7qWNwSwNB0a/spQ+JJav0OGrgMwWZVniKHtr/AMNt+7H1R89f8Gw32cfEn4pW9hIHg+xRCJT3i3xjP06V9mftlf8ABHX9jz9tTX9Q+K0kd1oHjK9G0eKdAviwaRU8tXkhDBZGGBgjB461X/4J0/8ABJTSv+CfPxG8V+LPC3xWutTtPEdlJawWDWyxmzRpldDkfewEwPSvN/E3/BGr9qbwn411fXv2a/8Agof4u8O6drFyJbiw1NBPt3HLbSU4weR/SscZjMPjc1nVpV+RS73/AENcHgMTgsojQxGH9q/O2n+HsfPHwU+NP7Wn/BLr/go74Y/YM8RfHi4+Ivg3VVhnFrewjzo4p432bFcu8WwxZKA471l/8HCBL/8ABTf4Rl+SfDmj9f8AsLXVfav7Fv8AwRe+Hn7PPxeX9pP43fE7VviJ8Q0vJp4NY1R2SG3aTcAVTP7wgMwBbn5j+Nn9vz/gkTpX7cn7SvhT9ofUvivd6FJ4XsbS0TT4LRZPNWC8mmDZb1839K6qWbZZTzSlNNJRjyuSVrvuclfJc0rZNUhZtynzKL1sux4l/wAHQH/Jp/gNh/0PcP8A6SXVfdH7CKAfsUfCfYQv/FudF6f9eMNeef8ABTX/AIJ22H/BRb4U6H8MtQ+IE/h9dF14alHd29uJC5EE0YUg+8gP4V7d8DvhtF8Gfgz4W+EdrqRu08NeHrLS0um4MiwQLEGI99leHjMZSq5RSoX1i3ofQYHBYiln9XEfZlGMf/AT8sf+Dpb93e/B8Icbp9Q3Y758kH8wB+QrK/4OPPhL441X4e/Cj4z6XpVzcaHo2nLYXsqRFltpJfm81vbKDn1Za+1f+CnX/BLvTv8Ago/ceD5tU+Jt14eHhWe4kjNvaLL53m+Vwc9QNh/M1798SvgD8MvjR8G7r4EfFXQYtY0G/wBOSzvbab5RIFxtZWHKMCowRyMDFephc7w+Bw+DcXdw5r/9vHk4vIMXmGKxt1ZT5bf9u/5nP/sXfHn4ZftD/s5+E/Gnw18T2F/FJoFn9phtLtJGtZlhWN43Cn5SChHOOlfD/wDwcq/Hb4X2/wCzHpv7PzeLLCbxPqPiCC7TSYJxLPFFDkhnjU7kDZx2zzUUP/Bvh8TvhT4sv7v9lf8Abd17wdoN/OZJdMkiZ2Gck8qRnqfzPrXY6x/wb9fBrxL8Ctb8JeNfilrGu/ELX3hkv/iHrMrTSxKkwcxxRsTsQrlSo4IxU4aOS4LNPrfteaPazuVjP9Ycwyn6n7Dll3urHlf7Wnwx8T/Ef/g3j8Daj4Wilmbw7oumaje29vAZHmgWYJIQo67VZm/4CD2r3v8A4ILftAfC74kfsB+Dvhbo3iOxXxF4TjvLXWNHWcLNG32ydw4B5YMGTn/a5619M/s4fs0aH8C/2YfDn7NOu6kniCx0TQRpd1PeQALfR853J0wQSMV8hfFP/ggp4T8P/EyT4zfsOfHnXvhPrMzfvbSzLTWYj4+VVyJFHA43dhUSx+Ax+DqYKs+Xmm5J/fv95X9mZll2Np46jHmahyTXdeR7p/wVS/aN+Hv7Ov7F/j3xB4y1Wza71XQZNP0/SXmXzbuS42W7eWnV9qyluRxtHtXyH/wa+/BHx14E+GXxN+MPijRLi003xfdaPFo7TxFTMtt9t3Srnti4Xmu78Nf8EGLn4mfES1+If7dv7VPiD4nmyHy6WWa2tm6ffIbK9B930r79+HPw38G/CbwTpvw58AaHDpmj6Rai306wteEjiHYCsK+MwOCyieCoS5nN+8+mnbqdWHwONzDO4ZjjIcnJHliv8zpBjHFFA4GKK+fPrAooooAKKKKACiiigAooooAKD0NFFAEHlxqoXd9KDBGQxdVPGCcdq+XP2jP+ChPxs+Bnxh1b4YeE/wDgm/8AGDx7Yab9n+z+K/C1hE9lqBeGKWQQ7mz8vmGPn+JGriv+HtX7RZ4/4c9ftAf+C2D/ABqZLmXK9nuC+Lm6n1p8TPhJ8NPjN4efwv8AE7wZp2t6fKQXs9StlkXIIIPIODkA/hXxJ8Z/+CCfwO8Xaw2t/CT4g6p4ajl+/YPCt1CP905BX8K6f/h7R+0SRtP/AAR5+P8Aj0/s2D/Gkb/grP8AtEsct/wR4+P5+umwf417OWZ7m+TyvhKrj5dPuPns54WyPPoSjjKKd+v2vvPKbD/g3f0xLlRqH7StxJb/AMSxeHVQn/yLXuPwQ/4Ir/sc/CqZNU8UaDd+MbxR8za46tCT/wBc1AWsb/h7X+0Z/wBIe/2gP/BbB/jSf8Pav2i/+kPX7QH/AILYP8a9LG8a8U46nyVMVJemn5HlYDw74Py2fNRwkf8At73vzPsPwZ4J8LeAdBt/DXg3w1Y6Vp9omy3s7GBY4417AKoAA+grZjXk5VRnriviNf8AgrR+0Uv3f+CPPx/Gev8AxLYP8aUf8Fa/2jB0/wCCPX7QH/gtg/xr5aUqk5c0nd93ufY06NOlFRglFdloj7eor4h/4e2ftG/9Ie/2gP8AwXQf40f8PbP2jf8ApD3+0B/4LoP8aDU9U/4KBfsb+Pf2yvh7pXgjwR+0Tr/w/Nlqf2jUbnRZW/4mERi2+WyqwG0Mc4PGea5r9gf/AIJPfs1fsH+dr/hG1k17xdcxFLnxPq8Sm4SMsGKR9dilgGIB6gGuO/4ez/tEZLf8OePj/kjBP9m2/wDjQP8AgrP+0SG3D/gjx8f84xn+zYP8a6447EU6HsYu0XuedUyvCVcV7ecbySsvJ9z7bCKqgMi8HI46f5yaXaoXjkGviX/h7V+0Wev/AAR6/aA/8FsH+NIf+CtX7RZ/5w9/tAf+C6D/ABrjsm721PQjzR0vofbZhhBBMfI4Bx/n1pVijA4jHfgj86+JP+Htn7Rn/SHv9oD/AMF0H+NH/D2z9o3/AKQ9/tAf+C6D/Giy6IPee7PtrCgEgAZ6k0bE2jKg4xjA9OlfEp/4K1/tGHr/AMEe/wBoD/wXQf40f8Pa/wBowDA/4I9/tAf+C2D/ABo5Y8vLbQVnvfU+2vKXbkAZ9fSk8qMHeUBY4y2OeM4/ma+JD/wVp/aMxg/8Eff2gP8AwXQf40i/8FZ/2jBz/wAOff2gT/3DoP8AGpUW53tqOMZSheOx9u7Y+Og9BQEAYnaAe9fEZ/4K0ftGE5P/AAR9/aA/8FsH+NKP+CtX7RoGD/wR8/aAP/cNg/xqlfqCWujPto7gfurz7UbD3hB/CviX/h7V+0X/ANIev2gP/BdB/jS/8Pa/2jP+kPf7QH/gtg/xp2i90Llkup9tbAx5ApfLQDOP0r4k/wCHtf7Rn/SHv9oD/wAF0H+NH/D2z9o0/wDOHv8AaA/8F0H+ND1Hr3PtlFYHPy8dPanNknqK+I/+HtH7RQ6f8Eev2gP/AAXQf416l+yT+3B8Vv2kvGl/4U8e/sKfE74X21npou01jxtbQrbyt/zyUoc7qVrfCgSt1Po360UUUxhRRRQAUUUUAFFFFABRRRQAUUUUAMWCBCSkKAsecKOeSf5kn6k0+iigAoorwj9vz/goF8A/+CdHwRk+OHx61S+e2N5BaadpGjQ+fe6hLJMse2GLqxXfvbH8KN1xigD3eiuM+Bfxp8BftEfCrQPjN8KfE0Op+H/EOmpeWN3E2cq5GEJ/vKQ6MP7ymui1TX9J0NFk1nWre0EsmyFrmZYgx/urvYbmoA0aKwbP4ieA9St7m603xvpk8Vgf9Pki1OFlt/4cSMH+Tn1qfw34w8L+MLP7X4V8U2GpwjiSWxu0m/WNjtoA16KwZPiL4Hh1weFJ/G2lR6rt/wCQfJqMQuPr5e7OfbFS6p4w8N6LdJY6t4nsrSWSKR447q5SJmjVd5kUOw3Kq/eI/HFAGzRXOp8UPh2+gf8ACVx+O9KbS/M2f2j/AGnF5G/Zvxv3Yzj+HP4Vxn7T/wC074T/AGbv2WvG/wC1NIp1/TPBfhu61me10m4DG6jt4/MaNWyVU4oA9VorzL4C/tOfDz46fB/wR8UbHXbPTpvG3hjT9Ws9EutRh+0Ri6to7hYiu7dvAkC/UdK7rWvFPh7wtpx1TxLr1rYW/e5vbhYUJ9i7UAadFZUXizw/caI/iK38Q2cmnxKzy3y3KNEqKPnLSK21cfXtUWleN/Cmuag2k6R4nsLq7EPnSW9teI0kcWF/eFQxwvzJz/te9AG1QTgZrN17xPoPhTT/AO1fE2vWlhag4M15MsK/99OwFZt38TvAlp4QuvHsvjCwbSLODzbnUEvUaJVx0LK21TyPT7y0AdASqrjb1Ncx42+LHw7+G0cX/CwPGumaOJTiJtT1CO3Vv+BO1fLP/BOv/gq/qf8AwUU+Id4fAv7L3iXQ/h+2mXV1oHj3U9Tt2hv2guEhZBAjb13kttZh/Af71e+/tR/s7eCP2i/hdf8Ag7xb4U0vUZmtJBp8uoRvshlKcPujIZRn0Pas67qQj7m51ZfSwdfFxhim1TfVdD0LRtc07xDpkOq6VfRXFvcxLLbXEMu5JVYDYwIPKmr54Ar46/Y2+N3jyPxXof7MvhHUfB2raL4P0c6T4j/s64mi1DSrm1Xy1jdJSd0RP8Y+b618+69/wWe/a/1H9oPU/gB8HvgP4d8Rapa3slvYWsLzyTzGNPMOdswXpXnVc5wtKMXLrLlPvsB4W8SZzmOIw+BUf3MVOTnJQSpu/LNuWydj9Sl6D6UV8DfDb9tr/gqfrfi23g+Kv7ImieFfDdqVn1/Xb6OeNbK2DZkb5pzuxHzXC+N/+C0vx5+KfxWu/hj+xH8CYfFiQsY7fVZxLJ5xX/WOqoQu07W2lqzqZ9gaKtNST7cruzel4ScWYjFSo0XSmoJOc41YSpwT25pp8qb7bn6Z0V+e37Pf/BST9vK//aF8O/AD9of9lE2EmtTHzL+2jeJ4bcf8tzklB/u5r9AYmLy+YX4xx838xXdg8XDGQcoq1j5TibhbMuFMXChjHCXPHmTpzU4teq2+ZYpNq/3R1z070tFdZ82FFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFACfdHJr8OP2n/AI7fH7/goJ/wVw0z47/s3/sn6n8c/gx+z7PdaP8A2RZ6xFBpd/rrQ3KPdCV1kjlUR3cbbtv8I9BX7kYB6isfwj8PvAPw9sJdL8CeCdI0S2nuGnnt9I02K2jklZVVnZY1ALEIoJPJCgdhQB+Sn/BvV8avjX+yP8WPG/8AwS+/bC8B6n4Gne+bxJ8HPD+t3XmLBpF1PPNNaQygbJWSWaD5UxgyuccV3H/Byz4dfxjB+zL4Gl1e/sLfX/jxpOl3t3plyYpBbXFzFHJ8wBKYQk7/AK1+mepfD3wDrXiaz8aax4H0e71nTkKafq1zpkUlzaqTuIjlZS6DJJwCOTmn+IPAvgnxbJZS+KvB2lam2mXSXOnNqGnxTG1mQ5WWPep8txgYZcEYoA/Ej9qr/gnZ8BfhJ/wXI+An7FHwsXXfD3wy+K3gW4uviV4T0zxBdxweIJ7WPUn82csxMpY28ZYZyTg1337L/wAIbz9iv/guv8bf2W/2OY7nR/Cd/wDAR9f0XwP9tuG0+11LzbEB0ExOW+duAc/MfU1+u198PvAup+J7PxtqXgzSbjWdORk0/V59Nie6tVYOGEcpXegIkcEAjO9vU0+HwL4It/FTeO4PBulJrj2xt31lNOiF20JKkxmYLvKZRPlzj5R6CgD+bX4JaR8K/ij+x1JrHx/+L/gDwX+0fcavO1/4z8XeNb+18b2GpG6maJktN5kKFDEvC9CB0r62/a0/Zx1f9oP/AIKEfsG/s2/tM/EC+8Sm++F2qt4v1DSbyWBdfEOlWryO+Pn8qV1dXAIZt7Zzk1+uWrfs4fs9a94pPjrXPgb4QvdYMiyHU7vw1ayXBdcbW8xoy2RgYOeMCuguvAXgm+1yy8TXvg/SptS01ZF07UJdOiae1Eg2uI5Cu5AwAB2kZAwaAPxV/Zt/4Jvfs5+Lf+C5Xxp/YX8Q6Rqk3wS8LeEbbxRofwufXbtdKi1OZ7VGmVd3O1Q6gA8B2GcE1zfwM0i5+Dn7G/8AwU4/ZP8ADWuarN4F8EaDKvhTStQuJJY9P+06VK8kalgTGu8AEcjj2r90LPwJ4I07xTdeOdP8G6VBrd7biC91iHToluriIEERvKF3uoIHBJHFVF+E3wtQauqfDjQQPEAxrwGkQ/8AEyGCuLj5f33BI+fPBxQB/Pppvhz/AIJAad/wSR8K+NfBXxdvx+1LZ+BtLfw7BZ69cHxMniYWkRhtILbfv8j7WFUfLjaMDit/9qjx1+1H4p/a8/Z00P8A4KV20cfw8uf2c9CudatfiTf3mneGJvET2E32o6jIhRftYmPKGQ8hM8gV+6Nv+zB+zfaa7beJbT9n7wXFqFmYjaX0fhi0WaAxEGMo4j3LsIBXB+XAxit/xv8ADT4d/EvSv7D+IngXR9est+/7HrOmRXUW7j5tkqsM8DnHYUAfib4J8E6h4M/4Jo/tueIfgX+0T4W8RfCR/h5qEekeGPB2uTajY+HdWNrGT9muXcbkMZLfIoHmEnrX2B/wb4fsTfBD4O/sPfD/APaY0jRbu48f+LfCcsWu+KdRvZXuJ4GunCRbXOxcCGEAY4CjsBX3Tofwa+EXhnwtd+BvDfwv8Pafol+rLfaPY6LBFa3IZdrCSJECOCAAcg5AxWzonh7QPDWlQaD4c0Oz0+xtl221lZWyRRRLnOFRQAozzwKAPyD/AOCquq6Dr/8AwWx8B/Dr/gofr+rab+y1L8NYyh1O8mtPDd1rGNQbbeTjZEJi6RrtLYx5Y7DHH/sffDT9nH4t/t1ftFfs3fsoxap4u/ZOuvgpc3Oq6RJd3c3hqHxQLxHEdlMxAAEEcH3H6A9q/Zzxt8Nvh78TdMGjfEXwJo+u2YYMLTWdMiuowQQQdsqkdQD07U3wh8Lfhp8PdHbw74B+H2iaHp7kl7HR9KhtoWJXaSUjUKcrx06cUAfnV/wbNfslfs9/D3/gnb4D/aU8J/C6y07x54k0/UbTX/EKPMJry2XUJdsbI0hQY8qIjjjAr9KbsoYJJGHAjI6dsVB4Z8I+E/BWkReH/BvhjTtJsIN3kWOmWUcEMe5tzbUQBRliScDknNX3hjdDGyjBHNNtNaiStyroj8fP2FtTvrP/AILJ+O1tWkVJfEeteZEjECQCWTaCO+MDHpivE/Bvw5+KvxY/4KSX3gf4MfEF/C/iO61+4/s7WdzDyCts7tjacrlYyDjqK/YTwT+wb+zb8OfjJf8Ax/8ACHgV7TxVqNzcXF3qi3Uzl5JiS52Fivf07mq/gv8A4J7/ALL/AMPfjCfjx4T+Hf2TxQZ2l/tQXczsGZWRiELFQSrMpOOjEd6+Qlw7UqKCnPafN120P6cwvjfkeDxOIxFOjLnng4YeLaTXPDmtKSeko6rR66Hn0H7KH7Q3gb9iL4g/Djx78dtY8deK9d8L6jB9qvZnKqzQyqiRKSdgwyjA/ugdq/P/AP4JifF/4V/B9vHnwB+Nvie++GviDXYYU03xa8otZrYxib5GZxuUDavGcfOfWv2xSIIoG0ZHtXhvx8/4J7fsn/tF6lJrvxJ+EumzajO5efULVGtbiZj3kkiwz/iTXdjMoq+2pVcPL3o73bdz4rhLxNwGEwWYZfnlN8mKcJ+0pKMZQnD4fdtyuPdNfefl/wCFfj/+0T8Pv21fA3w8tf207jx7pN3q9k82o6Xfo9u0Ty4eE5yTx2r9rbY+ZbLMUA3Rjjoa8G+B3/BNf9kH4C65F4m8C/CPTxqNvN5tpeXhe5kgkByHRpCSrZ7jmvfwiqAFUcDgY6V0ZPgsRg4zVV3v6/qeN4ncX5Fxdi8NLLKTiqUOWUmox533cYaIkHSigdKK9g/MgooooAKKKKACiiigAooooAKKKKACiiigAooooAKMA9RRRQAUUUUAFFFFABRRRQAUUUUAJtXGNox9KUADoKKKACiiigAooooAKDyMUUUAQmBSc5brkcUvkjuzfjUuBSbR6U+aQXn3GcFSA/frTHDkfMisKmCKOiilAA6CmmlsLyauiHaEG0bVp/AT74570pjjPVBS7FIxtqbt7iS6W0F60UdKKCgooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z';
+
+const STORAGE_KEY = 'spau-cob-201-smart-draft-v2';
+
+const personalIncomeOptions = [
+  's/d 5 Juta',
+  '5 Juta – 10 Juta',
+  '10 – 50 Juta',
+  '50 Juta – 100 Juta',
+  '>100 Juta',
+];
+
+const currencyOptions = [
+  ['IDR', 'Rupiah Indonesia'],
+  ['USD', 'Dolar Amerika Serikat'],
+  ['SGD', 'Dolar Singapura'],
+  ['EUR', 'Euro'],
+  ['JPY', 'Yen Jepang'],
+  ['AUD', 'Dolar Australia'],
+  ['GBP', 'Pound Sterling'],
+  ['CNY', 'Yuan Renminbi'],
+  ['MYR', 'Ringgit Malaysia'],
+  ['THB', 'Baht Thailand'],
+];
+
+const assetValueKeys = [
+  'assetBuilding', 'assetFoundation', 'assetBasement', 'assetFence',
+  'assetMachines', 'assetStock', 'assetFurniture', 'assetOther',
+];
+
+function parseAmount(value) {
+  const normalized = String(value ?? '').replace(/\s/g, '').replace(/,/g, '');
+  const number = Number(normalized);
+  return Number.isFinite(number) ? number : 0;
+}
+
+function formatCurrencyAmount(value, currency = 'IDR') {
+  const amount = Number(value || 0);
+  try {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: currency === 'JPY' ? 0 : 2,
+      maximumFractionDigits: currency === 'JPY' ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toLocaleString('id-ID')}`;
+  }
+}
+
+const coverageExtensions = [
+  'Kerusuhan, pemogokan, kerusakan akibat perbuatan jahat',
+  'Huru hara',
+  'Tertabrak kendaraan',
+  'Banjir, angin topan, badai dan kerusakan karena air',
+  'Biaya pembersihan puing',
+  'Tanah Longsor',
+  'Arus pendek',
+  'Terbakar sendiri',
+  'Petir (selain yang dijamin pada jaminan pokok)',
+  'Asap (selain yang dijamin pada jaminan pokok)',
+];
+
+const industryTypeOptions = [
+  '2.1. Industri berbahan baku hasil galian (batu/tanah)',
+  '2.2. Industri metal',
+  '2.3. Industri Kimia',
+  '2.4. Industri tekstil dan industri/usaha pengolahan tekstil, benang dan kapuk',
+  '2.5. Industri kertas, kulit dan karet, serta usaha pengolahan dan perusahaan hilirnya:',
+  '2.6. Industri/usaha pengolahan kayu, bambu dan rotan:',
+  '2.7. Industri dan usaha pengolahan makanan/bahan makanan,minuman dan tembaku:',
+];
+
+const industry23SubtypeOptions = [
+  'c. Khusus untuk pabrik pembuat barang plastik',
+  'd. Khusus untuk pabrik cat dan pernis',
+];
+
+const industry24SubtypeOptions = [
+  'e. Khusus untuk pabrik pemintalan, pabrik tenun dan pabrik pengolahan lain :',
+  'f. Khusus untuk perusahaan pembuat tali, pita dan karung, adakah dalam pembuatannya:',
+  'g. Khusus untuk pabrik pengolahan kapas/kapuk:',
+  'h. Khusus untuk perusahaan pembuat kasur dan/atau bantal:',
+];
+
+const industry27SubtypeOptions = [
+  'a. Khusus untuk pabrik pengolahan gula:',
+  'b. Khusus untuk peternakan ayam:',
+  'c. Khusus untuk pabrik susu:',
+  'd. Khusus untuk pabrik sari buah:',
+];
+
+const initialState = {
+  statusTertanggung: '',
+  tujuanTransaksi: '',
+  tujuanTransaksiLainnya: '',
+  namaKodeProduk: '',
+  insuredCategory: '',
+  occupancyCategory: '',
+  assetCurrency: 'IDR',
+  industryTypes: [],
+  industry23Subtypes: [],
+  industry24Subtypes: [],
+  industry27Subtypes: [],
+  rentCoverageRequested: '',
+  marketingConsent: '',
+  signatureMain: '',
+  signatureMainName: '',
+  attachments: [],
+};
+
+function makeDemoSignature(label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240"><rect width="100%" height="100%" fill="white"/><path d="M90 150 C160 55, 210 205, 285 112 S410 70, 470 142 S590 198, 650 102 S760 58, 815 135" fill="none" stroke="#17365e" stroke-width="8" stroke-linecap="round"/><text x="450" y="213" text-anchor="middle" font-family="Arial" font-size="24" fill="#17365e">${label}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function commonSimulationData() {
+  return {
+    namaKodeProduk: '201 - Asuransi Kebakaran PSAKI',
+    statusTertanggung: 'Baru',
+    tujuanTransaksi: 'Melindungi Aset',
+    marketingConsent: 'Setuju',
+    applicantNameAddress: 'Data contoh pemohon, Jl. Simulasi No. 10, Jakarta Selatan',
+    applicantPostal: '12190',
+    insuredPropertyLocation: 'Jl. Simulasi No. 10, Jakarta Selatan',
+    insuredPropertyPostal: '12190',
+    assetBuilding: '2500000000',
+    assetFoundation: '150000000',
+    assetBasement: '0',
+    assetFence: '50000000',
+    assetMachines: '350000000',
+    assetStock: '175000000',
+    assetFurniture: '125000000',
+    assetOther: '50000000',
+    constructionWallOutside: 'Tembok',
+    constructionWallInside: 'Tembok',
+    constructionWallDivider: 'Tembok dan gypsum',
+    constructionFloor: 'Beton / keramik',
+    constructionFloorBeam: 'Beton bertulang',
+    constructionCeilingBeam: 'Baja ringan',
+    constructionColumn: 'Beton bertulang',
+    constructionStairs: 'Beton',
+    constructionCeiling: 'Gypsum',
+    constructionFloorCount: '2',
+    constructionBasementCount: '0',
+    constructionFoundation: 'Beton bertulang',
+    lightingTypes: ['Listrik PLN'],
+    buildingUse: 'Seluruhnya dipakai sendiri (termasuk kelompok usahanya)',
+    surrounding_left_distance: '5',
+    surrounding_left_occupancy: 'Rumah tinggal',
+    surrounding_left_construction: 'Kelas I',
+    surrounding_left_other: '-',
+    surrounding_right_distance: '4',
+    surrounding_right_occupancy: 'Rumah tinggal',
+    surrounding_right_construction: 'Kelas I',
+    surrounding_right_other: '-',
+    surrounding_front_distance: '8',
+    surrounding_front_occupancy: 'Jalan lingkungan',
+    surrounding_front_construction: '-',
+    surrounding_front_other: '-',
+    surrounding_back_distance: '6',
+    surrounding_back_occupancy: 'Bangunan kantor',
+    surrounding_back_construction: 'Kelas I',
+    surrounding_back_other: '-',
+    fireStationAddress: 'Pos Pemadam Kebakaran Kecamatan',
+    fireStationDistance: '3',
+    fireStationTime: '10',
+    fireExtinguisher: true,
+    fireExtinguisherType: 'APAR Dry Chemical Powder 6 kg',
+    fireExtinguisherCount: '6',
+    hydrant: true,
+    hydrantInside: '2',
+    hydrantOutside: '1',
+    sprinkler: false,
+    fireProtectionOther: true,
+    fireProtectionOtherDetails: 'Alarm asap dan jalur evakuasi',
+    additionalInsuranceOtherCompany: 'Tidak',
+    additionalRejectedOrCancelled: 'Tidak',
+    additionalFireExplosion: 'Tidak pernah',
+    additionalOtherLoss: 'Tidak pernah',
+    coverageStart: '2026-08-01',
+    coverageEnd: '2027-08-01',
+    basicFireCoverage: true,
+    coverageExtensions: ['Kerusuhan, pemogokan, kerusakan akibat perbuatan jahat', 'Banjir, angin topan, badai dan kerusakan karena air', 'Biaya pembersihan puing'],
+    rentCoverageRequested: 'Tidak',
+    signatureMain: makeDemoSignature('TANDA TANGAN SIMULASI'),
+    signatureMainName: 'Pemohon Simulasi',
+    fireSignaturePlace: 'Jakarta',
+    fireSignatureDate: '2026-07-30',
+    fireSignatureYear: '2026',
+  };
+}
+
+function getSimulationData(scenario) {
+  const common = commonSimulationData();
+  if (scenario === 'personal') {
+    return {
+      ...initialState,
+      ...common,
+      assetCurrency: 'IDR',
+      insuredCategory: 'Perseorangan',
+      personalNamaLengkap: 'Andi Pratama',
+      personalIdentity: '3174000000000001',
+      personalBirth: 'Jakarta, 12 Mei 1988',
+      personalNpwp: '12.345.678.9-012.000',
+      personalGender: 'Laki-laki',
+      personalReligion: 'Islam',
+      personalCitizenship: 'WNI',
+      personalMarital: 'Kawin',
+      personalMotherName: 'Siti Aminah',
+      personalJob: 'Swasta',
+      personalPhone: '081234567890',
+      personalEmail: 'andi.simulasi@example.com',
+      personalAddress: 'Jl. Simulasi No. 10, Jakarta Selatan',
+      personalCity: 'Jakarta Selatan',
+      personalProvince: 'DKI Jakarta',
+      personalPostal: '12190',
+      personalFundSource: 'Gaji',
+      personalIncome: '10 – 50 Juta',
+      occupancyCategory: 'Nonkomersial',
+      buildingOccupancy: 'Rumah tinggal yang dihuni sendiri oleh tertanggung dan keluarga.',
+    };
+  }
+  if (scenario === 'trade') {
+    return {
+      ...initialState,
+      ...common,
+      assetCurrency: 'SGD',
+      insuredCategory: 'Badan Usaha',
+      companyType: 'PT',
+      companyName: 'PT Contoh Niaga Indonesia',
+      companyPermit: 'NIB-201-00001',
+      companyNpwp: '01.234.567.8-901.000',
+      companyFounded: 'Jakarta, 10 Januari 2016',
+      companyAddress: 'Jl. Simulasi Niaga No. 18, Jakarta Selatan',
+      companyCity: 'Jakarta Selatan',
+      companyProvince: 'DKI Jakarta',
+      companyPostal: '12190',
+      companyBusiness: 'Perdagangan umum dan distribusi',
+      companyEmail: 'pic@contohniaga.co.id',
+      companyFundSource: 'Hasil Pendapatan',
+      companyPic: 'Budi Santoso',
+      companyPhone: '0215550123',
+      occupancyCategory: 'Usaha Perniagaan',
+      buildingOccupancy: 'Kantor, toko, dan gudang distribusi barang konsumsi umum.',
+      tradeOtherPeopleGoods: 'Tidak. Seluruh barang merupakan milik perusahaan.',
+      tradeFlammableGoods: 'Tidak terdapat barang berbahaya api atau mudah terbakar selain kebutuhan operasional dalam jumlah wajar.',
+    };
+  }
+  return {
+    ...initialState,
+    ...common,
+    assetCurrency: 'USD',
+    insuredCategory: 'Badan Usaha',
+    companyType: 'PT',
+    companyName: 'PT Contoh Industri Nusantara',
+    companyPermit: 'NIB-201-IND-0001',
+    companyNpwp: '02.345.678.9-012.000',
+    companyFounded: 'Tangerang, 20 Februari 2012',
+    companyAddress: 'Kawasan Industri Simulasi Blok A-12, Tangerang',
+    companyCity: 'Tangerang',
+    companyProvince: 'Banten',
+    companyPostal: '15143',
+    companyBusiness: 'Industri pengolahan kayu dan furnitur',
+    companyEmail: 'risk@contohindustri.co.id',
+    companyFundSource: 'Hasil Pendapatan',
+    companyPic: 'Rina Kusuma',
+    companyPhone: '0215550199',
+    applicantNameAddress: 'PT Contoh Industri Nusantara, Kawasan Industri Simulasi Blok A-12, Tangerang',
+    applicantPostal: '15143',
+    insuredPropertyLocation: 'Kawasan Industri Simulasi Blok A-12, Tangerang',
+    insuredPropertyPostal: '15143',
+    occupancyCategory: 'Industri',
+    buildingOccupancy: 'Pabrik pengolahan kayu dan produksi furnitur.',
+    industryTypes: [industryTypeOptions[5]],
+    industry26a: 'Tidak',
+    industry26b: 'Tidak, proses menggunakan mesin produksi.',
+    industry26c: 'Ya, tersedia sistem chip suction terpusat.',
+    industry26d: 'Tidak, menggunakan sistem tertutup.',
+    industry26e: 'Tidak, menggunakan pemanas listrik.',
+    industry26f: 'Ya, dilakukan di ruang pengecatan terpisah berjarak 25 meter.',
+    industry26g: 'Tidak',
+    industry26h: 'Ya, berjarak 20 meter dari area produksi utama.',
+    attachments: [{ name: 'Bagan Proses Produksi - Simulasi.pdf', size: 1280000, type: 'application/pdf', lastModified: 1785410000000 }],
+  };
+}
+
+function hasValuesWithPrefixes(data, prefixes, extraKeys = []) {
+  return Object.entries(data).some(([key, value]) => (prefixes.some((prefix) => key.startsWith(prefix)) || extraKeys.includes(key)) && isNonEmpty(value));
+}
+
+function emptyValue(value) {
+  if (Array.isArray(value)) return [];
+  if (typeof value === 'boolean') return false;
+  return '';
+}
+
+function clearKeysByPrefixes(data, prefixes, extraKeys = []) {
+  const next = { ...data };
+  Object.keys(next).forEach((key) => {
+    if (prefixes.some((prefix) => key.startsWith(prefix)) || extraKeys.includes(key)) next[key] = emptyValue(next[key]);
+  });
+  return next;
+}
+
+function buildSteps(data) {
+  const steps = [
+    { key: 'insured', group: 'DATA TERTANGGUNG', short: 'Tertanggung', title: 'Data Tertanggung & Persetujuan', source: 'SPAU - Halaman 1' },
+    { key: 'object', group: 'MATERIAL FACT', short: 'Objek', title: 'Data Objek & Okupasi', source: 'PSAKI - Halaman 2' },
+    { key: 'risk', group: 'MATERIAL FACT', short: 'Risiko', title: 'Lingkungan, Proteksi & Riwayat', source: 'PSAKI - Halaman 3' },
+    { key: 'coverage', group: 'MATERIAL FACT', short: 'Jaminan', title: 'Jaminan Pertanggungan', source: 'PSAKI - Halaman 4' },
+  ];
+  if (data.occupancyCategory === 'Usaha Perniagaan' || data.occupancyCategory === 'Industri') {
+    steps.push({ key: 'additional', group: 'MATERIAL FACT', short: 'Tambahan', title: data.occupancyCategory === 'Industri' ? 'Pertanyaan Tambahan Industri' : 'Pertanyaan Tambahan Usaha Perniagaan', source: 'PSAKI - Halaman 5–7' });
+  }
+  steps.push({ key: 'review', group: 'FINALISASI', short: 'Ringkasan', title: 'Ringkasan & Penandatanganan', source: 'Seluruh formulir' });
+  return steps;
+}
+
+function isNonEmpty(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'boolean') return value;
+  return String(value ?? '').trim().length > 0;
+}
+
+function isEmailValid(value) {
+  if (!value) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isFieldRelevant(key, data) {
+  if (key.startsWith('_')) return false;
+  if (key.startsWith('personal') && data.insuredCategory !== 'Perseorangan') return false;
+  if (key.startsWith('company') && data.insuredCategory !== 'Badan Usaha') return false;
+  if (key.startsWith('trade') && data.occupancyCategory !== 'Usaha Perniagaan') return false;
+  if (key.startsWith('industry') && data.occupancyCategory !== 'Industri') return false;
+  if (key.startsWith('rent') && key !== 'rentCoverageRequested' && data.rentCoverageRequested !== 'Ya') return false;
+  if (key === 'tenantOccupancy' && !['Sebagian disewakan (agar diuraikan okupasi penyewa)', 'Seluruhnya disewakan (agar diuraikan okupasi penyewa)'].includes(data.buildingUse)) return false;
+  if (key === 'tujuanTransaksiLainnya' && data.tujuanTransaksi !== 'Lainnya') return false;
+  if (key === 'personalReligionOther' && data.personalReligion !== 'Lainnya') return false;
+  if (key === 'personalCitizenshipOther' && data.personalCitizenship !== 'WNA, sebutkan') return false;
+  if (key === 'personalMaritalOther' && data.personalMarital !== 'Lainnya') return false;
+  if (key === 'personalJobOther' && data.personalJob !== 'Lainnya') return false;
+  if (key === 'personalFundOther' && data.personalFundSource !== 'Lainnya') return false;
+  if (key === 'companyTypeOther' && data.companyType !== 'Lainnya') return false;
+  if (key === 'companyFundOther' && data.companyFundSource !== 'Lainnya') return false;
+  if (key === 'lightingOther' && !(Array.isArray(data.lightingTypes) && data.lightingTypes.includes('Lain-lain, agar disebutkan'))) return false;
+  if (key.startsWith('industry21') && !(data.industryTypes || []).includes(industryTypeOptions[0])) return false;
+  if (key === 'industry22' && !(data.industryTypes || []).includes(industryTypeOptions[1])) return false;
+  if (key.startsWith('industry23') && !(data.industryTypes || []).includes(industryTypeOptions[2])) return false;
+  if (['industry23ci', 'industry23cii', 'industry23ciii'].includes(key) && !(data.industry23Subtypes || []).includes(industry23SubtypeOptions[0])) return false;
+  if (key === 'industry23d' && !(data.industry23Subtypes || []).includes(industry23SubtypeOptions[1])) return false;
+  if (key.startsWith('industry24') && !(data.industryTypes || []).includes(industryTypeOptions[3])) return false;
+  if (['industry24ei', 'industry24eii'].includes(key) && !(data.industry24Subtypes || []).includes(industry24SubtypeOptions[0])) return false;
+  if (['industry24fi', 'industry24fii', 'industry24fiii'].includes(key) && !(data.industry24Subtypes || []).includes(industry24SubtypeOptions[1])) return false;
+  if (['industry24gi', 'industry24gii', 'industry24giii'].includes(key) && !(data.industry24Subtypes || []).includes(industry24SubtypeOptions[2])) return false;
+  if (['industry24hi', 'industry24hii'].includes(key) && !(data.industry24Subtypes || []).includes(industry24SubtypeOptions[3])) return false;
+  if (key.startsWith('industry25') && !(data.industryTypes || []).includes(industryTypeOptions[4])) return false;
+  if (key.startsWith('industry26') && !(data.industryTypes || []).includes(industryTypeOptions[5])) return false;
+  if (key.startsWith('industry27') && !(data.industryTypes || []).includes(industryTypeOptions[6])) return false;
+  if (key === 'industry27a' && !(data.industry27Subtypes || []).includes(industry27SubtypeOptions[0])) return false;
+  if (key === 'industry27b' && !(data.industry27Subtypes || []).includes(industry27SubtypeOptions[1])) return false;
+  if (key === 'industry27c' && !(data.industry27Subtypes || []).includes(industry27SubtypeOptions[2])) return false;
+  if (key === 'industry27d' && !(data.industry27Subtypes || []).includes(industry27SubtypeOptions[3])) return false;
+  return true;
+}
+
+function getSubmissionData(data) {
+  return Object.fromEntries(Object.entries(data).filter(([key]) => isFieldRelevant(key, data)));
+}
+
+const FIELD_LABELS = {
+  "namaKodeProduk": "Nama/Kode Produk",
+  "statusTertanggung": "Status Tertanggung",
+  "tujuanTransaksi": "Tujuan Transaksi",
+  "tujuanTransaksiLainnya": "Lainnya",
+  "personalNamaLengkap": "Nama Lengkap",
+  "personalIdentity": "No. KTP (WNI) /PASSPORT (WNA)",
+  "personalBirth": "Tempat & Tanggal Lahir",
+  "personalNpwp": "NPWP",
+  "personalGender": "Jenis Kelamin",
+  "personalReligion": "Agama",
+  "personalReligionOther": "Lainnya",
+  "personalCitizenship": "Kewarganegaraan",
+  "personalCitizenshipOther": "WNA, sebutkan",
+  "personalMarital": "Status Perkawinan",
+  "personalMaritalOther": "Lainnya",
+  "personalMotherName": "Nama Gadis Ibu Kandung",
+  "personalJob": "Pekerjaan",
+  "personalJobOther": "Lainnya",
+  "personalPhone": "No. Telp/ HP",
+  "personalEmail": "Email",
+  "personalAddress": "Alamat Domisili/KTP",
+  "personalCity": "Kota",
+  "personalProvince": "Provinsi",
+  "personalPostal": "Kode Pos",
+  "personalBeneficialOwner": "Beneficial Owner",
+  "personalFundSource": "Sumber Dana",
+  "personalFundOther": "Lainnya",
+  "personalIncome": "Rata-rata Penghasilan",
+  "companyType": "Jenis Badan Usaha",
+  "companyTypeOther": "Lainnya",
+  "companyName": "Nama Perusahaan",
+  "companyPermit": "No.Izin Usaha",
+  "companyNpwp": "NPWP",
+  "companyFounded": "Tempat & Tgl Pendirian",
+  "companyAddress": "Alamat Perusahaan",
+  "companyCity": "Kota",
+  "companyProvince": "Provinsi",
+  "companyPostal": "Kode Pos",
+  "companyBusiness": "Bidang Usaha",
+  "companyEmail": "Email",
+  "companyFundSource": "Sumber Dana",
+  "companyFundOther": "Lainnya",
+  "companyPic": "Nama PIC",
+  "companyPhone": "No Telp Perusahaan/ PIC",
+  "companyBeneficialOwner": "Beneficial Owner",
+  "marketingConsent": "Selanjutnya, Kami/Saya:",
+  "signatureMainName": "Nama dan tanda tangan Pemohon",
+  "applicantNameAddress": "Nama lengkap dan alamat Pemohon",
+  "applicantPostal": "Kode Pos",
+  "insuredPropertyLocation": "Lokasi (alamat) Harta Benda yang akan dipertanggungkan",
+  "insuredPropertyPostal": "Kode Pos",
+  "constructionWallOutside": "- Luar",
+  "constructionWallInside": "- Dalam",
+  "constructionWallDivider": "- Pemisah",
+  "constructionFloor": "b. Lantai",
+  "constructionFloorBeam": "c. Balok Lantai",
+  "constructionCeilingBeam": "d. Balok langit-langit",
+  "constructionColumn": "e. Tiang",
+  "constructionStairs": "f. Anak Tangga",
+  "constructionCeiling": "g. Langit-langit",
+  "constructionFloorCount": "h. Jumlah Lantai",
+  "constructionBasementCount": "i. Jumlah Basement",
+  "constructionFoundation": "j Pondasi",
+  "lightingTypes": "Jenis Penerangan yang Digunakan",
+  "lightingOther": "Lain-lain, agar disebutkan",
+  "buildingOccupancy": "Penggunaan Bangunan (Okupasi), agar diuraikan :",
+  "buildingUse": "Pemakaian bangunan :",
+  "tenantOccupancy": "Agar diuraikan okupasi penyewa",
+  "fireStationAddress": "a. Alamat",
+  "fireStationDistance": "b. Jarak ke lokasi",
+  "fireStationTime": "c. Waktu tempuh ke lokasi",
+  "fireExtinguisherType": "Jenis dan ukuran",
+  "fireExtinguisherCount": "Jumlah",
+  "hydrantInside": "Jumlah titi : a. dalam bangunan",
+  "hydrantOutside": "b. luar bangunan",
+  "sprinklerDetails": "Keterangan",
+  "fireProtectionOtherDetails": "Lain-lain, agar disebutkan",
+  "additionalInsuranceOtherCompany": "a. Adakah Harta benda yang akan dipertanggungkan, juga dipertanggungkan untuk asuransi kebakaran pada perusahaan asuransi lainnya? Bila ya, agar disebutkan nama perusahaan tersebut, jangka waktu dan nomor polis",
+  "additionalRejectedOrCancelled": "b. Pernahkah permohonan penutupan asuransi kebakaran anda ditolak atau pertanggungan anda dibatalkan oleh perusahaan asuransi ? Bila ya, agar dijelaskan",
+  "additionalFireExplosion": "c. Pernahkah terjadi kebakaran atau ledakan atas Harta benda yang akan dipertanggungkan ? Bila ya, agar dijelaskan",
+  "additionalOtherLoss": "d. Pernahkah terjadi kerugian atau kerusakan atas Harta benda yang akan dipertanggungkan yang disebabkan oleh bahaya-bahaya lainnya seperti banjir, kerusuhan, dsb Bila ya, agar dijelaskan",
+  "coverageStart": "Mulai dari tanggal",
+  "coverageEnd": "sampai dengan",
+  "coverageExtensions": "",
+  "coverageOther": "Lain-lain",
+  "rentOwnerTenant": "a. Nama pemilik / penyewa *)",
+  "rentContractPeriod": "b. Jangka waktu kontrak atau sewa menyewa",
+  "rentAmount": "c. Besarnya uang sewa per- bulan / tahun *)",
+  "fireSignaturePlace": "Tempat",
+  "fireSignatureDate": "tanggal",
+  "fireSignatureYear": "20………",
+  "tradeOtherPeopleGoods": "a. Apakah tersimpan juga barang-barang milik orang / pihak lain dalam bangunan yang akan dipertanggungkan atau bangunan dalam mana tersimpan barang-barang yang akan dipertanggungkan? Bila ya, agar dijelaskan",
+  "tradeFlammableGoods": "b. Apakah tersimpan barang-barang berbahaya api atau mudah terbakar yang terdapat di dalam bangunan yang akan dipertanggungkan, (mis. BBM, spritus, alkohol, thinner, dll)? Bila ya, agar disebutkan jenis dan banyaknya barang tersebut",
+  "industry21a": "a. Apakah pengapian tanur bakarnya menggunakan batubara?",
+  "industry21b": "b. Jenis tanur pengering apa yang digunakan?",
+  "industry21c": "c. Adakah penggunaan bahan yang mudah terbakar sebagai bahan bantu pengikat atau pelapis/pemadat?",
+  "industry21d": "d. Adakah penggunaan plastik busa? Bila ada, apakah proses/ penyimpanannya dilakukan di tempat terpisah? (Bila ya, agar disebutkan jaraknya)",
+  "industry22": "Adakah penggunaan plastik busa atau karet busa?",
+  "industry23a": "a. Adakah penggunaan bahan, bahan bantu atau bahan pelarut yang mudah terbakar atau mudah meledak?",
+  "industry23b": "b. Apakah proses pembakaran/pemanasan dilakukan dengan pengapian langsung?",
+  "industry23ci": "(i) Adakah penggunaan bahan perekat yang mengandung bahan pelarut yang mudah menyala?",
+  "industry23cii": "(ii) Adakah penggunaan saluran/tabung pengering dan/ atau pemadat (drying/gelling channels)?",
+  "industry23ciii": "(iii) Adakah proses penyempurnaan, seperti pemberian warna, pelapisan dengan pernis atau bahan lainnya",
+  "industry23d": "d. Khusus untuk pabrik cat dan pernis Apakah dilakukan pemrosesan (pembekuan/penghalusan) belerang, dan jika demikian apakah dilakukan secara terpisah?",
+  "industry24a": "a. Adakah proses penyikatan, pengasahan, pencukuran atau penghalusan?",
+  "industry24b": "b. Adakah dilakukan proses penganyaman dengan pemanasan yang bukan menggunakan uap?",
+  "industry24c": "c. Adakah penggunaan uap air panas atau udara yang dipanaskan dalam proses pengeringan atau pemanasan?",
+  "industry24d": "d. Adakah penggunaan bahan bakar yang mudah menyala?",
+  "industry24ei": "(i) Apakah bahan baku yang digunakan tergolong serat hewani, serat nabati (atau selulosa) ataukah sepenuhnya serat sintetik?",
+  "industry24eii": "(ii) Adakah proses karbonasi?",
+  "industry24fi": "(i) Digunakan ter?",
+  "industry24fii": "(ii) Dilakukan proses pemadatan dengan peresapan?",
+  "industry24fiii": "(iii) Dilakukan proses pembersihan?",
+  "industry24gi": "(i) Apakah pengolahan serat atau proses penyikatan dilakukan di tempat yang sepenuhnya terpisah? (Jika ya, sebutkan jaraknya)",
+  "industry24gii": "(ii) Adakah penggunaan bahan goni, atau bahan-bahan lainnya yang merupakan limbah/ampas/sisa, dalam proses pengolahannya?",
+  "industry24giii": "(iii) Adakah penggunaan selulosa?",
+  "industry24hi": "(i) Adakah proses penyikatan atau sejenisnya?",
+  "industry24hii": "(ii) Adakah penggunaan plastik busa atau karet busa?",
+  "industry25a": "a. Apakah limbah/sisa-sisa produksi ditimbun secara terpisah? (Bila ya, sebutkan jaraknya)",
+  "industry25b": "b. Apakah proses penyikatan terletak pada tempat terpisah? (Bila ya, sebutkan jaraknya)",
+  "industry25c": "c. Adakah pembuatan atau penggunaan pyroxylin (collodion cotton)",
+  "industry25d": "d. Adakah penggunaan/pengolahan film/pelat negatif?",
+  "industry25e": "e. Adakah penggunaan bahan atau zat yang mudah menyala?",
+  "industry26a": "a. Apakah hanya digunakan alat penggerak hidrolik?",
+  "industry26b": "b. Apakah proses pengerjaan/pengolahan semata-mata menggunakan tenaga manusia?",
+  "industry26c": "c. Apakah pabrik dilengkapi dengan mesin/alat pengisap serpih (chip suction)?",
+  "industry26d": "d. Apakah tanur pembakar serbuk gergaji menggunakan sistem pengapian langsung?",
+  "industry26e": "e. Apakah peralatan pemanasan, pra-pemanasan dan pemasakan lem menggunakan sistem pengapian langsung?",
+  "industry26f": "f. Apakah proses pengecatan (termasuk pengecatan dengan cara penyemprotan dan pelapisan dengan cara pencelupan) dan/ atau resapan/ pemadatan, dilakukan di tempat yang terpisah? (Bila ya, sebutkan jaraknya)",
+  "industry26g": "g. Adakah penggunaan plastik busa dan/atau karet busa?",
+  "industry26h": "h. Apakah proses penyusunan dilakukan di tempat yang sepenuhnya terpisah? (Bila ya, sebutkan jaraknya)",
+  "industry27a": "a. Khusus untuk pabrik pengolahan gula: Apakah kerugian kebakaran akibat fermentasi ingin turut dijamin?",
+  "industry27b": "b. Khusus untuk peternakan ayam: Apakah digunakan alat pemanas/penerangan dengan sumber tenaga listrik? (Bila tidak, sebutkan sumber tenaga yang digunakan)",
+  "industry27c": "c. Khusus untuk pabrik susu: Adakah proses pengeringan susu dilakukan dalam ruangan yang tidak terpisah oleh penyekat tahan api?",
+  "industry27d": "d. Khusus untuk pabrik sari buah: Apakah pemanasan dilakukan dengan pengapian langsung?",
+  "insuredCategory": "Kategori Tertanggung",
+  "occupancyCategory": "Kategori penggunaan bangunan",
+  "industryTypes": "Jenis industri yang relevan",
+  "industry23Subtypes": "Khusus untuk Industri Kimia",
+  "industry24Subtypes": "Khusus untuk Industri tekstil dan industri/usaha pengolahan tekstil, benang dan kapuk",
+  "industry27Subtypes": "Khusus untuk Industri dan usaha pengolahan makanan/bahan makanan,minuman dan tembaku",
+  "rentCoverageRequested": "Khusus untuk pertanggungan atas hilangnya uang sewa",
+  "fireExtinguisher": "Tabung",
+  "hydrant": "Hidran",
+  "sprinkler": "Sprinkler",
+  "fireProtectionOther": "Lain-lain, agar disebutkan",
+  "basicFireCoverage": "Kebakaran (kebakaran, petir, ledakan, kejatuhan pesawat terbang, asap)",
+  "attachments": "Dalam hal industri, harap dilampirkan uraian dan/atau bagan proses produksi secara ringkas",
+  "assetCurrency": "Mata uang Nilai yang akan dipertanggungkan",
+  "assetBuilding": "a. Bangunan-Bangunan (tidak termasuk Pondasi, Bangunan di bawah tanah/ Basement, Pagar)",
+  "assetFoundation": "b. Pondasi",
+  "assetBasement": "c. Bangunan di bawah tanah (Basement)",
+  "assetFence": "d. Pagar",
+  "assetMachines": "e. Mesin-Mesin dan Peralatannya",
+  "assetStock": "f. Stok (Persediaan Barang)",
+  "assetFurniture": "g. Perabot",
+  "assetOther": "h. Lain-Lain (agar dirinci)",
+  "assetTotal": "Jumlah",
+  "surrounding_left_distance": "a. Sebelah kiri — Jarak (m)",
+  "surrounding_left_occupancy": "a. Sebelah kiri — Bangunan - Okupasi",
+  "surrounding_left_construction": "a. Sebelah kiri — Bangunan - Konstruksi",
+  "surrounding_left_other": "a. Sebelah kiri — Lain-lain",
+  "surrounding_right_distance": "b. Sebelah kanan — Jarak (m)",
+  "surrounding_right_occupancy": "b. Sebelah kanan — Bangunan - Okupasi",
+  "surrounding_right_construction": "b. Sebelah kanan — Bangunan - Konstruksi",
+  "surrounding_right_other": "b. Sebelah kanan — Lain-lain",
+  "surrounding_front_distance": "c. Bagian depan — Jarak (m)",
+  "surrounding_front_occupancy": "c. Bagian depan — Bangunan - Okupasi",
+  "surrounding_front_construction": "c. Bagian depan — Bangunan - Konstruksi",
+  "surrounding_front_other": "c. Bagian depan — Lain-lain",
+  "surrounding_back_distance": "d. Bagian belakang — Jarak (m)",
+  "surrounding_back_occupancy": "d. Bagian belakang — Bangunan - Okupasi",
+  "surrounding_back_construction": "d. Bagian belakang — Bangunan - Konstruksi",
+  "surrounding_back_other": "d. Bagian belakang — Lain-lain"
+};
+
+function Icon({ name, size = 20 }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  const paths = {
+    check: <><path d="m5 12 4 4L19 6" /></>,
+    chevronLeft: <><path d="m15 18-6-6 6-6" /></>,
+    chevronRight: <><path d="m9 18 6-6-6-6" /></>,
+    save: <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></>,
+    print: <><path d="M6 9V2h12v7" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></>,
+    download: <><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></>,
+    trash: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 15H6L5 6" /><path d="M10 11v6M14 11v6" /></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></>,
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M8 13h8M8 17h8" /></>,
+    upload: <><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" /></>,
+    pen: <><path d="m12 20 9-9-4-4-9 9-1 5 5-1Z" /><path d="m15 9 4 4" /></>,
+    menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    wand: <><path d="m15 4 5 5L9 20l-5-5L15 4Z" /><path d="m13 6 5 5" /><path d="M6 3v3M4.5 4.5h3M20 15v3M18.5 16.5h3" /></>,
+    edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
+    copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
+  };
+
+  return <svg {...common}>{paths[name]}</svg>;
+}
+
+function PageHeader({ eyebrow }) {
+  return (
+    <div className="source-page-header">
+      <div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h2>SURAT PERMOHONAN ASURANSI UMUM</h2>
+        <p className="source-subtitle">ASURANSI KEBAKARAN PSAKI</p>
+      </div>
+      <img src={LOGO_DATA} alt="Asuransi Jasindo - A member of IFG" />
+    </div>
+  );
+}
+
+function Card({ title, description, children, className = '' }) {
+  return (
+    <section className={`form-card ${className}`}>
+      {(title || description) && (
+        <header className="card-heading">
+          {title && <h3>{title}</h3>}
+          {description && <p>{description}</p>}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Field({ label, name, value, onChange, type = 'text', placeholder = '', required = false, span = 1, hint = '', inputMode, min, max, error = '' }) {
+  const liveError = error || (type === 'email' && value && !isEmailValid(value) ? 'Format email belum valid.' : '');
+  return (
+    <label className={`field span-${span} ${liveError ? 'has-error' : ''}`}>
+      <span className="field-label">{label}{required && <em aria-label="wajib">*</em>}</span>
+      <input
+        type={type}
+        name={name}
+        value={value ?? ''}
+        onChange={(event) => onChange(name, event.target.value)}
+        placeholder={placeholder}
+        required={required}
+        inputMode={inputMode}
+        min={min}
+        max={max}
+      />
+      {hint && <small>{hint}</small>}
+      {liveError && <small className="field-error">{liveError}</small>}
+    </label>
+  );
+}
+
+function TextAreaField({ label, name, value, onChange, rows = 3, span = 2, placeholder = '', hint = '', error = '' }) {
+  return (
+    <label className={`field span-${span} ${error ? 'has-error' : ''}`}>
+      <span className="field-label">{label}</span>
+      <textarea
+        name={name}
+        value={value ?? ''}
+        onChange={(event) => onChange(name, event.target.value)}
+        rows={rows}
+        placeholder={placeholder}
+      />
+      {hint && <small>{hint}</small>}
+      {error && <small className="field-error">{error}</small>}
+    </label>
+  );
+}
+
+function OptionGroup({ label, name, options, value, onChange, columns = 'auto', allowMultiple = false, className = '', error = '' }) {
+  const selected = allowMultiple ? (Array.isArray(value) ? value : []) : value;
+
+  const handle = (option) => {
+    if (!allowMultiple) {
+      onChange(name, option);
+      return;
+    }
+    const next = selected.includes(option)
+      ? selected.filter((item) => item !== option)
+      : [...selected, option];
+    onChange(name, next);
+  };
+
+  return (
+    <fieldset className={`option-field ${className} ${error ? 'has-error' : ''}`}>
+      <legend>{label}</legend>
+      <div className="option-grid" style={{ '--columns': columns }}>
+        {options.map((option) => {
+          const checked = allowMultiple ? selected.includes(option) : selected === option;
+          return (
+            <label className={`option-card ${checked ? 'selected' : ''}`} key={option}>
+              <input
+                type={allowMultiple ? 'checkbox' : 'radio'}
+                name={name}
+                value={option}
+                checked={checked}
+                onChange={() => handle(option)}
+              />
+              <span className="control-mark" aria-hidden="true">{checked && <Icon name="check" size={14} />}</span>
+              <span>{option}</span>
+            </label>
+          );
+        })}
+      </div>
+      {error && <small className="field-error">{error}</small>}
+    </fieldset>
+  );
+}
+
+function CurrencyInput({ currency, value, onChange, name, label }) {
+  return (
+    <div className="currency-input">
+      <span>{currency}</span>
+      <input
+        value={value ?? ''}
+        onChange={(event) => onChange(name, event.target.value.replace(/[^0-9.,-]/g, ''))}
+        inputMode="decimal"
+        placeholder="0"
+        aria-label={`${label} - Nilai yang akan dipertanggungkan dalam ${currency}`}
+      />
+    </div>
+  );
+}
+
+function NumberedQuestion({ number, children, className = '' }) {
+  return (
+    <div className={`numbered-question ${className}`}>
+      <span className="question-number">{number}</span>
+      <div className="question-body">{children}</div>
+    </div>
+  );
+}
+
+function AnswerLine({ prompt, name, value, onChange, rows = 2, compact = false }) {
+  return (
+    <label className={`answer-line ${compact ? 'compact' : ''}`}>
+      <span>{prompt}</span>
+      {rows > 1 ? (
+        <textarea rows={rows} value={value ?? ''} onChange={(event) => onChange(name, event.target.value)} aria-label={prompt} />
+      ) : (
+        <input value={value ?? ''} onChange={(event) => onChange(name, event.target.value)} aria-label={prompt} />
+      )}
+    </label>
+  );
+}
+
+function YesNoAnswer({ prompt, name, value, onChange, detailsLabel = 'Bila ya, agar dijelaskan', detailsName }) {
+  return (
+    <div className="yes-no-answer">
+      <p>{prompt}</p>
+      <div className="yes-no-controls">
+        {['Ya', 'Tidak'].map((option) => (
+          <label className={`pill-choice ${value === option ? 'active' : ''}`} key={option}>
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(name, option)} />
+            {option}
+          </label>
+        ))}
+      </div>
+      {detailsName && (
+        <TextAreaField label={detailsLabel} name={detailsName} value={value === 'Ya' ? undefined : undefined} onChange={() => {}} />
+      )}
+    </div>
+  );
+}
+
+function QuestionTextArea({ prompt, name, value, onChange, rows = 2, sublabel = '' }) {
+  return (
+    <div className="question-answer">
+      <p>{prompt}</p>
+      {sublabel && <small>{sublabel}</small>}
+      <textarea rows={rows} value={value ?? ''} onChange={(event) => onChange(name, event.target.value)} aria-label={prompt} />
+    </div>
+  );
+}
+
+function SignaturePad({ name, value, onChange, label = '[ttd]' }) {
+  const canvasRef = useRef(null);
+  const drawingRef = useRef(false);
+  const lastPointRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext('2d');
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * ratio);
+    canvas.height = Math.round(rect.height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.lineWidth = 2.2;
+    context.strokeStyle = '#17365e';
+
+    if (value) {
+      const image = new Image();
+      image.onload = () => context.drawImage(image, 0, 0, rect.width, rect.height);
+      image.src = value;
+    }
+  }, []); // intentionally initialize once; saved image is restored on mount
+
+  const getPoint = (event) => {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const clientX = event.touches?.[0]?.clientX ?? event.clientX;
+    const clientY = event.touches?.[0]?.clientY ?? event.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  };
+
+  const startDrawing = (event) => {
+    event.preventDefault();
+    drawingRef.current = true;
+    lastPointRef.current = getPoint(event);
+  };
+
+  const draw = (event) => {
+    if (!drawingRef.current) return;
+    event.preventDefault();
+    const canvas = canvasRef.current;
+    const context = canvas.getContext('2d');
+    const point = getPoint(event);
+    const last = lastPointRef.current;
+    context.beginPath();
+    context.moveTo(last.x, last.y);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    lastPointRef.current = point;
+  };
+
+  const stopDrawing = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    lastPointRef.current = null;
+    onChange(name, canvasRef.current.toDataURL('image/png'));
+  };
+
+  const clear = () => {
+    const canvas = canvasRef.current;
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    onChange(name, '');
+  };
+
+  return (
+    <div className="signature-box">
+      <div className="signature-label">
+        <span>{label}</span>
+        <button type="button" className="text-button" onClick={clear}>Hapus tanda tangan</button>
+      </div>
+      <canvas
+        ref={canvasRef}
+        onMouseDown={startDrawing}
+        onMouseMove={draw}
+        onMouseUp={stopDrawing}
+        onMouseLeave={stopDrawing}
+        onTouchStart={startDrawing}
+        onTouchMove={draw}
+        onTouchEnd={stopDrawing}
+        aria-label="Area tanda tangan digital"
+      />
+      <p className="signature-help"><Icon name="pen" size={16} /> Tanda tangan pada area di atas menggunakan mouse atau jari.</p>
+    </div>
+  );
+}
+
+function DataTable({ columns, rows, renderCell }) {
+  return (
+    <div className="table-wrap">
+      <table className="data-table">
+        <thead>
+          <tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={row.id ?? rowIndex}>
+              {columns.map((column) => <td key={column.key}>{renderCell(row, column, rowIndex)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+
+
+function App() {
+  const [activeStep, setActiveStep] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [formData, setFormData] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return initialState;
+      const parsed = JSON.parse(saved);
+      const migratedSignature = parsed.signatureMain || parsed.signatureFire || '';
+      const migratedName = parsed.signatureMainName || parsed.signatureFireName || '';
+      const { signatureFire, signatureFireName, ...rest } = parsed;
+      return { ...initialState, ...rest, signatureMain: migratedSignature, signatureMainName: migratedName };
+    } catch {
+      return initialState;
+    }
+  });
+  const [lastSaved, setLastSaved] = useState(null);
+  const [toast, setToast] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
+  const [simulationOpen, setSimulationOpen] = useState(false);
+
+  const steps = useMemo(() => buildSteps(formData), [formData.occupancyCategory]);
+  const activeMeta = steps[activeStep] || steps[0];
+
+  useEffect(() => {
+    if (activeStep > steps.length - 1) setActiveStep(steps.length - 1);
+  }, [activeStep, steps.length]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+      setLastSaved(new Date());
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [formData]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(''), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  const update = (name, value) => {
+    let nextData = { ...formData, [name]: value };
+
+    if (name === 'insuredCategory' && formData.insuredCategory && formData.insuredCategory !== value) {
+      const oldPrefix = formData.insuredCategory === 'Perseorangan' ? 'personal' : 'company';
+      if (hasValuesWithPrefixes(formData, [oldPrefix])) {
+        const proceed = window.confirm(`Mengubah kategori tertanggung akan menghapus data ${formData.insuredCategory} yang sudah diisi. Lanjutkan?`);
+        if (!proceed) return;
+      }
+      nextData = clearKeysByPrefixes(formData, ['personal', 'company']);
+      nextData.insuredCategory = value;
+    }
+
+    if (name === 'occupancyCategory' && formData.occupancyCategory && formData.occupancyCategory !== value) {
+      const oldPrefixes = formData.occupancyCategory === 'Industri' ? ['industry'] : formData.occupancyCategory === 'Usaha Perniagaan' ? ['trade'] : [];
+      const hasBranchData = hasValuesWithPrefixes(formData, oldPrefixes, formData.occupancyCategory === 'Industri' ? ['attachments'] : []);
+      if (hasBranchData) {
+        const proceed = window.confirm(`Mengubah penggunaan objek dari ${formData.occupancyCategory} akan menghapus jawaban khusus yang tidak lagi relevan. Lanjutkan?`);
+        if (!proceed) return;
+      }
+      nextData = clearKeysByPrefixes(formData, ['trade', 'industry'], ['attachments']);
+      nextData.occupancyCategory = value;
+    }
+
+    setFormData(nextData);
+    setValidationErrors((current) => {
+      if (!current[name]) return current;
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const applySimulation = (scenario) => {
+    const hasCurrentData = Object.entries(formData).some(([key, value]) => key !== 'assetCurrency' && isNonEmpty(value));
+    if (hasCurrentData) {
+      const proceed = window.confirm('Mode simulasi akan mengganti draft yang sedang terisi dengan data contoh. Lanjutkan?');
+      if (!proceed) return;
+    }
+    const next = getSimulationData(scenario);
+    setFormData(next);
+    setValidationErrors({});
+    setSimulationOpen(false);
+    setActiveStep(buildSteps(next).length - 1);
+    setToast('Data simulasi terisi. Anda langsung diarahkan ke Ringkasan.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const completion = useMemo(() => {
+    const checklist = [
+      formData.namaKodeProduk,
+      formData.statusTertanggung,
+      formData.tujuanTransaksi,
+      formData.insuredCategory,
+      formData.insuredCategory === 'Perseorangan' ? formData.personalNamaLengkap : formData.companyName,
+      formData.insuredCategory === 'Perseorangan' ? formData.personalIdentity : formData.companyNpwp,
+      formData.insuredCategory === 'Perseorangan' ? formData.personalEmail : formData.companyEmail,
+      formData.marketingConsent,
+      formData.applicantNameAddress,
+      formData.insuredPropertyLocation,
+      formData.occupancyCategory,
+      formData.buildingOccupancy,
+      formData.buildingUse,
+      formData.coverageStart,
+      formData.coverageEnd,
+      formData.basicFireCoverage,
+      formData.occupancyCategory === 'Industri' ? formData.industryTypes : 'not-required',
+      formData.signatureMain,
+      formData.signatureMainName,
+    ];
+    const filled = checklist.filter(isNonEmpty).length;
+    return Math.round((filled / checklist.length) * 100);
+  }, [formData]);
+
+  const collectStepErrors = (key) => {
+    const errors = {};
+    const required = (field, message) => {
+      if (!isNonEmpty(formData[field])) errors[field] = message;
+    };
+
+    if (key === 'insured') {
+      required('namaKodeProduk', 'Nama/Kode Produk perlu diisi.');
+      required('statusTertanggung', 'Pilih Status Tertanggung.');
+      required('tujuanTransaksi', 'Pilih Tujuan Transaksi.');
+      required('insuredCategory', 'Pilih Perseorangan atau Badan Usaha.');
+      if (formData.insuredCategory === 'Perseorangan') {
+        required('personalNamaLengkap', 'Nama Lengkap perlu diisi.');
+        required('personalIdentity', 'No. KTP (WNI) /PASSPORT (WNA) perlu diisi.');
+        required('personalEmail', 'Email perlu diisi.');
+        if (!isEmailValid(formData.personalEmail)) errors.personalEmail = 'Format email belum valid.';
+      }
+      if (formData.insuredCategory === 'Badan Usaha') {
+        required('companyName', 'Nama Perusahaan perlu diisi.');
+        required('companyNpwp', 'NPWP perlu diisi.');
+        required('companyEmail', 'Email perlu diisi.');
+        if (!isEmailValid(formData.companyEmail)) errors.companyEmail = 'Format email belum valid.';
+      }
+      required('marketingConsent', 'Pilih Setuju atau Tidak Setuju untuk persetujuan komunikasi.');
+    }
+
+    if (key === 'object') {
+      required('applicantNameAddress', 'Nama lengkap dan alamat Pemohon perlu diisi.');
+      required('insuredPropertyLocation', 'Lokasi Harta Benda perlu diisi.');
+      required('occupancyCategory', 'Pilih kategori penggunaan bangunan.');
+      required('buildingOccupancy', 'Penggunaan Bangunan (Okupasi) perlu diuraikan.');
+      required('buildingUse', 'Pilih Pemakaian bangunan.');
+      if (['Sebagian disewakan (agar diuraikan okupasi penyewa)', 'Seluruhnya disewakan (agar diuraikan okupasi penyewa)'].includes(formData.buildingUse)) {
+        required('tenantOccupancy', 'Okupasi penyewa perlu diuraikan.');
+      }
+    }
+
+    if (key === 'risk') {
+      required('coverageStart', 'Tanggal mulai pertanggungan perlu diisi.');
+      required('coverageEnd', 'Tanggal akhir pertanggungan perlu diisi.');
+      if (formData.coverageStart && formData.coverageEnd && formData.coverageEnd < formData.coverageStart) {
+        errors.coverageEnd = 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.';
+      }
+    }
+
+    if (key === 'coverage') {
+      if (!formData.basicFireCoverage) errors.basicFireCoverage = 'Jaminan Pokok perlu dipilih.';
+      required('rentCoverageRequested', 'Pilih apakah pertanggungan atas hilangnya uang sewa diminta.');
+    }
+
+    if (key === 'additional' && formData.occupancyCategory === 'Industri') {
+      required('industryTypes', 'Pilih sekurang-kurangnya satu jenis industri yang relevan.');
+    }
+
+    if (key === 'review') {
+      required('signatureMain', 'Tanda tangan Pemohon perlu diisi.');
+      required('signatureMainName', 'Nama Pemohon perlu diisi.');
+    }
+
+    return errors;
+  };
+
+  const validateStep = (key) => {
+    const errors = collectStepErrors(key);
+    setValidationErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setToast('Masih ada isian utama yang perlu dilengkapi.');
+      return false;
+    }
+    return true;
+  };
+
+  const validateAll = () => {
+    const errors = steps.reduce((result, step) => ({ ...result, ...collectStepErrors(step.key) }), {});
+    setValidationErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setToast('Formulir belum dapat disimpan. Periksa kembali isian utama.');
+      return false;
+    }
+    return true;
+  };
+
+  const goToStep = (step) => {
+    setActiveStep(Math.max(0, Math.min(steps.length - 1, step)));
+    setValidationErrors({});
+    setSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goNext = () => {
+    if (!validateStep(activeMeta.key)) return;
+    goToStep(activeStep + 1);
+  };
+
+  const resetForm = () => {
+    const confirmed = window.confirm('Hapus seluruh data yang sudah diisi pada perangkat ini?');
+    if (!confirmed) return;
+    localStorage.removeItem(STORAGE_KEY);
+    setFormData(initialState);
+    setActiveStep(0);
+    setValidationErrors({});
+    setToast('Draft berhasil dihapus.');
+  };
+
+  const exportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      document: 'SPAU COB 201 - ASURANSI KEBAKARAN PSAKI',
+      data: getSubmissionData(formData),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `spau-cob-201-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setToast('Data JSON berhasil dibuat.');
+  };
+
+  const handleFiles = (files) => {
+    const metadata = Array.from(files).map((file) => ({
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      lastModified: file.lastModified,
+    }));
+    update('attachments', metadata);
+  };
+
+  const renderStep = () => {
+    switch (activeMeta.key) {
+      case 'insured': return <StepOne data={formData} update={update} errors={validationErrors} />;
+      case 'object': return <StepTwo data={formData} update={update} errors={validationErrors} />;
+      case 'risk': return <StepThree data={formData} update={update} errors={validationErrors} />;
+      case 'coverage': return <StepFour data={formData} update={update} errors={validationErrors} />;
+      case 'additional': return <StepAdditional data={formData} update={update} errors={validationErrors} handleFiles={handleFiles} />;
+      case 'review': return <StepReview
+        data={formData}
+        update={update}
+        errors={validationErrors}
+        onEdit={(key) => goToStep(steps.findIndex((step) => step.key === key))}
+        completeness={{
+          insured: Object.keys(collectStepErrors('insured')).length === 0,
+          object: Object.keys(collectStepErrors('object')).length === 0,
+          risk: Object.keys(collectStepErrors('risk')).length === 0,
+          coverage: Object.keys(collectStepErrors('coverage')).length === 0,
+          additional: formData.occupancyCategory === 'Nonkomersial' || Object.keys(collectStepErrors('additional')).length === 0,
+        }}
+      />;
+      default: return null;
+    }
+  };
+
+  let previousGroup = '';
+
+  return (
+    <div className="app-shell">
+      {toast && <div className="toast"><Icon name="check" size={18} />{toast}</div>}
+
+      <header className="portal-header">
+        <div className="portal-brand" aria-label="Identitas korporat">
+          <div className="portal-danantara">DANANTARA <span>INDONESIA</span></div>
+          <span className="portal-brand-divider" />
+          <div className="portal-jasindo-logo"><img src={LOGO_DATA} alt="Asuransi Jasindo" /></div>
+        </div>
+        <nav className="portal-nav" aria-label="Navigasi portal internal">
+          <button type="button"><Icon name="shield" size={16} /><span>Beranda</span></button>
+          <button type="button" className="active"><Icon name="file" size={16} /><span>Produk</span></button>
+        </nav>
+        <div className="portal-actions">
+          <div className="portal-access"><span>Akses</span><strong>Internal</strong></div>
+          <div className="portal-language"><span className="flag-id" />ID</div>
+          <div className="portal-user"><span className="portal-avatar">UR</span><div><strong>Underwriting</strong><small>Maker</small></div></div>
+        </div>
+      </header>
+
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-brand">
+          <img src={LOGO_DATA} alt="Asuransi Jasindo" />
+          <button type="button" className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi"><Icon name="close" /></button>
+        </div>
+        <div className="document-chip"><Icon name="file" size={17} /> COB 201</div>
+        <h1>SPAU Digital</h1>
+        <p className="sidebar-subtitle">ASURANSI KEBAKARAN PSAKI</p>
+        <div className="progress-panel">
+          <div className="progress-copy"><span>Kelengkapan isian utama</span><strong>{completion}%</strong></div>
+          <div className="progress-track"><span style={{ width: `${completion}%` }} /></div>
+        </div>
+        <nav className="step-nav" aria-label="Tahapan formulir">
+          {steps.map((step, index) => {
+            const showGroup = step.group !== previousGroup;
+            previousGroup = step.group;
+            return (
+              <React.Fragment key={step.key}>
+                {showGroup && <span className="nav-group-label">{step.group}</span>}
+                <button type="button" className={activeStep === index ? 'active' : ''} onClick={() => goToStep(index)}>
+                  <span className="step-index">{index + 1}</span>
+                  <span><strong>{step.short}</strong><small>{step.source}</small></span>
+                  {activeStep > index && <span className="step-done"><Icon name="check" size={14} /></span>}
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
+        <div className="sidebar-profile"><span>UR</span><div><strong>Underwriting Ritel</strong><small>Maker</small></div></div>
+        <div className="sidebar-security"><Icon name="shield" size={22} /><div><strong>Draft lokal</strong><span>Isian tersimpan otomatis di browser perangkat ini.</span></div></div>
+      </aside>
+
+      {sidebarOpen && <button type="button" className="backdrop" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi" />}
+
+      <main className="main-content">
+        <header className="topbar">
+          <button type="button" className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi"><Icon name="menu" /></button>
+          <div className="topbar-title"><span>{activeMeta.source}</span><strong>{activeMeta.title}</strong></div>
+          <div className="topbar-actions">
+            <div className="simulation-control">
+              <button type="button" className="button magic compact" onClick={() => setSimulationOpen((open) => !open)} aria-expanded={simulationOpen}><Icon name="wand" size={17} /> Simulasi</button>
+              {simulationOpen && <div className="simulation-menu">
+                <header><strong>Pilih skenario simulasi</strong><span>Data contoh akan terisi dan langsung membuka halaman Ringkasan.</span></header>
+                <button type="button" className="simulation-option" onClick={() => applySimulation('personal')}><span><Icon name="wand" size={17} /></span><span><strong>Perseorangan – Rumah Tinggal</strong><small>Jalur nonkomersial · IDR</small></span><Icon name="chevronRight" size={16} /></button>
+                <button type="button" className="simulation-option" onClick={() => applySimulation('trade')}><span><Icon name="wand" size={17} /></span><span><strong>Badan Usaha – Usaha Perniagaan</strong><small>Jalur tambahan perniagaan · SGD</small></span><Icon name="chevronRight" size={16} /></button>
+                <button type="button" className="simulation-option" onClick={() => applySimulation('industry')}><span><Icon name="wand" size={17} /></span><span><strong>Badan Usaha – Industri</strong><small>Jalur pertanyaan industri · USD</small></span><Icon name="chevronRight" size={16} /></button>
+                <p className="simulation-note">Fitur ini hanya untuk demonstrasi dan pengujian alur, bukan data pengajuan sebenarnya.</p>
+              </div>}
+            </div>
+            <div className="save-status"><Icon name="clock" size={16} />{lastSaved ? `Tersimpan ${lastSaved.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : 'Draft siap'}</div>
+            <button type="button" className="button ghost compact" onClick={exportJson}><Icon name="download" size={17} /> Ekspor</button>
+            <button type="button" className="button ghost compact" onClick={() => window.print()}><Icon name="print" size={17} /> Cetak</button>
+          </div>
+        </header>
+        <div className="mobile-progress"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
+        <div className="content-wrap">
+          <div className="form-intro">
+            <div><span className="form-step-badge">Langkah {activeStep + 1} dari {steps.length}</span><h2>{activeMeta.title}</h2></div>
+            <div className="source-note"><Icon name="info" size={18} /> Redaksi asli tetap dipertahankan.</div>
+          </div>
+          {Object.keys(validationErrors).length > 0 && (
+            <div className="validation-summary" role="alert">
+              <strong>Lengkapi isian berikut sebelum melanjutkan:</strong>
+              <ul>{Object.values(validationErrors).map((message) => <li key={message}>{message}</li>)}</ul>
+            </div>
+          )}
+          <form onSubmit={(event) => event.preventDefault()}>{renderStep()}</form>
+          <div className="navigation-bar">
+            <button type="button" className="button ghost" onClick={() => goToStep(activeStep - 1)} disabled={activeStep === 0}><Icon name="chevronLeft" size={18} /> Sebelumnya</button>
+            <button type="button" className="button danger ghost" onClick={resetForm}><Icon name="trash" size={17} /> Hapus Draft</button>
+            {activeStep < steps.length - 1 ? (
+              <button type="button" className="button primary" onClick={goNext}>Simpan & Lanjutkan <Icon name="chevronRight" size={18} /></button>
+            ) : (
+              <button type="button" className="button primary" onClick={() => {
+                if (!validateAll()) return;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+                setToast('Formulir tersimpan dan siap dikirim ke backend.');
+              }}><Icon name="save" size={18} /> Simpan Formulir</button>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+
+function StepOne({ data, update, errors = {} }) {
+  return (
+    <div className="step-stack">
+      <section className="hero-form-header">
+        <div className="hero-accent" />
+        <div><p>PT ASURANSI JASA INDONESIA</p><h2>SURAT PERMOHONAN ASURANSI UMUM<br />(SPAU) PT ASURANSI JASA INDONESIA</h2></div>
+        <img src={LOGO_DATA} alt="Asuransi Jasindo - A member of IFG" />
+      </section>
+
+      <Card title="Informasi Pengajuan">
+        <div className="form-grid two">
+          <Field label="Nama/Kode Produk" name="namaKodeProduk" value={data.namaKodeProduk} onChange={update} span={2} required error={errors.namaKodeProduk} />
+          <OptionGroup label="Status Tertanggung" name="statusTertanggung" options={['Baru', 'Perpanjangan']} value={data.statusTertanggung} onChange={update} columns={2} error={errors.statusTertanggung} />
+          <div>
+            <OptionGroup label="Tujuan Transaksi" name="tujuanTransaksi" options={['Melindungi Aset', 'Lainnya']} value={data.tujuanTransaksi} onChange={update} columns={2} error={errors.tujuanTransaksi} />
+            {data.tujuanTransaksi === 'Lainnya' && <Field label="Lainnya" name="tujuanTransaksiLainnya" value={data.tujuanTransaksiLainnya} onChange={update} />}
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Pilih Kategori Tertanggung" description="Hanya bagian yang sesuai dengan pilihan ini yang akan ditampilkan." className="routing-card">
+        <OptionGroup label="Kategori Tertanggung" name="insuredCategory" options={['Perseorangan', 'Badan Usaha']} value={data.insuredCategory} onChange={update} columns={2} error={errors.insuredCategory} />
+      </Card>
+
+      {!data.insuredCategory && <BranchPlaceholder title="Pilih kategori tertanggung" copy="Form identitas Perseorangan atau Badan Usaha akan muncul setelah pilihan ditentukan." />}
+
+      {data.insuredCategory === 'Perseorangan' && (
+        <Card title="KATEGORI PERSEORANGAN" className="conditional-card">
+          <div className="form-grid two">
+            <Field label="Nama Lengkap" name="personalNamaLengkap" value={data.personalNamaLengkap} onChange={update} required error={errors.personalNamaLengkap} />
+            <Field label="No. KTP (WNI) /PASSPORT (WNA)" name="personalIdentity" value={data.personalIdentity} onChange={update} required error={errors.personalIdentity} />
+            <Field label="Tempat & Tanggal Lahir" name="personalBirth" value={data.personalBirth} onChange={update} />
+            <Field label="NPWP" name="personalNpwp" value={data.personalNpwp} onChange={update} />
+            <OptionGroup label="Jenis Kelamin" name="personalGender" options={['Laki-laki', 'Perempuan']} value={data.personalGender} onChange={update} columns={2} />
+            <OptionGroup label="Agama" name="personalReligion" options={['Islam', 'Katolik', 'Kristen', 'Hindu', 'Budha', 'Lainnya']} value={data.personalReligion} onChange={update} columns={3} />
+            {data.personalReligion === 'Lainnya' && <Field label="Lainnya" name="personalReligionOther" value={data.personalReligionOther} onChange={update} />}
+            <div><OptionGroup label="Kewarganegaraan" name="personalCitizenship" options={['WNI', 'WNA, sebutkan']} value={data.personalCitizenship} onChange={update} columns={2} />{data.personalCitizenship === 'WNA, sebutkan' && <Field label="WNA, sebutkan" name="personalCitizenshipOther" value={data.personalCitizenshipOther} onChange={update} />}</div>
+            <div><OptionGroup label="Status Perkawinan" name="personalMarital" options={['Kawin', 'Belum Kawin', 'Lainnya']} value={data.personalMarital} onChange={update} columns={3} />{data.personalMarital === 'Lainnya' && <Field label="Lainnya" name="personalMaritalOther" value={data.personalMaritalOther} onChange={update} />}</div>
+            <Field label="Nama Gadis Ibu Kandung" name="personalMotherName" value={data.personalMotherName} onChange={update} span={2} />
+            <div className="span-2"><OptionGroup label="Pekerjaan" name="personalJob" options={['PNS/TNI/POLRI', 'BUMN', 'Swasta', 'Wiraswasta', 'Lainnya']} value={data.personalJob} onChange={update} columns={5} />{data.personalJob === 'Lainnya' && <Field label="Lainnya" name="personalJobOther" value={data.personalJobOther} onChange={update} />}</div>
+            <Field label="No. Telp/ HP" name="personalPhone" value={data.personalPhone} onChange={update} inputMode="tel" />
+            <Field label="Email" name="personalEmail" value={data.personalEmail} onChange={update} type="email" required error={errors.personalEmail} />
+            <TextAreaField label="Alamat Domisili/KTP" name="personalAddress" value={data.personalAddress} onChange={update} rows={2} span={2} />
+            <Field label="Kota" name="personalCity" value={data.personalCity} onChange={update} />
+            <Field label="Provinsi" name="personalProvince" value={data.personalProvince} onChange={update} />
+            <Field label="Kode Pos" name="personalPostal" value={data.personalPostal} onChange={update} inputMode="numeric" />
+            <Field label="Beneficial Owner" name="personalBeneficialOwner" value={data.personalBeneficialOwner} onChange={update} hint="(Jika ada dan dilengkapi copy identitas yang berlaku)" />
+            <div className="span-2"><OptionGroup label="Sumber Dana" name="personalFundSource" options={['Gaji', 'Hasil Usaha', 'Bantuan/Hibah', 'Lainnya']} value={data.personalFundSource} onChange={update} columns={4} />{data.personalFundSource === 'Lainnya' && <Field label="Lainnya" name="personalFundOther" value={data.personalFundOther} onChange={update} />}</div>
+            <div className="span-2"><OptionGroup label="Rata-rata Penghasilan" name="personalIncome" options={personalIncomeOptions} value={data.personalIncome} onChange={update} columns={5} /><p className="field-note">(Per bulan dalam Rupiah)</p></div>
+          </div>
+        </Card>
+      )}
+
+      {data.insuredCategory === 'Badan Usaha' && (
+        <Card title="KATEGORI BADAN USAHA" className="conditional-card">
+          <div className="form-grid two">
+            <div className="span-2"><OptionGroup label="Jenis Badan Usaha" name="companyType" options={['PT', 'CV', 'Koperasi', 'Yayasan', 'Lainnya']} value={data.companyType} onChange={update} columns={5} />{data.companyType === 'Lainnya' && <Field label="Lainnya" name="companyTypeOther" value={data.companyTypeOther} onChange={update} />}</div>
+            <Field label="Nama Perusahaan" name="companyName" value={data.companyName} onChange={update} span={2} required error={errors.companyName} />
+            <Field label="No.Izin Usaha" name="companyPermit" value={data.companyPermit} onChange={update} />
+            <Field label="NPWP" name="companyNpwp" value={data.companyNpwp} onChange={update} required error={errors.companyNpwp} />
+            <Field label="Tempat & Tgl Pendirian" name="companyFounded" value={data.companyFounded} onChange={update} span={2} />
+            <TextAreaField label="Alamat Perusahaan" name="companyAddress" value={data.companyAddress} onChange={update} rows={2} span={2} />
+            <Field label="Kota" name="companyCity" value={data.companyCity} onChange={update} />
+            <Field label="Provinsi" name="companyProvince" value={data.companyProvince} onChange={update} />
+            <Field label="Kode Pos" name="companyPostal" value={data.companyPostal} onChange={update} inputMode="numeric" />
+            <Field label="Bidang Usaha" name="companyBusiness" value={data.companyBusiness} onChange={update} />
+            <Field label="Email" name="companyEmail" value={data.companyEmail} onChange={update} type="email" required error={errors.companyEmail} />
+            <div className="span-2"><OptionGroup label="Sumber Dana" name="companyFundSource" options={['Hasil Pendapatan', 'Lainnya']} value={data.companyFundSource} onChange={update} columns={2} />{data.companyFundSource === 'Lainnya' && <Field label="Lainnya" name="companyFundOther" value={data.companyFundOther} onChange={update} />}</div>
+            <Field label="Nama PIC" name="companyPic" value={data.companyPic} onChange={update} />
+            <Field label="No Telp Perusahaan/ PIC" name="companyPhone" value={data.companyPhone} onChange={update} inputMode="tel" />
+            <Field label="Beneficial Owner" name="companyBeneficialOwner" value={data.companyBeneficialOwner} onChange={update} hint="(Jika ada dan dilengkapi copy identitas yang berlaku)" span={2} />
+          </div>
+        </Card>
+      )}
+
+      <Card title="Dengan melakukan pengisian dan penandatanganan SPAU ini, Kami/Saya setuju :" className="legal-card">
+        <ol className="legal-list">
+          <li>Menyatakan telah menerima penjelasan, membaca, dan memahami informasi produk asuransi PT Asuransi Jasa Indonesia (“Penanggung”) ini;</li>
+          <li>Memberikan izin kepada Penanggung untuk melakukan pemrosesan Informasi/Data (mengumpulkan, memverifikasi, mengolah, menyimpan, memperbarui, mempergunakan, termasuk memusnahkan) yang tercantum dalam SPAU ini dan mengungkapkan Informasi/Data Pribadi (termasuk namun tidak terbatas pada nama, alamat surat menyurat, alamat email, nomor telepon, kontak, dan informasi/keterangan lainnya) kepada afiliasi Penanggung dan/atau pihak ketiga yang ditunjuk oleh Penanggung serta setuju dihubungi melalui sarana komunikasi pribadi sehubungan dengan pengajuan polis asuransi ini, pelayanan klaim, peningkatan layanan konsumen dan/ atau pelaksanaan ketentuan polis asuransi sesuai dengan kebijakan internal Penanggung maupun peraturan perundang-undangan yang berlaku. Adapun rincian mengenai tujuan pemrosesan Data Pribadi maupun pihak lain yang dapat memperoleh dan/atau melakukan pemrosesan Informasi/Data Pribadi Kami/Saya untuk menunjang keperluan ini tercantum dalam Kebijakan Privasi Penanggung yang dapat diakses pada <a href="https://bit.ly/JSDPrivasi" target="_blank" rel="noreferrer">https://bit.ly/JSDPrivasi</a>;</li>
+          <li>Menyatakan bahwa: (a) seluruh informasi/keterangan yang dicantumkan dalam SPAU ini dibuat dengan sejujurnya dan sesuai dengan keadaan sebenarnya menurut pengetahuan Kami/Saya atau yang seharusnya Kami/Saya ketahui; (b) menyadari bahwa SPAU ini akan digunakan sebagai dasar dan merupakan bagian yang tidak terpisahkan dari polis asuransi yang akan diterbitkan, oleh karenanya ketidak benarannya merupakan pelanggaran atau tidak terpenuhinya kewajiban penyampaian fakta material. Pelanggaran tersebut mengakibatkan ditolaknya setiap klaim yang diajukan; (c) mengerti bahwa pertanggungan yang diminta ini baru berlaku setelah mendapat persetujuan tertulis dari Penanggung.</li>
+        </ol>
+      </Card>
+      <Card>
+        <OptionGroup label="Selanjutnya, Kami/Saya:" name="marketingConsent" options={['Setuju', 'Tidak Setuju']} value={data.marketingConsent} onChange={update} columns={2} error={errors.marketingConsent} />
+        <div className="consent-copy">Dapat dihubungi melalui sarana komunikasi pribadi (seperti surat, surat elektronik (email), short message service (sms), telepon, aplikasi pesan singkat dan media komunikasi digital/elektronik lainnya) oleh Penanggung atau pihak yang diberikan kuasa dan/atau ditunjuk oleh Penanggung, dalam rangka penawaran/kampanye produk dan/atau layanan.</div>
+      </Card>
+      <div className="source-contact-strip" aria-label="Kontak pada dokumen sumber"><span>AsuransiJasindo</span><span>@jasindoID</span><span>jasindo.id</span><span>1500073</span><span>www.jasindo.co.id</span></div>
+    </div>
+  );
+}
+
+
+function StepTwo({ data, update, errors = {} }) {
+  const assets = [
+    ['a.', 'Bangunan-Bangunan', '(tidak termasuk Pondasi, Bangunan di bawah tanah/ Basement, Pagar)', 'assetBuilding'],
+    ['b.', 'Pondasi', '', 'assetFoundation'],
+    ['c.', 'Bangunan di bawah tanah (Basement)', '', 'assetBasement'],
+    ['d.', 'Pagar', '', 'assetFence'],
+    ['e.', 'Mesin-Mesin dan Peralatannya', '', 'assetMachines'],
+    ['f.', 'Stok (Persediaan Barang)', '', 'assetStock'],
+    ['g.', 'Perabot', '', 'assetFurniture'],
+    ['h.', 'Lain-Lain (agar dirinci)', '', 'assetOther'],
+  ];
+  const assetTotal = assetValueKeys.reduce((total, key) => total + parseAmount(data[key]), 0);
+  const currency = data.assetCurrency || 'IDR';
+  const sameAddress = Boolean(data.applicantNameAddress) && data.insuredPropertyLocation === data.applicantNameAddress && String(data.insuredPropertyPostal ?? '') === String(data.applicantPostal ?? '');
+
+  useEffect(() => {
+    const nextTotal = assetTotal ? String(assetTotal) : '';
+    if (String(data.assetTotal ?? '') !== nextTotal) update('assetTotal', nextTotal);
+  }, [assetTotal]);
+
+  const copyApplicantAddress = () => {
+    if (!data.applicantNameAddress) return;
+    update('insuredPropertyLocation', data.applicantNameAddress);
+    update('insuredPropertyPostal', data.applicantPostal || '');
+  };
+
+  return (
+    <div className="step-stack">
+      <PageHeader eyebrow="Dokumen sumber - Halaman 2" />
+      <Card><NumberedQuestion number="1."><div className="form-grid two"><TextAreaField label="Nama lengkap dan alamat Pemohon" name="applicantNameAddress" value={data.applicantNameAddress} onChange={update} rows={4} error={errors.applicantNameAddress} /><Field label="Kode Pos" name="applicantPostal" value={data.applicantPostal} onChange={update} inputMode="numeric" /></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="2."><div className="form-grid two"><TextAreaField label="Lokasi (alamat) Harta Benda yang akan dipertanggungkan" name="insuredPropertyLocation" value={data.insuredPropertyLocation} onChange={update} rows={4} error={errors.insuredPropertyLocation} /><Field label="Kode Pos" name="insuredPropertyPostal" value={data.insuredPropertyPostal} onChange={update} inputMode="numeric" /></div><div className="copy-address-row"><button type="button" className={`copy-address-button ${sameAddress ? 'active' : ''}`} onClick={copyApplicantAddress} disabled={!data.applicantNameAddress}><Icon name={sameAddress ? 'check' : 'copy'} size={16} />{sameAddress ? 'Alamat objek sama dengan alamat pemohon' : 'Gunakan alamat pemohon'}</button></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="3."><h3 className="inline-question-title">Rincian Harta Benda yang akan dipertanggungkan</h3><div className="currency-toolbar"><label>Mata uang Nilai yang akan dipertanggungkan<select value={currency} onChange={(event) => update('assetCurrency', event.target.value)}>{currencyOptions.map(([code, label]) => <option key={code} value={code}>{code} — {label}</option>)}</select></label><p>Satu mata uang berlaku untuk seluruh rincian pada tabel. Jumlah dihitung otomatis dari seluruh nilai yang diisi.</p></div><div className="table-wrap"><table className="data-table asset-table"><thead><tr><th>Rincian Harta Benda yang akan dipertanggungkan</th><th>Nilai yang akan dipertanggungkan</th></tr></thead><tbody>{assets.map(([letter, label, note, key]) => <tr key={key}><td><strong>{letter}</strong> {label}{note && <small>{note}</small>}</td><td><CurrencyInput currency={currency} value={data[key]} onChange={update} name={key} label={label} /></td></tr>)}<tr><td><strong>Jumlah</strong></td><td><div className="currency-total" aria-label="Jumlah nilai yang akan dipertanggungkan"><span>{currency}</span><strong>{formatCurrencyAmount(assetTotal, currency)}</strong></div></td></tr></tbody></table></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="4."><h3 className="inline-question-title">Keterangan mengenai bahan / konstruksi bangunan</h3><div className="construction-grid"><div className="construction-panel"><h4>a. Dinding :</h4><Field label="- Luar" name="constructionWallOutside" value={data.constructionWallOutside} onChange={update} /><Field label="- Dalam" name="constructionWallInside" value={data.constructionWallInside} onChange={update} /><Field label="- Pemisah" name="constructionWallDivider" value={data.constructionWallDivider} onChange={update} /><Field label="b. Lantai" name="constructionFloor" value={data.constructionFloor} onChange={update} /><Field label="c. Balok Lantai" name="constructionFloorBeam" value={data.constructionFloorBeam} onChange={update} /><Field label="d. Balok langit-langit" name="constructionCeilingBeam" value={data.constructionCeilingBeam} onChange={update} /></div><div className="construction-panel"><Field label="e. Tiang" name="constructionColumn" value={data.constructionColumn} onChange={update} /><Field label="f. Anak Tangga" name="constructionStairs" value={data.constructionStairs} onChange={update} /><Field label="g. Langit-langit" name="constructionCeiling" value={data.constructionCeiling} onChange={update} /><Field label="h. Jumlah Lantai" name="constructionFloorCount" value={data.constructionFloorCount} onChange={update} hint="(tidak termasuk basement)" inputMode="numeric" /><Field label="i. Jumlah Basement" name="constructionBasementCount" value={data.constructionBasementCount} onChange={update} inputMode="numeric" /><Field label="j Pondasi" name="constructionFoundation" value={data.constructionFoundation} onChange={update} /></div></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="5."><OptionGroup label="Jenis Penerangan yang Digunakan" name="lightingTypes" options={['Listrik PLN', 'Generator', 'Lampu Minyak', 'Lain-lain, agar disebutkan']} value={data.lightingTypes} onChange={update} allowMultiple columns={4} />{Array.isArray(data.lightingTypes) && data.lightingTypes.includes('Lain-lain, agar disebutkan') && <Field label="Lain-lain, agar disebutkan" name="lightingOther" value={data.lightingOther} onChange={update} />}</NumberedQuestion></Card>
+
+      <Card title="Pengelompokan Penggunaan Objek" description="Pilihan ini hanya mengatur pertanyaan lanjutan yang tampil. Redaksi Penggunaan Bangunan (Okupasi) di bawah tetap harus diisi." className="routing-card">
+        <OptionGroup label="Pilih kategori penggunaan bangunan" name="occupancyCategory" options={['Nonkomersial', 'Usaha Perniagaan', 'Industri']} value={data.occupancyCategory} onChange={update} columns={3} error={errors.occupancyCategory} />
+        {data.occupancyCategory && <div className="route-result"><Icon name="check" size={17} /><span>{data.occupancyCategory === 'Nonkomersial' ? 'Pertanyaan tambahan Usaha Perniagaan dan Industri tidak akan ditampilkan.' : `Lembar pertanyaan tambahan ${data.occupancyCategory} akan ditampilkan setelah bagian Material Fact umum.`}</span></div>}
+      </Card>
+
+      <Card><NumberedQuestion number="6."><TextAreaField label="Penggunaan Bangunan (Okupasi), agar diuraikan :" name="buildingOccupancy" value={data.buildingOccupancy} onChange={update} rows={5} error={errors.buildingOccupancy} /><p className="source-footnote">(Dalam hal Usaha Perniagaan dan Industri, lihat lembar pertanyaan tambahan)</p></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="7."><OptionGroup label="Pemakaian bangunan :" name="buildingUse" options={['Seluruhnya dipakai sendiri (termasuk kelompok usahanya)', 'Sebagian disewakan (agar diuraikan okupasi penyewa)', 'Seluruhnya disewakan (agar diuraikan okupasi penyewa)']} value={data.buildingUse} onChange={update} columns={1} error={errors.buildingUse} />{['Sebagian disewakan (agar diuraikan okupasi penyewa)', 'Seluruhnya disewakan (agar diuraikan okupasi penyewa)'].includes(data.buildingUse) && <TextAreaField label="Agar diuraikan okupasi penyewa" name="tenantOccupancy" value={data.tenantOccupancy} onChange={update} rows={3} error={errors.tenantOccupancy} />}</NumberedQuestion></Card>
+    </div>
+  );
+}
+
+function StepThree({ data, update, errors = {} }) {
+  const directions = [
+    { id: 'left', label: 'a. Sebelah kiri' },
+    { id: 'right', label: 'b. Sebelah kanan' },
+    { id: 'front', label: 'c. Bagian depan' },
+    { id: 'back', label: 'd. Bagian belakang' },
+  ];
+
+  return (
+    <div className="step-stack">
+      <PageHeader eyebrow="Dokumen sumber - Halaman 3" />
+
+      <Card>
+        <NumberedQuestion number="8.">
+          <h3 className="inline-question-title">Sebutkan jarak bangunan yang akan dipertanggungkan dengan bangunan sekitarnya beserta konstruksi dan okupasinya</h3>
+          <DataTable
+            columns={[
+              { key: 'direction', label: '' },
+              { key: 'distance', label: 'Jarak (m)' },
+              { key: 'occupancy', label: 'Bangunan - Okupasi' },
+              { key: 'construction', label: 'Bangunan - Konstruksi' },
+              { key: 'other', label: 'Lain-lain' },
+            ]}
+            rows={directions}
+            renderCell={(row, column) => column.key === 'direction'
+              ? <strong>{row.label}</strong>
+              : <input aria-label={`${row.label} ${column.label}`} value={data[`surrounding_${row.id}_${column.key}`] ?? ''} onChange={(event) => update(`surrounding_${row.id}_${column.key}`, event.target.value)} />}
+          />
+        </NumberedQuestion>
+      </Card>
+
+      <Card>
+        <NumberedQuestion number="9.">
+          <h3 className="inline-question-title">Pos pemadam kebakaran terdekat :</h3>
+          <div className="form-grid three">
+            <Field label="a. Alamat" name="fireStationAddress" value={data.fireStationAddress} onChange={update} span={3} />
+            <Field label="b. Jarak ke lokasi" name="fireStationDistance" value={data.fireStationDistance} onChange={update} hint="Km" inputMode="decimal" />
+            <Field label="c. Waktu tempuh ke lokasi" name="fireStationTime" value={data.fireStationTime} onChange={update} hint="Menit" inputMode="numeric" />
+          </div>
+        </NumberedQuestion>
+      </Card>
+
+      <Card>
+        <NumberedQuestion number="10.">
+          <h3 className="inline-question-title">Sebutkan jenis dan jumlah alat pemadam kebakaran yang ada di lokasi harta benda yang akan dipertanggungkan?</h3>
+          <div className="protection-list">
+            <div className="protection-item">
+              <label className="simple-check"><input type="checkbox" checked={Boolean(data.fireExtinguisher)} onChange={(event) => update('fireExtinguisher', event.target.checked)} /><span />Tabung</label>
+              <Field label="Jenis dan ukuran" name="fireExtinguisherType" value={data.fireExtinguisherType} onChange={update} />
+              <Field label="Jumlah" name="fireExtinguisherCount" value={data.fireExtinguisherCount} onChange={update} inputMode="numeric" />
+            </div>
+            <div className="protection-item">
+              <label className="simple-check"><input type="checkbox" checked={Boolean(data.hydrant)} onChange={(event) => update('hydrant', event.target.checked)} /><span />Hidran</label>
+              <Field label="Jumlah titi : a. dalam bangunan" name="hydrantInside" value={data.hydrantInside} onChange={update} inputMode="numeric" />
+              <Field label="b. luar bangunan" name="hydrantOutside" value={data.hydrantOutside} onChange={update} inputMode="numeric" />
+            </div>
+            <div className="protection-item">
+              <label className="simple-check"><input type="checkbox" checked={Boolean(data.sprinkler)} onChange={(event) => update('sprinkler', event.target.checked)} /><span />Sprinkler</label>
+              <Field label="Keterangan" name="sprinklerDetails" value={data.sprinklerDetails} onChange={update} span={2} />
+            </div>
+            <div className="protection-item">
+              <label className="simple-check"><input type="checkbox" checked={Boolean(data.fireProtectionOther)} onChange={(event) => update('fireProtectionOther', event.target.checked)} /><span />Lain-lain, agar disebutkan</label>
+              <Field label="Lain-lain, agar disebutkan" name="fireProtectionOtherDetails" value={data.fireProtectionOtherDetails} onChange={update} span={2} />
+            </div>
+          </div>
+        </NumberedQuestion>
+      </Card>
+
+      <Card>
+        <NumberedQuestion number="11.">
+          <h3 className="inline-question-title">Keterangan pelengkap</h3>
+          <div className="long-question-list">
+            <QuestionTextArea
+              prompt="a. Adakah Harta benda yang akan dipertanggungkan, juga dipertanggungkan untuk asuransi kebakaran pada perusahaan asuransi lainnya? Bila ya, agar disebutkan nama perusahaan tersebut, jangka waktu dan nomor polis"
+              name="additionalInsuranceOtherCompany"
+              value={data.additionalInsuranceOtherCompany}
+              onChange={update}
+              rows={4}
+            />
+            <QuestionTextArea
+              prompt="b. Pernahkah permohonan penutupan asuransi kebakaran anda ditolak atau pertanggungan anda dibatalkan oleh perusahaan asuransi ? Bila ya, agar dijelaskan"
+              name="additionalRejectedOrCancelled"
+              value={data.additionalRejectedOrCancelled}
+              onChange={update}
+              rows={4}
+            />
+            <QuestionTextArea
+              prompt="c. Pernahkah terjadi kebakaran atau ledakan atas Harta benda yang akan dipertanggungkan ? Bila ya, agar dijelaskan"
+              name="additionalFireExplosion"
+              value={data.additionalFireExplosion}
+              onChange={update}
+              rows={4}
+            />
+            <QuestionTextArea
+              prompt="d. Pernahkah terjadi kerugian atau kerusakan atas Harta benda yang akan dipertanggungkan yang disebabkan oleh bahaya-bahaya lainnya seperti banjir, kerusuhan, dsb Bila ya, agar dijelaskan"
+              name="additionalOtherLoss"
+              value={data.additionalOtherLoss}
+              onChange={update}
+              rows={4}
+            />
+          </div>
+        </NumberedQuestion>
+      </Card>
+
+      <Card>
+        <NumberedQuestion number="12.">
+          <p className="period-copy">Jangka waktu pertanggungan yang diminta mulai dari tanggal</p>
+          <div className="form-grid two">
+            <Field label="Mulai dari tanggal" name="coverageStart" value={data.coverageStart} onChange={update} type="date" error={errors.coverageStart} />
+            <Field label="sampai dengan" name="coverageEnd" value={data.coverageEnd} onChange={update} type="date" error={errors.coverageEnd} />
+          </div>
+          <p className="source-footnote strong">kedua tanggal tersebut pada pukul 12.00 siang waktu setempat di mana Harta Benda yang akan dipertanggungkan berada</p>
+        </NumberedQuestion>
+      </Card>
+    </div>
+  );
+}
+
+
+
+function StepFour({ data, update, errors = {} }) {
+  return (
+    <div className="step-stack">
+      <PageHeader eyebrow="Dokumen sumber - Halaman 4" />
+      <Card><NumberedQuestion number="13."><h3 className="inline-question-title">Luas jaminan pertanggungan yang diminta :</h3><div className={`coverage-block ${errors.basicFireCoverage ? 'has-error-block' : ''}`}><h4>Jaminan Pokok :</h4><label className={`coverage-choice ${data.basicFireCoverage ? 'selected' : ''}`}><input type="checkbox" checked={Boolean(data.basicFireCoverage)} onChange={(event) => update('basicFireCoverage', event.target.checked)} /><span className="control-mark">{data.basicFireCoverage && <Icon name="check" size={14} />}</span>Kebakaran (kebakaran, petir, ledakan, kejatuhan pesawat terbang, asap)</label>{errors.basicFireCoverage && <small className="field-error block-error">{errors.basicFireCoverage}</small>}</div><div className="coverage-block"><h4>Perluasan Jaminan :</h4><OptionGroup label="" name="coverageExtensions" options={coverageExtensions} value={data.coverageExtensions} onChange={update} allowMultiple columns={2} className="no-legend" /><Field label="Lain-lain" name="coverageOther" value={data.coverageOther} onChange={update} /></div></NumberedQuestion></Card>
+      <Card><NumberedQuestion number="14."><OptionGroup label="Khusus untuk pertanggungan atas hilangnya uang sewa" name="rentCoverageRequested" options={['Ya', 'Tidak']} value={data.rentCoverageRequested} onChange={update} columns={2} error={errors.rentCoverageRequested} />{data.rentCoverageRequested === 'Ya' && <div className="form-grid two conditional-fields"><Field label="a. Nama pemilik / penyewa *)" name="rentOwnerTenant" value={data.rentOwnerTenant} onChange={update} /><Field label="b. Jangka waktu kontrak atau sewa menyewa" name="rentContractPeriod" value={data.rentContractPeriod} onChange={update} /><Field label="c. Besarnya uang sewa per- bulan / tahun *)" name="rentAmount" value={data.rentAmount} onChange={update} span={2} /></div>}</NumberedQuestion></Card>
+      <Card title="Yang bertandatangan di bawah ini:" className="legal-card"><ol className="legal-list alphabetic"><li>menyatakan bahwa keterangan tersebut di atas dibuat dengan sejujurnya dan sesuai dengan keadaan sebenarnya menurut pengetahuan saya atau yang seharusnya saya ketahui;</li><li>menyadari bahwa keterangan tersebut akan digunakan sebagai dasar dan merupakan bagian yang tidak terpisahkan dari polis yang akan diterbitkan, oleh karenanya ketidak benarannya dapat mengakibatkan batalnya pertanggungan dan ditolaknya setiap klaim oleh Penanggung;</li><li>mengerti bahwa pertanggungan yang diminta ini baru berlaku setelah mendapat persetujuan tertulis dari Penanggung.</li></ol></Card>
+      <div className="source-note-box"><strong>Keterangan :</strong><br />*) Coret yang tidak perlu</div>
+    </div>
+  );
+}
+
+function AdditionalHeader({ page }) {
+  return <><PageHeader eyebrow={`Dokumen sumber - Halaman ${page}`} /><div className="supplement-title"><h3>LEMBAR PERTANYAAN TAMBAHAN UNTUK USAHA PERNIAGAAN DAN INDUSTRI</h3><p>(Merupakan bagian yang tidak terpisahkan dari Surat Permohonan Penutupan Asuransi Kebakaran PSAKI)</p></div></>;
+}
+
+
+function StepAdditional({ data, update, errors = {}, handleFiles }) {
+  const selected = data.industryTypes || [];
+  const has = (option) => selected.includes(option);
+  const has23 = (option) => (data.industry23Subtypes || []).includes(option);
+  const has24 = (option) => (data.industry24Subtypes || []).includes(option);
+  const has27 = (option) => (data.industry27Subtypes || []).includes(option);
+
+  if (data.occupancyCategory === 'Usaha Perniagaan') {
+    return (
+      <div className="step-stack">
+        <AdditionalHeader page="5" />
+        <Card><NumberedQuestion number="1."><h3 className="inline-question-title">Keterangan tambahan dalam hal Usaha Perniagaan</h3><div className="long-question-list"><QuestionTextArea prompt="a. Apakah tersimpan juga barang-barang milik orang / pihak lain dalam bangunan yang akan dipertanggungkan atau bangunan dalam mana tersimpan barang-barang yang akan dipertanggungkan? Bila ya, agar dijelaskan" name="tradeOtherPeopleGoods" value={data.tradeOtherPeopleGoods} onChange={update} rows={4} /><QuestionTextArea prompt="b. Apakah tersimpan barang-barang berbahaya api atau mudah terbakar yang terdapat di dalam bangunan yang akan dipertanggungkan, (mis. BBM, spritus, alkohol, thinner, dll)? Bila ya, agar disebutkan jenis dan banyaknya barang tersebut" name="tradeFlammableGoods" value={data.tradeFlammableGoods} onChange={update} rows={4} /></div></NumberedQuestion></Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="step-stack">
+      <AdditionalHeader page="5–7" />
+      <Card title="Pilih Jenis Industri" description="Hanya pertanyaan untuk jenis industri yang dipilih yang akan ditampilkan." className="routing-card">
+        <OptionGroup label="Keterangan tambahan dalam hal Industri" name="industryTypes" options={industryTypeOptions} value={selected} onChange={update} allowMultiple columns={1} error={errors.industryTypes} />
+      </Card>
+      {selected.length === 0 && <BranchPlaceholder title="Pilih jenis industri" copy="Pertanyaan tambahan industri akan muncul sesuai jenis yang dipilih." />}
+
+      {has(industryTypeOptions[0]) && <Card><div className="industry-section first"><h4>2.1. Industri berbahan baku hasil galian (batu/tanah)</h4><QuestionTextArea prompt="a. Apakah pengapian tanur bakarnya menggunakan batubara?" name="industry21a" value={data.industry21a} onChange={update} /><QuestionTextArea prompt="b. Jenis tanur pengering apa yang digunakan?" name="industry21b" value={data.industry21b} onChange={update} /><QuestionTextArea prompt="c. Adakah penggunaan bahan yang mudah terbakar sebagai bahan bantu pengikat atau pelapis/pemadat?" name="industry21c" value={data.industry21c} onChange={update} /><QuestionTextArea prompt="d. Adakah penggunaan plastik busa? Bila ada, apakah proses/ penyimpanannya dilakukan di tempat terpisah? (Bila ya, agar disebutkan jaraknya)" name="industry21d" value={data.industry21d} onChange={update} rows={3} /></div></Card>}
+      {has(industryTypeOptions[1]) && <Card><div className="industry-section first"><h4>2.2. Industri metal</h4><QuestionTextArea prompt="Adakah penggunaan plastik busa atau karet busa?" name="industry22" value={data.industry22} onChange={update} /></div></Card>}
+      {has(industryTypeOptions[2]) && <Card><div className="industry-section first"><h4>2.3. Industri Kimia</h4><QuestionTextArea prompt="a. Adakah penggunaan bahan, bahan bantu atau bahan pelarut yang mudah terbakar atau mudah meledak?" name="industry23a" value={data.industry23a} onChange={update} /><QuestionTextArea prompt="b. Apakah proses pembakaran/pemanasan dilakukan dengan pengapian langsung?" name="industry23b" value={data.industry23b} onChange={update} /><OptionGroup label="Pilih bagian khusus yang sesuai" name="industry23Subtypes" options={industry23SubtypeOptions} value={data.industry23Subtypes} onChange={update} allowMultiple columns={2} />{has23(industry23SubtypeOptions[0]) && <div className="nested-question"><h5>c. Khusus untuk pabrik pembuat barang plastik</h5><QuestionTextArea prompt="(i) Adakah penggunaan bahan perekat yang mengandung bahan pelarut yang mudah menyala?" name="industry23ci" value={data.industry23ci} onChange={update} /><QuestionTextArea prompt="(ii) Adakah penggunaan saluran/tabung pengering dan/ atau pemadat (drying/gelling channels)?" name="industry23cii" value={data.industry23cii} onChange={update} /><QuestionTextArea prompt="(iii) Adakah proses penyempurnaan, seperti pemberian warna, pelapisan dengan pernis atau bahan lainnya" name="industry23ciii" value={data.industry23ciii} onChange={update} /></div>}{has23(industry23SubtypeOptions[1]) && <QuestionTextArea prompt="d. Khusus untuk pabrik cat dan pernis Apakah dilakukan pemrosesan (pembekuan/penghalusan) belerang, dan jika demikian apakah dilakukan secara terpisah?" name="industry23d" value={data.industry23d} onChange={update} rows={3} />}</div></Card>}
+      {has(industryTypeOptions[3]) && <Card><div className="industry-section first"><h4>2.4. Industri tekstil dan industri/usaha pengolahan tekstil, benang dan kapuk</h4><QuestionTextArea prompt="a. Adakah proses penyikatan, pengasahan, pencukuran atau penghalusan?" name="industry24a" value={data.industry24a} onChange={update} /><QuestionTextArea prompt="b. Adakah dilakukan proses penganyaman dengan pemanasan yang bukan menggunakan uap?" name="industry24b" value={data.industry24b} onChange={update} /><QuestionTextArea prompt="c. Adakah penggunaan uap air panas atau udara yang dipanaskan dalam proses pengeringan atau pemanasan?" name="industry24c" value={data.industry24c} onChange={update} /><QuestionTextArea prompt="d. Adakah penggunaan bahan bakar yang mudah menyala?" name="industry24d" value={data.industry24d} onChange={update} /><OptionGroup label="Pilih bagian khusus yang sesuai" name="industry24Subtypes" options={industry24SubtypeOptions} value={data.industry24Subtypes} onChange={update} allowMultiple columns={1} />{has24(industry24SubtypeOptions[0]) && <div className="nested-question"><h5>e. Khusus untuk pabrik pemintalan, pabrik tenun dan pabrik pengolahan lain :</h5><QuestionTextArea prompt="(i) Apakah bahan baku yang digunakan tergolong serat hewani, serat nabati (atau selulosa) ataukah sepenuhnya serat sintetik?" name="industry24ei" value={data.industry24ei} onChange={update} rows={3} /><QuestionTextArea prompt="(ii) Adakah proses karbonasi?" name="industry24eii" value={data.industry24eii} onChange={update} /></div>}{has24(industry24SubtypeOptions[1]) && <div className="nested-question"><h5>f. Khusus untuk perusahaan pembuat tali, pita dan karung, adakah dalam pembuatannya:</h5><QuestionTextArea prompt="(i) Digunakan ter?" name="industry24fi" value={data.industry24fi} onChange={update} /><QuestionTextArea prompt="(ii) Dilakukan proses pemadatan dengan peresapan?" name="industry24fii" value={data.industry24fii} onChange={update} /><QuestionTextArea prompt="(iii) Dilakukan proses pembersihan?" name="industry24fiii" value={data.industry24fiii} onChange={update} /></div>}{has24(industry24SubtypeOptions[2]) && <div className="nested-question"><h5>g. Khusus untuk pabrik pengolahan kapas/kapuk:</h5><QuestionTextArea prompt="(i) Apakah pengolahan serat atau proses penyikatan dilakukan di tempat yang sepenuhnya terpisah? (Jika ya, sebutkan jaraknya)" name="industry24gi" value={data.industry24gi} onChange={update} rows={3} /><QuestionTextArea prompt="(ii) Adakah penggunaan bahan goni, atau bahan-bahan lainnya yang merupakan limbah/ampas/sisa, dalam proses pengolahannya?" name="industry24gii" value={data.industry24gii} onChange={update} rows={3} /><QuestionTextArea prompt="(iii) Adakah penggunaan selulosa?" name="industry24giii" value={data.industry24giii} onChange={update} /></div>}{has24(industry24SubtypeOptions[3]) && <div className="nested-question"><h5>h. Khusus untuk perusahaan pembuat kasur dan/atau bantal:</h5><QuestionTextArea prompt="(i) Adakah proses penyikatan atau sejenisnya?" name="industry24hi" value={data.industry24hi} onChange={update} /><QuestionTextArea prompt="(ii) Adakah penggunaan plastik busa atau karet busa?" name="industry24hii" value={data.industry24hii} onChange={update} /></div>}</div></Card>}
+      {has(industryTypeOptions[4]) && <Card><div className="industry-section first"><h4>2.5. Industri kertas, kulit dan karet, serta usaha pengolahan dan perusahaan hilirnya:</h4><QuestionTextArea prompt="a. Apakah limbah/sisa-sisa produksi ditimbun secara terpisah? (Bila ya, sebutkan jaraknya)" name="industry25a" value={data.industry25a} onChange={update} /><QuestionTextArea prompt="b. Apakah proses penyikatan terletak pada tempat terpisah? (Bila ya, sebutkan jaraknya)" name="industry25b" value={data.industry25b} onChange={update} /><QuestionTextArea prompt="c. Adakah pembuatan atau penggunaan pyroxylin (collodion cotton)" name="industry25c" value={data.industry25c} onChange={update} /><QuestionTextArea prompt="d. Adakah penggunaan/pengolahan film/pelat negatif?" name="industry25d" value={data.industry25d} onChange={update} /><QuestionTextArea prompt="e. Adakah penggunaan bahan atau zat yang mudah menyala?" name="industry25e" value={data.industry25e} onChange={update} /></div></Card>}
+      {has(industryTypeOptions[5]) && <Card><div className="industry-section first"><h4>2.6. Industri/usaha pengolahan kayu, bambu dan rotan:</h4><QuestionTextArea prompt="a. Apakah hanya digunakan alat penggerak hidrolik?" name="industry26a" value={data.industry26a} onChange={update} /><QuestionTextArea prompt="b. Apakah proses pengerjaan/pengolahan semata-mata menggunakan tenaga manusia?" name="industry26b" value={data.industry26b} onChange={update} /><QuestionTextArea prompt="c. Apakah pabrik dilengkapi dengan mesin/alat pengisap serpih (chip suction)?" name="industry26c" value={data.industry26c} onChange={update} /><QuestionTextArea prompt="d. Apakah tanur pembakar serbuk gergaji menggunakan sistem pengapian langsung?" name="industry26d" value={data.industry26d} onChange={update} /><QuestionTextArea prompt="e. Apakah peralatan pemanasan, pra-pemanasan dan pemasakan lem menggunakan sistem pengapian langsung?" name="industry26e" value={data.industry26e} onChange={update} /><QuestionTextArea prompt="f. Apakah proses pengecatan (termasuk pengecatan dengan cara penyemprotan dan pelapisan dengan cara pencelupan) dan/ atau resapan/ pemadatan, dilakukan di tempat yang terpisah? (Bila ya, sebutkan jaraknya)" name="industry26f" value={data.industry26f} onChange={update} rows={3} /><QuestionTextArea prompt="g. Adakah penggunaan plastik busa dan/atau karet busa?" name="industry26g" value={data.industry26g} onChange={update} /><QuestionTextArea prompt="h. Apakah proses penyusunan dilakukan di tempat yang sepenuhnya terpisah? (Bila ya, sebutkan jaraknya)" name="industry26h" value={data.industry26h} onChange={update} /></div></Card>}
+      {has(industryTypeOptions[6]) && <Card><div className="industry-section first"><h4>2.7. Industri dan usaha pengolahan makanan/bahan makanan,minuman dan tembaku:</h4><OptionGroup label="Pilih bagian khusus yang sesuai" name="industry27Subtypes" options={industry27SubtypeOptions} value={data.industry27Subtypes} onChange={update} allowMultiple columns={2} />{has27(industry27SubtypeOptions[0]) && <QuestionTextArea prompt="a. Khusus untuk pabrik pengolahan gula: Apakah kerugian kebakaran akibat fermentasi ingin turut dijamin?" name="industry27a" value={data.industry27a} onChange={update} rows={3} />}{has27(industry27SubtypeOptions[1]) && <QuestionTextArea prompt="b. Khusus untuk peternakan ayam: Apakah digunakan alat pemanas/penerangan dengan sumber tenaga listrik? (Bila tidak, sebutkan sumber tenaga yang digunakan)" name="industry27b" value={data.industry27b} onChange={update} rows={3} />}{has27(industry27SubtypeOptions[2]) && <QuestionTextArea prompt="c. Khusus untuk pabrik susu: Adakah proses pengeringan susu dilakukan dalam ruangan yang tidak terpisah oleh penyekat tahan api?" name="industry27c" value={data.industry27c} onChange={update} rows={3} />}{has27(industry27SubtypeOptions[3]) && <QuestionTextArea prompt="d. Khusus untuk pabrik sari buah: Apakah pemanasan dilakukan dengan pengapian langsung?" name="industry27d" value={data.industry27d} onChange={update} rows={3} />}</div></Card>}
+
+      <Card><NumberedQuestion number="3."><h3 className="inline-question-title">Dalam hal industri, harap dilampirkan uraian dan/atau bagan proses produksi secara ringkas</h3><label className="upload-zone"><input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" onChange={(event) => handleFiles(event.target.files)} /><span className="upload-icon"><Icon name="upload" size={28} /></span><strong>Pilih atau tarik lampiran ke area ini</strong><small>PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, atau PNG</small></label>{Array.isArray(data.attachments) && data.attachments.length > 0 && <div className="attachment-list">{data.attachments.map((file) => <div key={`${file.name}-${file.lastModified}`}><Icon name="file" size={18} /><span><strong>{file.name}</strong><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></span></div>)}</div>}</NumberedQuestion></Card>
+    </div>
+  );
+}
+
+
+function BranchPlaceholder({ title, copy }) {
+  return <div className="branch-placeholder"><span><Icon name="info" size={22} /></span><div><strong>{title}</strong><p>{copy}</p></div></div>;
+}
+
+function formatAnswer(value, key, data) {
+  if (Array.isArray(value)) {
+    if (value.length && typeof value[0] === 'object') return value.map((item) => item.name || String(item)).join(', ');
+    return value.join(', ');
+  }
+  if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak';
+  if (assetValueKeys.includes(key) || key === 'assetTotal') return formatCurrencyAmount(parseAmount(value), data.assetCurrency || 'IDR');
+  return String(value ?? '');
+}
+
+function SummarySection({ title, entries, complete, onEdit, data }) {
+  return <section className="summary-section"><header><div className="summary-header-main"><h3>{title}</h3><span>{entries.length} isian</span></div><div className="summary-actions"><span className={`summary-status ${complete ? 'complete' : 'incomplete'}`}>{complete ? 'Lengkap' : 'Belum lengkap'}</span><button type="button" className="summary-edit" onClick={onEdit}><Icon name="edit" size={13} /> Edit</button></div></header>{entries.length > 0 ? <div className="summary-grid">{entries.map(([key, value]) => <div className="summary-item" key={key}><span>{FIELD_LABELS[key] || key}</span><strong>{formatAnswer(value, key, data)}</strong></div>)}</div> : <div className="summary-empty">Belum ada isian pada bagian ini.</div>}</section>;
+}
+
+function StepReview({ data, update, errors = {}, onEdit, completeness = {} }) {
+  const visibleEntries = Object.entries(FIELD_LABELS)
+    .filter(([key]) => isFieldRelevant(key, data))
+    .map(([key]) => [key, data[key]])
+    .filter(([, value]) => isNonEmpty(value))
+    .filter(([key]) => !['signatureMain', 'signatureMainName', 'fireSignaturePlace', 'fireSignatureDate', 'fireSignatureYear'].includes(key));
+
+  const insuredKeys = ['namaKodeProduk', 'statusTertanggung', 'tujuanTransaksi', 'tujuanTransaksiLainnya', 'insuredCategory', 'marketingConsent'];
+  const objectKeys = ['applicantNameAddress', 'applicantPostal', 'insuredPropertyLocation', 'insuredPropertyPostal', 'assetCurrency', ...assetValueKeys, 'assetTotal', 'lightingTypes', 'lightingOther', 'occupancyCategory', 'buildingOccupancy', 'buildingUse', 'tenantOccupancy'];
+  const riskKeys = ['fireStationAddress', 'fireStationDistance', 'fireStationTime', 'fireExtinguisher', 'fireExtinguisherType', 'fireExtinguisherCount', 'hydrant', 'hydrantInside', 'hydrantOutside', 'sprinkler', 'sprinklerDetails', 'fireProtectionOther', 'fireProtectionOtherDetails', 'additionalInsuranceOtherCompany', 'additionalRejectedOrCancelled', 'additionalFireExplosion', 'additionalOtherLoss', 'coverageStart', 'coverageEnd'];
+  const coverageKeys = ['basicFireCoverage', 'coverageExtensions', 'coverageOther', 'rentCoverageRequested', 'rentOwnerTenant', 'rentContractPeriod', 'rentAmount'];
+
+  const insuredEntries = visibleEntries.filter(([key]) => insuredKeys.includes(key) || key.startsWith('personal') || key.startsWith('company'));
+  const objectEntries = visibleEntries.filter(([key]) => objectKeys.includes(key) || key.startsWith('construction'));
+  const riskEntries = visibleEntries.filter(([key]) => riskKeys.includes(key) || key.startsWith('surrounding_'));
+  const coverageEntries = visibleEntries.filter(([key]) => coverageKeys.includes(key));
+  const additionalEntries = visibleEntries.filter(([key]) => key.startsWith('trade') || key.startsWith('industry') || key === 'attachments');
+
+  return (
+    <div className="step-stack">
+      <PageHeader eyebrow="Ringkasan seluruh formulir" />
+      <Card className="review-card"><div className="review-complete"><span><Icon name="shield" size={30} /></span><div><p>Formulir telah disusun sesuai jalur pengisian yang dipilih.</p><h3>Periksa kembali seluruh jawaban sebelum menandatangani dan menyimpan formulir.</h3></div></div></Card>
+      <SummarySection title="Data Tertanggung" entries={insuredEntries} complete={Boolean(completeness.insured)} onEdit={() => onEdit('insured')} data={data} />
+      <SummarySection title="Data Objek & Okupasi" entries={objectEntries} complete={Boolean(completeness.object)} onEdit={() => onEdit('object')} data={data} />
+      <SummarySection title="Lingkungan, Proteksi & Riwayat" entries={riskEntries} complete={Boolean(completeness.risk)} onEdit={() => onEdit('risk')} data={data} />
+      <SummarySection title="Jaminan Pertanggungan" entries={coverageEntries} complete={Boolean(completeness.coverage)} onEdit={() => onEdit('coverage')} data={data} />
+      {data.occupancyCategory !== 'Nonkomersial' && <SummarySection title="Pertanyaan Tambahan" entries={additionalEntries} complete={Boolean(completeness.additional)} onEdit={() => onEdit('additional')} data={data} />}
+      {(!completeness.insured || !completeness.object || !completeness.risk || !completeness.coverage || (data.occupancyCategory !== 'Nonkomersial' && !completeness.additional)) && <div className="review-alert"><Icon name="info" size={17} />Masih ada bagian yang belum lengkap. Gunakan tombol Edit pada setiap section untuk memperbaikinya.</div>}
+
+      <Card title="Penandatanganan Pemohon" description="Satu tanda tangan ini mengesahkan seluruh data tertanggung, material fact, persetujuan, dan pernyataan dalam SPAU ini.">
+        <div className="form-grid three signature-date-row"><Field label="Tempat" name="fireSignaturePlace" value={data.fireSignaturePlace} onChange={update} /><Field label="tanggal" name="fireSignatureDate" value={data.fireSignatureDate} onChange={update} type="date" /><Field label="20………" name="fireSignatureYear" value={data.fireSignatureYear} onChange={update} placeholder="20..." inputMode="numeric" /></div>
+        <div className="signature-layout"><div><SignaturePad name="signatureMain" value={data.signatureMain} onChange={update} label="(Nama dan tanda tangan Pemohon)" />{errors.signatureMain && <small className="field-error block-error">{errors.signatureMain}</small>}</div><Field label="Nama dan tanda tangan Pemohon" name="signatureMainName" value={data.signatureMainName} onChange={update} required error={errors.signatureMainName} /></div>
+        <div className="single-signature-confirm"><Icon name="shield" size={18} /><span>Tanda tangan final berlaku untuk seluruh bagian formulir ini.</span></div>
+        <div className="source-note-box"><strong>Keterangan :</strong><br />*) Coret yang tidak perlu</div>
+      </Card>
+    </div>
+  );
+}
+
+
+
+ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+</script>
+</body>
+</html>
