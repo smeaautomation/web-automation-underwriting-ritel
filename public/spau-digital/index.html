@@ -63,9 +63,7 @@ a { color: var(--blue-600); }
   background: linear-gradient(90deg, var(--orange-500), var(--cyan-500));
 }
 .sidebar-brand { display: flex; justify-content: space-between; align-items: center; min-height: 62px; }
-.sidebar-brand img { width: 142px; height: 78px; object-fit: contain; object-position: left center; border-radius: 8px; mix-blend-mode: screen; }
 .sidebar-close { display: none; color: #fff; }
-.document-chip { display: inline-flex; align-items: center; gap: 7px; margin-top: 24px; padding: 7px 11px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
 .sidebar h1 { margin: 14px 0 3px; font-size: 28px; letter-spacing: -.035em; }
 .sidebar-subtitle { margin: 0 0 22px; color: #b8cae0; font-size: 11px; font-weight: 700; letter-spacing: .075em; }
 .progress-panel { margin-bottom: 18px; padding: 13px; border: 1px solid rgba(255,255,255,.11); border-radius: 14px; background: rgba(255,255,255,.055); }
@@ -544,9 +542,6 @@ body { background: #fff; color: #041E42; }
 .portal-nav button:hover { background: rgba(255,255,255,.1); }
 .portal-nav button.active { color: #fff; background: #FFA318; box-shadow: 0 12px 28px rgba(255,163,24,.28); }
 .portal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
-.portal-access { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; background: rgba(6,64,113,.56); }
-.portal-access span { font-size: 11px; font-weight: 700; opacity: .72; }
-.portal-access strong { font-size: 14px; }
 .portal-language,.portal-login { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 7px; color: #fff; background: rgba(6,64,113,.56); font-size: 14px; font-weight: 700; }
 .portal-language:hover,.portal-login:hover { background: rgba(6,64,113,.72); }
 .flag-id { width: 19px; height: 19px; border-radius: 50%; background: linear-gradient(#EF2B2D 0 50%,#fff 50% 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
@@ -558,7 +553,6 @@ body { background: #fff; color: #041E42; }
 }
 .sidebar::before { display: none; }
 .sidebar-brand { display: none; }
-.document-chip { align-self: flex-start; margin: 0 8px 10px; padding: 5px 9px; border-color: #CFE0EE; color: #004B78; background: #EEF5FA; font-size: 10px; letter-spacing: .05em; }
 .sidebar h1 { margin: 0 8px 2px; color: #041E42; font-size: 19px; letter-spacing: -.025em; }
 .sidebar-subtitle { margin: 0 8px 15px; color: #5F7A99; font-size: 9px; letter-spacing: .06em; }
 .progress-panel { margin: 0 0 13px; padding: 11px; border: 1px solid #D9E1EA; border-radius: 10px; background: #F6F8FA; }
@@ -577,11 +571,6 @@ body { background: #fff; color: #041E42; }
 .step-nav small { color: #9AAAC0; font-size: 8px; }
 .step-nav button.active small { color: rgba(255,255,255,.72); }
 .step-done { color: #004B78; background: #fff; }
-.sidebar-profile { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border: 1px solid #D9E1EA; border-radius: 10px; background: #fff; box-shadow: var(--shadow); }
-.sidebar-profile > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; color: #fff; background: #004B78; font-size: 12px; font-weight: 900; }
-.sidebar-profile strong,.sidebar-profile small { display: block; }
-.sidebar-profile strong { color: #041E42; font-size: 11px; }
-.sidebar-profile small { margin-top: 3px; color: #004B78; font-size: 9px; font-weight: 700; }
 .sidebar-security { margin-top: 8px; padding: 10px; border: 1px solid #E3EAF2; border-radius: 8px; color: #304B68; background: #F8FAFC; }
 .sidebar-security strong { color: #041E42; }
 .sidebar-security span { color: #5F7A99; }
@@ -648,7 +637,6 @@ body { background: #fff; color: #041E42; }
 @media (max-width: 860px) {
   .portal-header { height: 112px; grid-template-columns: 1fr auto; align-content: center; gap: 12px; padding: 16px 26px; }
   .portal-nav { display: none; }
-  .portal-access { display: none; }
   .app-shell { padding-top: 112px; }
   .sidebar { top: 112px; width: 270px; box-shadow: 12px 0 34px rgba(4,30,66,.16); }
   .sidebar-brand { display: flex; min-height: 36px; justify-content: flex-end; }
@@ -739,13 +727,10 @@ body { font-size: 15px; line-height: 1.5; }
 .asset-table td small { font-size: 12px; }
 .topbar-title span { font-size: 11px; }
 .topbar-title strong { font-size: 15px; }
-.document-chip { font-size: 11px; }
 .sidebar-subtitle,
-.step-nav small,
-.sidebar-profile small { font-size: 10px; }
+.step-nav small { font-size: 10px; }
 .nav-group-label { font-size: 10px; }
-.progress-copy,
-.sidebar-profile strong { font-size: 12px; }
+.progress-copy { font-size: 12px; }
 .summary-section header span,
 .summary-status,
 .summary-edit { font-size: 11px; }
@@ -754,6 +739,12 @@ body { font-size: 15px; line-height: 1.5; }
 .review-complete p { font-size: 12px; }
 .summary-item strong,
 .review-complete h3 { font-size: 14px; line-height: 1.45; }
+.simulation-menu header strong { font-size: 14px; }
+.simulation-menu header span,
+.simulation-option small,
+.simulation-note { font-size: 12px; }
+.simulation-option strong { font-size: 14px; }
+.simulation-option { min-height: 54px; }
 .hero-form-header { min-height: 112px; padding: 20px 24px; }
 .hero-form-header h2 { max-width: 720px; font-size: clamp(21px, 2.5vw, 27px); }
 .hero-form-header img { width: 112px; }
@@ -826,6 +817,11 @@ body { font-size: 15px; line-height: 1.5; }
   .portal-login { min-height: 44px; padding: 0 11px; font-size: 13px; }
   .topbar-title span { display: none; }
   .topbar-title strong { font-size: 14px; line-height: 1.25; }
+  .topbar-actions .button { width: 44px; min-width: 44px; padding: 0; font-size: 0; }
+  .simulation-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; left: auto;
+    width: min(340px, calc(100vw - 20px));
+  }
   .content-wrap { width: min(100% - 20px, 580px); padding-top: 13px; }
   .form-card { padding: 16px 14px; }
   .card-heading { margin-bottom: 14px; }
@@ -968,7 +964,8 @@ const initialState = {
   statusTertanggung: '',
   tujuanTransaksi: '',
   tujuanTransaksiLainnya: '',
-  namaKodeProduk: '',
+  namaProduk: '',
+  kodeProduk: '',
   insuredCategory: '',
   occupancyCategory: '',
   assetCurrency: 'IDR',
@@ -990,7 +987,8 @@ function makeDemoSignature(label) {
 
 function commonSimulationData() {
   return {
-    namaKodeProduk: '201 - Asuransi Kebakaran PSAKI',
+    namaProduk: 'Asuransi Kebakaran PSAKI',
+    kodeProduk: '201',
     statusTertanggung: 'Baru',
     tujuanTransaksi: 'Melindungi Aset',
     marketingConsent: 'Setuju',
@@ -1203,7 +1201,8 @@ function isEmailValid(value) {
 }
 
 const REQUIRED_FIELD_NAMES = new Set([
-  'namaKodeProduk',
+  'namaProduk',
+  'kodeProduk',
   'statusTertanggung',
   'tujuanTransaksi',
   'insuredCategory',
@@ -1293,7 +1292,8 @@ function getSubmissionData(data) {
 }
 
 const FIELD_LABELS = {
-  "namaKodeProduk": "Nama/Kode Produk",
+  "namaProduk": "Nama Produk",
+  "kodeProduk": "Kode Produk",
   "statusTertanggung": "Status Tertanggung",
   "tujuanTransaksi": "Tujuan Transaksi",
   "tujuanTransaksiLainnya": "Lainnya",
@@ -1853,14 +1853,26 @@ function App() {
       const parsed = JSON.parse(saved);
       const migratedSignature = parsed.signatureMain || parsed.signatureFire || '';
       const migratedName = parsed.signatureMainName || parsed.signatureFireName || '';
-      const { signatureFire, signatureFireName, ...rest } = parsed;
-      return { ...initialState, ...rest, signatureMain: migratedSignature, signatureMainName: migratedName };
+      const legacyProduct = String(parsed.namaKodeProduk || '');
+      const separatorIndex = legacyProduct.indexOf(' - ');
+      const migratedProductCode = separatorIndex >= 0 ? legacyProduct.slice(0, separatorIndex).trim() : '';
+      const migratedProductName = separatorIndex >= 0 ? legacyProduct.slice(separatorIndex + 3).trim() : legacyProduct;
+      const { signatureFire, signatureFireName, namaKodeProduk, ...rest } = parsed;
+      return {
+        ...initialState,
+        ...rest,
+        namaProduk: rest.namaProduk || migratedProductName,
+        kodeProduk: rest.kodeProduk || migratedProductCode,
+        signatureMain: migratedSignature,
+        signatureMainName: migratedName,
+      };
     } catch {
       return initialState;
     }
   });
   const [toast, setToast] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
+  const [simulationOpen, setSimulationOpen] = useState(false);
   const validationSummaryRef = useRef(null);
 
   const steps = useMemo(() => buildSteps(formData), [formData.occupancyCategory]);
@@ -1932,7 +1944,8 @@ function App() {
     };
 
     if (key === 'insured') {
-      required('namaKodeProduk', 'Nama/Kode Produk perlu diisi.');
+      required('namaProduk', 'Nama Produk perlu diisi.');
+      required('kodeProduk', 'Kode Produk perlu diisi.');
       required('statusTertanggung', 'Pilih Status Tertanggung.');
       required('tujuanTransaksi', 'Pilih Tujuan Transaksi.');
       required('insuredCategory', 'Pilih Perseorangan atau Badan Usaha.');
@@ -2053,6 +2066,18 @@ function App() {
     window.location.assign(path);
   };
 
+  const applySimulation = (scenario) => {
+    const hasUserData = Object.entries(formData).some(([key, value]) => key !== 'assetCurrency' && isNonEmpty(value));
+    if (hasUserData && !window.confirm('Data yang sudah diisi akan diganti dengan data simulasi. Lanjutkan?')) return;
+    setFormData(getSimulationData(scenario));
+    setActiveStep(0);
+    setValidationErrors({});
+    setSimulationOpen(false);
+    setSidebarOpen(false);
+    setToast('Data simulasi berhasil dimuat.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const goNext = () => {
     if (!validateStep(activeMeta.key)) return;
     goToStep(activeStep + 1);
@@ -2133,7 +2158,6 @@ function App() {
           <button type="button" className="active" onClick={() => goInternal('/?view=products&role=internal')}><Icon name="sparkles" size={16} /><span>Produk</span></button>
         </nav>
         <div className="portal-actions">
-          <div className="portal-access"><span>Akses</span><strong>Internal</strong></div>
           <button type="button" className="portal-language" aria-label="Bahasa Indonesia"><span className="flag-id" />ID</button>
           <button type="button" className="portal-login" onClick={() => goInternal('/dashboard?role=internal')}><Icon name="login" size={18} /><span>Masuk</span></button>
         </div>
@@ -2141,10 +2165,8 @@ function App() {
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <img src={LOGO_DATA} alt="Asuransi Jasindo" />
           <button type="button" className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi"><Icon name="close" /></button>
         </div>
-        <div className="document-chip"><Icon name="file" size={17} /> COB 201</div>
         <h1>SPAU Digital</h1>
         <p className="sidebar-subtitle">ASURANSI KEBAKARAN PSAKI</p>
         <div className="progress-panel">
@@ -2167,7 +2189,6 @@ function App() {
             );
           })}
         </nav>
-        <div className="sidebar-profile"><span>UR</span><div><strong>Underwriting Ritel</strong><small>Maker</small></div></div>
       </aside>
 
       {sidebarOpen && <button type="button" className="backdrop" onClick={() => setSidebarOpen(false)} aria-label="Tutup navigasi" />}
@@ -2176,10 +2197,23 @@ function App() {
         <header className="topbar">
           <button type="button" className="icon-button menu-button" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi"><Icon name="menu" /></button>
           <div className="topbar-title"><span>{activeMeta.source}</span><strong>{activeMeta.title}</strong></div>
-          {activeStep === steps.length - 1 && <div className="topbar-actions">
-            <button type="button" className="button ghost compact" onClick={exportJson}><Icon name="download" size={17} /> Ekspor</button>
-            <button type="button" className="button ghost compact" onClick={() => window.print()}><Icon name="print" size={17} /> Cetak</button>
-          </div>}
+          <div className="topbar-actions">
+            <div className="simulation-control">
+              <button type="button" className="button magic compact" onClick={() => setSimulationOpen((open) => !open)} aria-expanded={simulationOpen} aria-haspopup="menu">
+                <Icon name="sparkles" size={17} /> Simulasi
+              </button>
+              {simulationOpen && (
+                <div className="simulation-menu" role="menu" aria-label="Pilih skenario simulasi">
+                  <header><strong>Isi data simulasi</strong><span>Pilih salah satu skenario untuk mengisi formulir secara otomatis.</span></header>
+                  <button type="button" className="simulation-option" role="menuitem" onClick={() => applySimulation('personal')}><span><Icon name="home" size={17} /></span><span><strong>Perseorangan</strong><small>Hunian nonkomersial</small></span><Icon name="chevronRight" size={16} /></button>
+                  <button type="button" className="simulation-option" role="menuitem" onClick={() => applySimulation('trade')}><span><Icon name="file" size={17} /></span><span><strong>Usaha Perniagaan</strong><small>Objek komersial</small></span><Icon name="chevronRight" size={16} /></button>
+                  <button type="button" className="simulation-option" role="menuitem" onClick={() => applySimulation('industry')}><span><Icon name="wand" size={17} /></span><span><strong>Industri</strong><small>Objek dan proses industri</small></span><Icon name="chevronRight" size={16} /></button>
+                </div>
+              )}
+            </div>
+            {activeStep === steps.length - 1 && <button type="button" className="button ghost compact" onClick={exportJson}><Icon name="download" size={17} /> Ekspor</button>}
+            {activeStep === steps.length - 1 && <button type="button" className="button ghost compact" onClick={() => window.print()}><Icon name="print" size={17} /> Cetak</button>}
+          </div>
         </header>
         <div className="mobile-progress"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
         <div className="content-wrap">
@@ -2224,7 +2258,8 @@ function StepOne({ data, update, errors = {} }) {
 
       <Card title="Informasi Pengajuan">
         <div className="form-grid two">
-          <Field label="Nama/Kode Produk" name="namaKodeProduk" value={data.namaKodeProduk} onChange={update} span={2} required error={errors.namaKodeProduk} />
+          <Field label="Nama Produk" name="namaProduk" value={data.namaProduk} onChange={update} required error={errors.namaProduk} />
+          <Field label="Kode Produk" name="kodeProduk" value={data.kodeProduk} onChange={update} required error={errors.kodeProduk} />
           <OptionGroup label="Status Tertanggung" name="statusTertanggung" options={['Baru', 'Perpanjangan']} value={data.statusTertanggung} onChange={update} columns={2} error={errors.statusTertanggung} />
           <div>
             <OptionGroup label="Tujuan Transaksi" name="tujuanTransaksi" options={['Melindungi Aset', 'Lainnya']} value={data.tujuanTransaksi} onChange={update} columns={2} error={errors.tujuanTransaksi} />
@@ -2551,7 +2586,7 @@ function StepReview({ data, update, errors = {}, onEdit, completeness = {} }) {
     .filter(([key]) => key !== 'assetCurrency' || assetValueKeys.some((assetKey) => isNonEmpty(data[assetKey])))
     .filter(([key]) => !['signatureMain', 'signatureMainName', 'fireSignaturePlace', 'fireSignatureDate', 'fireSignatureYear'].includes(key));
 
-  const insuredKeys = ['namaKodeProduk', 'statusTertanggung', 'tujuanTransaksi', 'tujuanTransaksiLainnya', 'insuredCategory', 'marketingConsent'];
+  const insuredKeys = ['namaProduk', 'kodeProduk', 'statusTertanggung', 'tujuanTransaksi', 'tujuanTransaksiLainnya', 'insuredCategory', 'marketingConsent'];
   const objectKeys = ['applicantNameAddress', 'applicantPostal', 'insuredPropertyLocation', 'insuredPropertyPostal', 'assetCurrency', ...assetValueKeys, 'assetTotal', 'lightingTypes', 'lightingOther', 'occupancyCategory', 'buildingOccupancy', 'buildingUse', 'tenantOccupancy'];
   const riskKeys = ['fireStationAddress', 'fireStationDistance', 'fireStationTime', 'fireExtinguisher', 'fireExtinguisherType', 'fireExtinguisherCount', 'hydrant', 'hydrantInside', 'hydrantOutside', 'sprinkler', 'sprinklerDetails', 'fireProtectionOther', 'fireProtectionOtherDetails', 'additionalInsuranceOtherCompany', 'additionalRejectedOrCancelled', 'additionalFireExplosion', 'additionalOtherLoss', 'coverageStart', 'coverageEnd'];
   const coverageKeys = ['basicFireCoverage', 'coverageExtensions', 'coverageOther', 'rentCoverageRequested', 'rentOwnerTenant', 'rentContractPeriod', 'rentAmount'];
