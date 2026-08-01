@@ -5384,7 +5384,14 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             samakan dengan ESPPA, kartu langkah dan kartu form di bawahnya menempel, tidak
             berjarak jauh dengan warna latar biru terlihat di antaranya.
           */}
-          <div className={cls("bg-[#0A4D82] pb-4", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
+          {/*
+            Jarak bawah hero beda per mode (lihat catatan di .vehicle-*-form-hero):
+            - INTERNAL: pb-0, rata dengan kartu stepper terapung tepat di bawahnya.
+            - NASABAH: pb-[62px], PERSIS nilai yang dipakai properti — stepper sudah
+              pindah jadi bagian dalam kartu form, jadi hero perlu jarak sendiri sebelum
+              kartu itu mulai (bukan lagi menyambung rata ke apa pun).
+          */}
+          <div className={cls("bg-[#0A4D82]", isInternalMode ? "pb-0" : "pb-[62px]", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               {!isInternalMode && !isGuestExternalSession ? (
                 <div className="flex justify-end">
@@ -5413,65 +5420,50 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </div>
             </div>
             {/*
-              Dulu kotak stepper punya bingkai putihnya SENDIRI (rounded-2xl bg-white p-3
-              shadow-sm) yang membungkus kotak abu-kebiruan di dalamnya — dua "frame"
-              bertumpuk dengan jarak/bayangan masing-masing, terlihat seperti dua kartu
-              terpisah, bukan satu bidang menyatu seperti ESPPA. Sekarang bingkai luarnya
-              dihapus; kotak abu-kebiruan langsung jadi kartu stepper (sudut atas saja yang
-              membulat, sisi bawah rata + tanpa border-bawah) supaya menyatu tanpa celah
-              dengan kartu form di bawahnya (lihat .vehicle-form-primary-card).
-
-              PENTING — pembungkus ini SENGAJA berada di LUAR container judul
-              (max-w-[1280px] px-4 md:px-6) dan kelasnya dibuat PERSIS sama dengan
-              pembungkus kartu form di bawah (lihat *-form-content). Dua percobaan
-              sebelumnya gagal justru karena itu:
-                - tanpa px sama sekali -> di layar LEBAR stepper jadi 960px penuh sementara
-                  kartu form hanya 960-48=912px (padding ikut dihitung, box-sizing:
-                  border-box), stepper menonjol 24px di tiap sisi;
-                - dengan px tapi masih di DALAM container judul -> paddingnya jadi DOBEL
-                  (container judul + pembungkus ini), sehingga di layar 1024px stepper
-                  malah lebih sempit 24px di tiap sisi.
-              Dengan berada di level yang sama dan berkelas sama, geometrinya identik di
-              SEMUA lebar layar, bukan hanya yang kebetulan mentok max-width.
+              Samakan dengan properti/ESPPA: untuk NASABAH, stepper bukan lagi kartu
+              terapung sendiri di sini — ia pindah jadi kotak biru muda di DALAM kartu
+              form (lihat MultiVehicleFlow.jsx, <EsppaStepperBox>), persis pola yang
+              sudah dipakai properti (dan situs ESPPA asli). Untuk INTERNAL dibiarkan
+              seperti semula (kartu terapung di atas hero) — pola yang sama juga
+              dipertahankan di sisi properti untuk mode internal.
             */}
-            <div className="mx-auto mt-6 max-w-[860px] px-4 md:mt-7 md:max-w-[960px] md:px-6">
-              <div className={cls("rounded-t-2xl border border-b-0 border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
-                <div className="flex flex-col gap-5 md:flex-row md:gap-5">
-                  <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
-                  <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-                  <StepNode
-                    step="Langkah 2"
-                    title="Data Lanjutan"
-                    subtitle={step === 2 ? (readyForNextStage ? (isInternalMode ? "Siap dikirim" : "Siap dibayar") : "Sedang diisi") : isInternalMode ? "Menunggu" : step > 2 ? "Selesai" : "Menunggu"}
-                    active={step === 2}
-                    done={!isInternalMode && step > 2}
-                    icon={<FileText className="h-4 w-4" />}
-                    onClick={canOpenStepTwo ? () => setStep(2) : undefined}
-                  />
-                  {!isInternalMode ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
-                  {!isInternalMode ? (
+            {isInternalMode ? (
+              <div className="mx-auto mt-6 max-w-[860px] px-4 md:mt-7 md:max-w-[960px] md:px-6">
+                <div className={cls("rounded-t-2xl border border-b-0 border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
+                  <div className="flex flex-col gap-5 md:flex-row md:gap-5">
+                    <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
+                    <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
                     <StepNode
-                      step="Langkah 3"
-                      title="Pembayaran"
-                      subtitle={step === 3 ? "Sedang dibuka" : readyForNextStage ? "Menunggu" : "Tertunda"}
-                      active={step === 3}
+                      step="Langkah 2"
+                      title="Data Lanjutan"
+                      subtitle={step === 2 ? "Sedang diisi" : "Menunggu"}
+                      active={step === 2}
                       done={false}
-                      icon={<Wallet className="h-4 w-4" />}
-                      onClick={canOpenStepThree ? () => setStep(3) : undefined}
+                      icon={<FileText className="h-4 w-4" />}
+                      onClick={canOpenStepTwo ? () => setStep(2) : undefined}
                     />
-                  ) : null}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
           {/*
             Lebar disamakan dengan kartu langkah di atasnya (max-w-[960px] di layar md+, dulu
             tertinggal di max-w-[860px] sehingga tepi kartu form tidak sejajar dengan kartu
-            langkah). Jarak atas dipersempit (mt-6 -> mt-3) supaya menempel dengan kartu
-            langkah, bukan terpisah jauh dengan warna latar terlihat di antaranya.
+            langkah).
+
+            Jarak atas: mt-0 untuk KEDUA mode — samakan dengan properti, yang TIDAK memakai
+            tumpang-tindih margin negatif untuk alur nasabah (beda dari dugaan awal). Jarak
+            visual ke hero cukup dari padding-bottom hero itu sendiri (62px, lihat
+            .vehicle-*-form-hero) — persis nilai yang dipakai properti.
+            - INTERNAL: menyambung rata ke kartu stepper terapung yang masih ada di hero
+              (lihat .vehicle-form-primary-card, diratakan sudutnya khusus mode ini).
+            - NASABAH: stepper sudah pindah jadi bagian PERTAMA di dalam kartu ini sendiri
+              (lihat MultiVehicleFlow.jsx, EsppaStepperBox), jadi kartu ini yang pertama
+              muncul setelah hero.
           */}
-          <div className={cls(showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-3 max-w-[860px] px-4 pb-12 md:max-w-[960px] md:px-6", isMotorTloInternalVariant && "vehicle-motor-tlo-form-content", isCarTloInternalVariant && "vehicle-car-tlo-form-content", isCarCompInternalVariant && "vehicle-car-comp-form-content")}>
+          <div className={cls(showSidebar ? "mx-auto max-w-[1280px] px-4 pb-12 md:px-6" : "mx-auto mt-0 max-w-[860px] px-4 pb-12 md:max-w-[960px] md:px-6", isMotorTloInternalVariant && "vehicle-motor-tlo-form-content", isCarTloInternalVariant && "vehicle-car-tlo-form-content", isCarCompInternalVariant && "vehicle-car-comp-form-content")}>
             <div className={showSidebar ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : "space-y-5"}>
               <div className="space-y-5">
                 {isMultiVehicleMode ? (

@@ -38,6 +38,7 @@ import {
 import { canProceedToPaymentFromOperating, paymentBlockMessage } from "./operatingLayer.js";
 import { getPropertyExtensions, getPropertyVariant } from "./propertyProductConfig.js";
 import { CustomerDataJourneyShell } from "./components/CustomerDataJourneyShell.jsx";
+import { StepNode } from "./components/EsppaStepNode.jsx";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import { PremiumBreakdown, PremiumPriceHero } from "./components/PremiumSummaryBlocks.jsx";
 import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
@@ -879,32 +880,6 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
     </div>
   );
 }
-function StepNode({ step, title, subtitle, active, done, icon, onClick, variant = "default" }) {
-  const isEsppa = variant === "esppa";
-  const content = (
-    <div className="relative flex flex-1 flex-col items-center text-center">
-      <div
-        className={cls(
-          "flex items-center justify-center rounded-full border-2 bg-white",
-          isEsppa ? "h-10 w-10" : "h-[42px] w-[42px]",
-          done
-            ? "border-green-600 text-green-600"
-            : active
-              ? "border-[#0A4D82] text-[#0A4D82] shadow-[0_0_0_4px_rgba(10,77,130,0.16)]"
-              : "border-[#C4D3E3] text-[#8EA4BD]"
-        )}
-      >
-        {done ? <CheckCircle2 className={cls(isEsppa ? "h-[15px] w-[15px]" : "h-[17px] w-[17px]")} /> : icon}
-      </div>
-      <div className={cls("uppercase leading-none", isEsppa ? "mt-[10px] text-[11px] font-medium tracking-[0.08em] text-[#6F88A2]" : "mt-[11px] text-[13px] font-medium tracking-[0.02em] text-[#6F88A2]")}>{step}</div>
-      <div className={cls("font-bold leading-none text-[#071323]", isEsppa ? "mt-[6px] text-[15px] md:text-[16px]" : "mt-[7px] text-[17px]")}>{title}</div>
-      <div className={cls("font-medium leading-none", isEsppa ? "mt-[8px] text-[12px]" : "mt-[8px] text-[13px]", active ? "text-[#FF8A00]" : done ? "text-green-600" : "text-[#6F88A2]")}>{subtitle}</div>
-    </div>
-  );
-  if (!onClick) return content;
-  return <button type="button" onClick={onClick} className="relative flex flex-1 justify-center">{content}</button>;
-}
-
 function SummaryRow({ label, value }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1 text-[13px] leading-[1.35]">

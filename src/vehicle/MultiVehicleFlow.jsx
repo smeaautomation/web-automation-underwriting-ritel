@@ -2,11 +2,13 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bike,
+  Calculator,
   Camera,
   Car,
   Check,
   CheckCircle2,
   ChevronDown,
+  CreditCard,
   FileText,
   Mail,
   MapPin,
@@ -37,6 +39,7 @@ import {
 } from "./multiVehicleDomain.js";
 import { ConsentModal } from "../vehicleFlowUi";
 import { temuanBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal } from "./photoIntakeAnalysis.js";
+import { StepNode, EsppaStepperBox } from "../components/EsppaStepNode.jsx";
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
 const CURRENT_YEAR = 2026;
@@ -1748,6 +1751,51 @@ export default function MultiVehicleFlow({
       </div>
     </>
   );
+
+  /*
+    Stepper "Langkah 1/2/3" untuk NASABAH — samakan dengan properti/ESPPA: kotak biru muda
+    di DALAM kartu form (EsppaStepperBox), bukan lagi kartu terapung terpisah di hero
+    (itu masih dipakai khusus mode INTERNAL, dirender di MotorLatestExact.tsx). Fungsi
+    biasa yang dipanggil ({renderEsppaStepper()}) supaya bisa dipasang identik di ketiga
+    kartu step (1/2/3) tanpa menduplikasi markup-nya tiga kali.
+  */
+  const stepTwoLabel = step === 2 ? (canAdvanceStepTwo ? "Siap dibayar" : "Sedang diisi") : step > 2 ? "Selesai" : "Menunggu";
+  const stepThreeLabel = step === 3 ? "Sedang dibuka" : canAdvanceStepTwo ? "Menunggu" : "Tertunda";
+  const renderEsppaStepper = () => (
+    <EsppaStepperBox>
+      <StepNode
+        step="Langkah 1"
+        title={sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}
+        subtitle={step === 1 ? "Sedang dibuka" : "Selesai"}
+        active={step === 1}
+        done={step > 1}
+        variant="esppa"
+        icon={<Calculator className="h-[15px] w-[15px]" />}
+        onClick={step > 1 ? () => setStep(1) : undefined}
+      />
+      <StepNode
+        step="Langkah 2"
+        title="Data Lanjutan"
+        subtitle={stepTwoLabel}
+        active={step === 2}
+        done={step > 2}
+        variant="esppa"
+        icon={<FileText className="h-[15px] w-[15px]" />}
+        onClick={canAdvanceStepOne ? () => setStep(2) : undefined}
+      />
+      <StepNode
+        step="Langkah 3"
+        title="Pembayaran"
+        subtitle={stepThreeLabel}
+        active={step === 3}
+        done={false}
+        variant="esppa"
+        icon={<CreditCard className="h-[15px] w-[15px]" />}
+        onClick={canAdvanceStepTwo ? () => setStep(3) : undefined}
+      />
+    </EsppaStepperBox>
+  );
+
   React.useEffect(() => {
     const previousSignature = dataConfirmationSignatureRef.current;
     if (dataConfirmed && previousSignature && previousSignature !== dataConfirmationSignature) {
@@ -1811,7 +1859,8 @@ export default function MultiVehicleFlow({
           "Informasi Kendaraan Lanjutan" disatukan jadi satu kartu bersambung, pola yang sama
           seperti yang dipakai di step 1 — bukan tiga kotak terpisah berjarak.
         */}
-        <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+        <div className={cls("vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm", isInternalMode && "rounded-t-none border-t-0")}>
+        {!isInternalMode ? <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div> : null}
         <div className="p-4 text-center md:p-5">
           <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
@@ -1970,6 +2019,8 @@ export default function MultiVehicleFlow({
           karena itu memang gaya visual yang berbeda (hero/CTA), bukan bagian form.
         */}
         <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+        {/* step === 3 khusus nasabah (lihat guard "step === 3 && !isInternalMode" di atas), jadi stepper selalu tampil di sini. */}
+        <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div>
         <div className="p-4 md:p-5">
           <div className="text-[18px] font-bold text-slate-900">Ringkasan Sebelum Pembayaran</div>
           <div className="mt-1 text-sm leading-6 text-slate-500">Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran.</div>
@@ -2176,7 +2227,8 @@ export default function MultiVehicleFlow({
         sekarang dipasang di sini karena INI yang benar-benar dilihat nasabah sejak
         vehicleObjectMode default-nya "multi".
       */}
-      <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+      <div className={cls("vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm", isInternalMode && "rounded-t-none border-t-0")}>
+      {!isInternalMode ? <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div> : null}
       <div className="p-4 text-center md:p-5">
         {/* Warna latar disamakan kembali jadi putih polos — sempat dibuat krem/peach, diminta dibatalkan. */}
         <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">{sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}</div>

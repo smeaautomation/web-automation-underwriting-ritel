@@ -1987,6 +1987,10 @@ video {
     linear-gradient(180deg, rgba(0, 75, 120, 0.2) 0%, rgba(0, 75, 120, 0.08) 34%, rgba(0, 44, 78, 0.34) 100%),
     url("/production-assets/property-fire-form-bg.png") center bottom / cover no-repeat;
   background-attachment: fixed;
+  /* Samakan dengan kendaraan: bagian form dibesarkan ~135% (di layar kecil dikembalikan
+     normal, lihat media query di bawah). ProductionHeader ada di LUAR elemen ini (lihat
+     PropertyPrototype.jsx) jadi tidak ikut membesar. */
+  zoom: 1.35;
 }
 
 .property-fire-form-hero {
@@ -2024,6 +2028,7 @@ video {
     linear-gradient(180deg, rgba(0, 75, 120, 0.2) 0%, rgba(0, 75, 120, 0.08) 34%, rgba(0, 44, 78, 0.34) 100%),
     url("/production-assets/property-par-form-bg.png") center bottom / cover no-repeat;
   background-attachment: fixed;
+  zoom: 1.35;
 }
 
 .property-par-form-hero {
@@ -2079,8 +2084,10 @@ video {
   meluber ke samping.
 */
 .vehicle-motor-tlo-form-hero {
+  /* padding-bottom SENGAJA tidak diatur di sini (beda per mode — internal rata 0 untuk
+     menyambung ke kartu stepper terapungnya, nasabah 62px seperti properti) — diatur
+     lewat kelas Tailwind langsung di JSX (MotorLatestExact.tsx). */
   background: transparent !important;
-  padding-bottom: 0 !important;
   zoom: 1.35;
 }
 
@@ -2095,12 +2102,10 @@ video {
 }
 
 .vehicle-motor-tlo-form-content {
-  /* !important WAJIB: Tailwind meletakkan utility (mt-3 di JSX) di akhir berkas CSS
-     gabungan, jadi tanpa !important aturan ini KALAH meski spesifisitasnya sama.
-     Dulu -32px (menumpuk di bawah bingkai putih stepper yang sekarang sudah dihapus,
-     lihat .vehicle-form-primary-card) — sekarang 0, kartu form langsung menempel rata
-     di bawah kartu stepper, bukan lagi tumpang tindih. */
-  margin-top: 0 !important;
+  /* Jarak atas (margin-top) SENGAJA tidak diatur di sini — beda antara mode internal
+     (rata 0, menyambung ke kartu stepper terapung) dan nasabah (sedikit tumpang tindih
+     ke hero, seperti properti) sekarang diatur lewat kelas Tailwind langsung di JSX
+     (MotorLatestExact.tsx), bukan lewat !important di sini. */
   padding-bottom: 56px;
   zoom: 1.35;
 }
@@ -2115,7 +2120,6 @@ video {
 
 .vehicle-car-tlo-form-hero {
   background: transparent !important;
-  padding-bottom: 0 !important;
   zoom: 1.35;
 }
 
@@ -2125,7 +2129,6 @@ video {
 }
 
 .vehicle-car-tlo-form-content {
-  margin-top: 0 !important;
   padding-bottom: 56px;
   zoom: 1.35;
 }
@@ -2140,7 +2143,6 @@ video {
 
 .vehicle-car-comp-form-hero {
   background: transparent !important;
-  padding-bottom: 0 !important;
   zoom: 1.35;
 }
 
@@ -2150,34 +2152,30 @@ video {
 }
 
 .vehicle-car-comp-form-content {
-  margin-top: 0 !important;
   padding-bottom: 56px;
   zoom: 1.35;
 }
 
 /*
-  Kartu form pertama tepat di bawah kartu stepper (lihat MultiVehicleFlow.jsx) — sudut
-  atasnya diratakan dan border-atasnya dihapus supaya menyambung rata dengan sisi bawah
-  kartu stepper di atasnya (yang juga rata/tanpa border-bawah), membentuk SATU bidang
-  menyatu alih-alih dua kartu terpisah berjarak.
+  Sudut atas kartu form HANYA diratakan untuk mode INTERNAL — di sana masih ada kartu
+  stepper terapung terpisah tepat di atasnya (lihat MotorLatestExact.tsx) yang perlu
+  disambung rata. Untuk nasabah, stepper sudah pindah jadi bagian PERTAMA di DALAM kartu
+  ini sendiri (lihat MultiVehicleFlow.jsx, EsppaStepperBox) sehingga kartunya utuh
+  membulat di keempat sudut seperti kartu form lainnya — makanya kelasnya diberi lewat
+  JSX (cls(..., isInternalMode && "rounded-t-none border-t-0")), bukan lewat CSS di sini.
 */
-.vehicle-motor-tlo-form-content .vehicle-form-primary-card,
-.vehicle-car-tlo-form-content .vehicle-form-primary-card,
-.vehicle-car-comp-form-content .vehicle-form-primary-card {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  border-top: none;
-}
 
 @media (max-width: 768px) {
   .property-fire-form-page {
     background-attachment: scroll;
     background-position: 40% bottom;
+    zoom: 1;
   }
 
   .property-par-form-page {
     background-attachment: scroll;
     background-position: 40% bottom;
+    zoom: 1;
   }
 
   .vehicle-motor-tlo-form-page {
@@ -2204,17 +2202,14 @@ video {
   }
 
   .vehicle-motor-tlo-form-hero {
-    padding-bottom: 0 !important;
     zoom: 1;
   }
 
   .vehicle-car-tlo-form-hero {
-    padding-bottom: 0 !important;
     zoom: 1;
   }
 
   .vehicle-car-comp-form-hero {
-    padding-bottom: 0 !important;
     zoom: 1;
   }
 
@@ -2229,19 +2224,16 @@ video {
   }
 
   .vehicle-motor-tlo-form-content {
-    margin-top: 0 !important;
     padding-bottom: 36px;
     zoom: 1;
   }
 
   .vehicle-car-tlo-form-content {
-    margin-top: 0 !important;
     padding-bottom: 36px;
     zoom: 1;
   }
 
   .vehicle-car-comp-form-content {
-    margin-top: 0 !important;
     padding-bottom: 36px;
     zoom: 1;
   }
