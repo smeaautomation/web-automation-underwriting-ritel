@@ -38,7 +38,7 @@ import {
 import { canProceedToPaymentFromOperating, paymentBlockMessage } from "./operatingLayer.js";
 import { getPropertyExtensions, getPropertyVariant } from "./propertyProductConfig.js";
 import { CustomerDataJourneyShell } from "./components/CustomerDataJourneyShell.jsx";
-import { StepNode } from "./components/EsppaStepNode.jsx";
+import { StepNode, EsppaStepperBox } from "./components/EsppaStepNode.jsx";
 import { OfferShareModal } from "./components/OfferShareModal.jsx";
 import { PremiumBreakdown, PremiumPriceHero } from "./components/PremiumSummaryBlocks.jsx";
 import { ToolbarIconButton, ToolbarRoleMenu } from "./components/ToolbarControls.jsx";
@@ -364,6 +364,9 @@ function isValidPhone(value) {
   const digits = onlyDigits(value);
   return digits.length >= 10 && digits.length <= 15;
 }
+
+// Hasil "Pilih Di Peta" (simulasi) — satu sumber untuk sisi nasabah & petugas.
+const SIMULATED_MAP_LOCATION = "Pin peta tersimulasi - Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading";
 
 function getObjectRowFieldErrors(row) {
   const typeError = String(row.type || "").trim() ? "" : "Pilih jenis objek.";
@@ -797,6 +800,63 @@ function PropertyActionGroup({ onAddProperty }) {
   );
 }
 
+/*
+  Daftar objek pertanggungan — SATU komponen dipakai bersama sisi nasabah
+  (PropertyCardsEditor) dan sisi petugas. Dulu markup-nya diduplikasi di dua tempat lalu
+  pelan-pelan berbeda sendiri: tombolnya salah label di sisi petugas ("Tambah Properti"
+  padahal yang ditambah OBJEK), prefiks mata uangnya beda (Rp vs IDR), dan placeholder
+  jenis objek beda ("Pilih" vs "Jenis Objek").
+
+  Validasi per baris opsional (getRowErrors/showErrorsFor) — sisi petugas memakainya,
+  sisi nasabah belum. Sengaja tidak dipaksakan ke nasabah karena itu perubahan perilaku
+  di luar permintaan penyeragaman ini.
+*/
+function PropertyObjectRows({ rows, onAddRow, onUpdateRow, onRemoveRow, total, getRowErrors = null, showErrorsFor = null }) {
+  return (
+    <div className="rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[15px] font-bold text-slate-900">Rincian Properti</div>
+        <button type="button" onClick={onAddRow} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+          <Plus className="h-4 w-4" />
+          Tambah Objek
+        </button>
+      </div>
+      <div className="mt-3 space-y-2.5">
+        {rows.map((row) => {
+          const errors = getRowErrors ? getRowErrors(row) : null;
+          const showErrors = Boolean(errors && showErrorsFor && showErrorsFor(row));
+          return (
+            <div key={row.id} className="rounded-[10px] border border-[#D5DDE6] bg-white p-3">
+              <div className="grid gap-2.5 lg:grid-cols-[170px_minmax(0,1fr)_minmax(0,1.15fr)_40px] lg:items-start">
+                <div>
+                  <SelectInput value={row.type} onChange={(value) => onUpdateRow(row.id, { type: value })} options={OBJECT_TYPES} placeholder="Jenis Objek" invalid={showErrors && Boolean(errors.typeError)} />
+                  {showErrors && errors.typeError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{errors.typeError}</div> : null}
+                </div>
+                <div>
+                  <CurrencyInput value={row.amount} onChange={(value) => onUpdateRow(row.id, { amount: value })} placeholder="Masukkan nilai pertanggungan" prefix="IDR" invalid={showErrors && Boolean(errors.amountError)} />
+                  {showErrors && errors.amountError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{errors.amountError}</div> : null}
+                </div>
+                <TextInput value={row.note} onChange={(value) => onUpdateRow(row.id, { note: value })} placeholder={row.type ? shortObjectLabel(row.type) : "Contoh: rumah tinggal 2 lantai"} />
+                {rows.length > 1 ? (
+                  <button type="button" onClick={() => onRemoveRow(row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-white px-4 py-3">
+        <div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>Total Nilai Pertanggungan</span>
+          <span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(total)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide, onPickMapLocation }) {
   return (
     <div className="space-y-6">
@@ -829,7 +889,9 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
                 <div className={isSingleProperty ? "" : "p-4"}><div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
                     <FieldLabel label="Penggunaan Properti yang Diasuransikan" required icon={<Building2 className="h-4 w-4" />} />
-                    <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih jenis bangunan" />
+                    {/* Placeholder disamakan dengan sisi petugas — "Pilih jenis bangunan" tidak
+                        nyambung dengan labelnya (penggunaan ≠ jenis bangunan). */}
+                    <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
                   </div>
                   <div className="md:col-span-2 rounded-[10px] border border-[#D5DDE6] bg-white p-4">
                     <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
@@ -852,25 +914,13 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
                   </div>
                 </div></div>
                 <div className="mt-6 border-t border-dotted border-[#D5DDE6] pt-6">
-                  <div className="rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-[15px] font-bold text-slate-900">Rincian Properti</div>
-                      <button type="button" onClick={() => onAddObjectRow(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Objek</button>
-                    </div>
-                    <div className="mt-3 space-y-2.5">
-                      {(property.objectRows || []).map((row) => (
-                        <div key={row.id} className="rounded-[10px] border border-[#D5DDE6] bg-white p-3">
-                          <div className="grid gap-2.5 lg:grid-cols-[160px_minmax(0,1fr)_minmax(0,1.15fr)_40px] lg:items-start">
-                            <SelectInput value={row.type} onChange={(value) => onUpdateObjectRow(property.id, row.id, { type: value })} options={OBJECT_TYPES} placeholder="Pilih" />
-                            <CurrencyInput value={row.amount} onChange={(value) => onUpdateObjectRow(property.id, row.id, { amount: value })} placeholder="Masukkan nilai pertanggungan" prefix="IDR" />
-                            <TextInput value={row.note} onChange={(value) => onUpdateObjectRow(property.id, row.id, { note: value })} placeholder="Contoh: rumah tinggal 2 lantai" />
-                            {(property.objectRows || []).length > 1 ? <button type="button" onClick={() => onRemoveObjectRow(property.id, row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button> : null}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-white px-4 py-3"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(propertyTotal)}</span></div></div>
-                  </div>
+                  <PropertyObjectRows
+                    rows={property.objectRows || []}
+                    total={propertyTotal}
+                    onAddRow={() => onAddObjectRow(property.id)}
+                    onUpdateRow={(rowId, patch) => onUpdateObjectRow(property.id, rowId, patch)}
+                    onRemoveRow={(rowId) => onRemoveObjectRow(property.id, rowId)}
+                  />
                 </div>
               </>
             ) : null}
@@ -2918,7 +2968,7 @@ export default function PropertyStepOneFrontendCompact({
     syncPropertyCards(propertyCards.map((property) => (property.id === propertyId ? { ...property, detailsOpen: !property.detailsOpen } : property)));
   };
   const pickPropertyMapLocation = (propertyId) => {
-    updatePropertyCard(propertyId, { locationSearch: "Pin peta tersimulasi - Ruko Blok A3, Jl. Boulevard Raya, Kelapa Gading" });
+    updatePropertyCard(propertyId, { locationSearch: SIMULATED_MAP_LOCATION });
   };
   const addPropertyCard = () => {
     const nextProperty = createPropertyCardDraft(propertyCards.length, { detailsOpen: true });
@@ -3600,15 +3650,18 @@ export default function PropertyStepOneFrontendCompact({
         <div className={cls("pb-12", !isInternalMode && "bg-[#4F83A4]", isPropertySafeVariant && "property-fire-form-page", isPropertyAllRiskVariant && "property-par-form-page")}>
           <div className={cls(!isInternalMode ? "bg-[#4F83A4] pb-7" : "bg-[#0A4D82] pb-10", isPropertySafeVariant && "property-fire-form-hero", isPropertyAllRiskVariant && "property-par-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
+              {/* Judul & subjudul disamakan PERSIS dengan halaman kendaraan (MotorLatestExact.tsx)
+                  — dulu properti memakai judul lebih kecil (32px vs 40px) dan subjudul tebal
+                  (semibold, putih 95%) sementara kendaraan normal/putih 90%. */}
               <div className={cls("text-center text-white", isInternalMode ? "mt-2" : "mt-12")}>
-                <h1 className={cls("font-bold tracking-tight", isInternalMode ? "text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
-                <p className={cls("mx-auto mt-3 max-w-4xl text-[14px] font-semibold leading-6 text-white/95 md:text-[17px]", isInternalMode && "font-normal text-white/90")}>{activeVariant.heroSubtitle}</p>
+                <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">{activeVariant.title}</h1>
+                <p className="mx-auto mt-2 max-w-3xl text-[14px] text-white/90 md:text-[17px]">{activeVariant.heroSubtitle}</p>
               </div>
               {/*
                 Kotak langkah SUDAH TIDAK dirender di hero untuk mode mana pun — sekarang
                 selalu berada di DALAM kartu form (lihat blok stepper di internalStep === 1
                 dan === 2 di bawah), samakan internal dengan nasabah/ESPPA. Kelas
-                .property-*-form-stepper dipertahankan di sana supaya gaya latarnya tetap.
+                Kotak langkahnya memakai komponen bersama EsppaStepperBox.
               */}
             </div>
           </div>
@@ -3619,19 +3672,16 @@ export default function PropertyStepOneFrontendCompact({
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
               <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
                 <div className={cls(!isInternalMode ? "space-y-0" : "space-y-5")}>
-                  {/* Kotak langkah: dipakai untuk KEDUA mode sekarang (dulu hanya nasabah,
-                      internal memakai kartu terapung di hero). "LANGKAH 3 Pembayaran" tetap
-                      hanya untuk nasabah — alur internal memang berhenti di Data Diri. */}
-                  <div className={cls("mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]", isPropertySafeVariant && "property-fire-form-stepper", isPropertyAllRiskVariant && "property-par-form-stepper")}>
-                    <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
-                      <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
-                      <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                      <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
-                      {!isInternalMode ? (
-                        <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
-                      ) : null}
-                    </div>
-                  </div>
+                  {/* Kotak langkah: komponen BERSAMA dengan halaman kendaraan (EsppaStepperBox),
+                      dipakai untuk kedua mode. "LANGKAH 3 Pembayaran" tetap hanya untuk nasabah —
+                      alur internal memang berhenti di Data Diri. */}
+                  <EsppaStepperBox className="mb-5">
+                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                    {!isInternalMode ? (
+                      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+                    ) : null}
+                  </EsppaStepperBox>
                   <SectionCard
                     title="Simulasi Premi"
                     subtitle={isInternalMode
@@ -3748,7 +3798,7 @@ export default function PropertyStepOneFrontendCompact({
                                 <SelectInput value={form.constructionClass} onChange={(value) => setField("constructionClass", value)} options={CONSTRUCTION_CLASSES} placeholder="Pilih kelas konstruksi bangunan." />
                               </div>
                               <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
-                                {showConstructionGuide ? "Sembunyikan panduan lengkap" : "Lihat panduan lengkap"}
+                                {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
                               </button>
                             </div>
                             {constructionInfo ? <div className="rounded-[12px] border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5 text-[12px] leading-5 text-slate-600"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
@@ -3756,36 +3806,29 @@ export default function PropertyStepOneFrontendCompact({
                           </div>
                         )}
                       </div>
-                      <div className="md:col-span-2"><FieldLabel label="Alamat / Lokasi Objek" required /><TextInput value={form.locationSearch} onChange={(value) => setField("locationSearch", value)} placeholder="Ketik alamat, nama jalan, atau nama gedung" icon={<Search className="h-4 w-4" />} /></div>
+                      {/* Disamakan dengan sisi nasabah: placeholder sama + tombol "Pilih Di Peta"
+                          (dulu hanya nasabah yang punya, padahal petugas lebih sering isi alamat). */}
+                      <div className="md:col-span-2">
+                        <FieldLabel label="Alamat / Lokasi Objek" required icon={<MapPin className="h-4 w-4" />} />
+                        <TextInput value={form.locationSearch} onChange={(value) => setField("locationSearch", value)} placeholder="Masukkan alamat / lokasi objek" />
+                        <div className="mt-3">
+                          <button type="button" onClick={() => setField("locationSearch", SIMULATED_MAP_LOCATION)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                            <MapPin className="h-4 w-4" />
+                            Pilih Di Peta
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="mt-4 rounded-xl border border-[#D5DDE6] bg-[#FAFBFC] p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="text-[15px] font-bold text-slate-900">Rincian Properti</div>
-                        <button type="button" onClick={addObjectRow} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus className="h-4 w-4" />Tambah Properti</button>
-                      </div>
-                      <div className="mt-3 space-y-2.5">
-                        {objectRows.map((row) => {
-                          const { typeError, amountError } = getObjectRowFieldErrors(row);
-                          const showRowErrors = shouldShowObjectRowErrors(row, objectRows.length);
-                          return (
-                            <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3">
-                              <div className="grid gap-2.5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1.2fr)_40px] lg:items-start">
-                                <div>
-                                  <SelectInput value={row.type} onChange={(value) => updateObjectRow(row.id, { type: value })} options={OBJECT_TYPES} placeholder="Jenis Objek" invalid={showRowErrors && Boolean(typeError)} />
-                                  {showRowErrors && typeError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{typeError}</div> : null}
-                                </div>
-                                <div>
-                                  <CurrencyInput value={row.amount} onChange={(value) => updateObjectRow(row.id, { amount: value })} placeholder="Harga Pertanggungan" invalid={showRowErrors && Boolean(amountError)} />
-                                  {showRowErrors && amountError ? <div className="mt-1.5 text-xs font-medium text-[#D93025]">{amountError}</div> : null}
-                                </div>
-                                <TextInput value={row.note} onChange={(value) => updateObjectRow(row.id, { note: value })} placeholder={shortObjectLabel(row.type)} />
-                                {objectRows.length > 1 ? <button type="button" onClick={() => removeObjectRow(row.id)} className="inline-flex h-[44px] items-center justify-center rounded-[10px] border border-slate-300 text-slate-500 hover:bg-slate-50" title="Hapus objek"><Trash2 className="h-4 w-4" /></button> : null}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-3 rounded-[10px] bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200"><div className="flex flex-col gap-1.5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Total Nilai Pertanggungan</span><span className="break-words text-left text-[18px] font-bold text-[#E8A436] sm:text-right">Rp {formatRupiah(totalValue)}</span></div></div>
+                    <div className="mt-4">
+                      <PropertyObjectRows
+                        rows={objectRows}
+                        total={totalValue}
+                        onAddRow={addObjectRow}
+                        onUpdateRow={updateObjectRow}
+                        onRemoveRow={removeObjectRow}
+                        getRowErrors={getObjectRowFieldErrors}
+                        showErrorsFor={(row) => shouldShowObjectRowErrors(row, objectRows.length)}
+                      />
                     </div></div>
                       </>
                     )}
@@ -3950,19 +3993,14 @@ export default function PropertyStepOneFrontendCompact({
           ) : (
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
               <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
-                {/* Kotak langkah untuk KEDUA mode (dulu hanya nasabah) — samakan internal
-                    dengan nasabah/ESPPA. Judul langkah 2 mengikuti stepper langkah 1:
-                    "Data Diri". */}
-                <div className={cls("mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]", isPropertySafeVariant && "property-fire-form-stepper", isPropertyAllRiskVariant && "property-par-form-stepper")}>
-                  <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
-                    <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#0A4D82] md:block" aria-hidden="true" />
-                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
-                    {!isInternalMode ? (
-                      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
-                    ) : null}
-                  </div>
-                </div>
+                {/* Komponen stepper BERSAMA dengan halaman kendaraan (EsppaStepperBox). */}
+                <EsppaStepperBox className="mb-5">
+                  <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                  <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                  {!isInternalMode ? (
+                    <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+                  ) : null}
+                </EsppaStepperBox>
                 <SectionCard
                   title="Data Lanjutan"
                   subtitle={isInternalMode

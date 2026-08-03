@@ -1998,14 +1998,6 @@ video {
   padding-bottom: 62px !important;
 }
 
-.property-fire-form-stepper {
-  /* TANPA box-shadow: kotak langkah sekarang berada di DALAM kartu form (dulu kartu
-     terapung di hero, di situ bayangannya masuk akal). Bayangan besar di dalam kartu
-     malah terbaca sebagai garis pemisah. */
-  background: rgba(237, 244, 251, 0.94) !important;
-  backdrop-filter: blur(4px);
-}
-
 .property-fire-form-content {
   margin-top: -34px;
   padding-bottom: 56px;
@@ -2036,14 +2028,6 @@ video {
 .property-par-form-hero {
   background: transparent !important;
   padding-bottom: 62px !important;
-}
-
-.property-par-form-stepper {
-  /* TANPA box-shadow: kotak langkah sekarang berada di DALAM kartu form (dulu kartu
-     terapung di hero, di situ bayangannya masuk akal). Bayangan besar di dalam kartu
-     malah terbaca sebagai garis pemisah. */
-  background: rgba(237, 244, 251, 0.94) !important;
-  backdrop-filter: blur(4px);
 }
 
 .property-par-form-content {
@@ -2095,16 +2079,6 @@ video {
   zoom: 1.35;
 }
 
-.vehicle-motor-tlo-form-stepper {
-  /* TANPA box-shadow: dulu ada bayangan besar (0 18px 42px) yang jatuh KE BAWAH, tepat di
-     atas kartu form — walau sudutnya sudah menyatu (lihat .vehicle-form-primary-card),
-     bayangan itu sendiri tetap terlihat sebagai garis pemisah, membuatnya kembali terlihat
-     seperti dua kotak terpisah. Elevasi keseluruhan cukup diwakili shadow-sm milik kartu
-     form di bawahnya. */
-  background: rgba(237, 244, 251, 0.94) !important;
-  backdrop-filter: blur(4px);
-}
-
 .vehicle-motor-tlo-form-content {
   /* Jarak atas (margin-top) SENGAJA tidak diatur di sini — beda antara mode internal
      (rata 0, menyambung ke kartu stepper terapung) dan nasabah (sedikit tumpang tindih
@@ -2127,11 +2101,6 @@ video {
   zoom: 1.35;
 }
 
-.vehicle-car-tlo-form-stepper {
-  background: rgba(237, 244, 251, 0.94) !important;
-  backdrop-filter: blur(4px);
-}
-
 .vehicle-car-tlo-form-content {
   padding-bottom: 56px;
   zoom: 1.35;
@@ -2148,11 +2117,6 @@ video {
 .vehicle-car-comp-form-hero {
   background: transparent !important;
   zoom: 1.35;
-}
-
-.vehicle-car-comp-form-stepper {
-  background: rgba(237, 244, 251, 0.94) !important;
-  backdrop-filter: blur(4px);
 }
 
 .vehicle-car-comp-form-content {
