@@ -925,8 +925,16 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
                   </div>
                   <div className="md:col-span-2">
                     <FieldLabel label="Alamat / Lokasi Objek" required icon={<MapPin className="h-4 w-4" />} />
-                    <TextInput value={property.locationSearch} onChange={(value) => onUpdateProperty(property.id, { locationSearch: value })} placeholder="Masukkan alamat / lokasi objek" />
-                    <div className="mt-3"><button type="button" onClick={() => onPickMapLocation(property.id)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"><MapPin className="h-4 w-4" />Pilih Di Peta</button></div>
+                    {/* Tombol peta SEJAJAR di kanan kolom alamat (dulu di bawahnya) — pola yang
+                        sama seperti NIK + "Unggah KTP" di langkah 2. Di layar sempit turun ke
+                        bawah otomatis karena grid-nya baru dua kolom mulai md. */}
+                    <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                      <TextInput value={property.locationSearch} onChange={(value) => onUpdateProperty(property.id, { locationSearch: value })} placeholder="Masukkan alamat / lokasi objek" />
+                      <button type="button" onClick={() => onPickMapLocation(property.id)} className="inline-flex h-[44px] shrink-0 items-center justify-center gap-2 rounded-[10px] border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                        <MapPin className="h-4 w-4" />
+                        Pilih Di Peta
+                      </button>
+                    </div>
                   </div>
                 </div></div>
                 <div className="mt-6 border-t border-dotted border-[#D5DDE6] pt-6">
