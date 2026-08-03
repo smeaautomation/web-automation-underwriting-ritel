@@ -857,7 +857,14 @@ function PropertyObjectRows({ rows, onAddRow, onUpdateRow, onRemoveRow, total, g
   );
 }
 
-function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide, onPickMapLocation }) {
+/*
+  constructionMode:
+  - "questions" (nasabah): empat pertanyaan material, kelas konstruksi DISIMPULKAN sistem.
+  - "class" (petugas): langsung pilih Kelas 1/2/3.
+  Perbedaan ini sengaja dipertahankan — nasabah awam tidak paham istilah kelas konstruksi,
+  petugas paham. Selebihnya kedua sisi memakai komponen yang sama persis.
+*/
+function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, onToggleProperty, onRemoveProperty, onAddObjectRow, onUpdateObjectRow, onRemoveObjectRow, showConstructionGuide, onToggleConstructionGuide, onPickMapLocation, constructionMode = "questions" }) {
   return (
     <div className="space-y-6">
       {properties.map((property, index) => {
@@ -894,13 +901,22 @@ function PropertyCardsEditor({ properties, occupancyOptions, onUpdateProperty, o
                     <SelectInput value={property.occupancy} onChange={(value) => onUpdateProperty(property.id, { occupancy: value, propertyType: derivePropertyTypeFromOccupancy(value) })} options={occupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
                   </div>
                   <div className="md:col-span-2 rounded-[10px] border border-[#D5DDE6] bg-white p-4">
-                    <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
-                    <div className="mt-4 grid gap-4 md:grid-cols-2">
-                      <div><FieldLabel label="Dinding Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.wallMaterial} onChange={(value) => onUpdateProperty(property.id, { wallMaterial: value })} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih jenis dinding utama" /></div>
-                      <div><FieldLabel label="Struktur / Lantai Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.structureMaterial} onChange={(value) => onUpdateProperty(property.id, { structureMaterial: value })} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih struktur lantai utama" /></div>
-                      <div><FieldLabel label="Atap Bangunan" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.roofMaterial} onChange={(value) => onUpdateProperty(property.id, { roofMaterial: value })} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih atap bangunan" /></div>
-                      <div><FieldLabel label="Bagian mudah terbakar lainnya?" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.flammableMaterial} onChange={(value) => onUpdateProperty(property.id, { flammableMaterial: value })} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih bagian mudah terbakar" /></div>
-                    </div>
+                    {constructionMode === "class" ? (
+                      <>
+                        <FieldLabel label="Kelas Konstruksi" required icon={<Building2 className="h-4 w-4" />} />
+                        <SelectInput value={property.constructionClass} onChange={(value) => onUpdateProperty(property.id, { constructionClass: value })} options={CONSTRUCTION_CLASSES} placeholder="Pilih kelas konstruksi bangunan." />
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
+                        <div className="mt-4 grid gap-4 md:grid-cols-2">
+                          <div><FieldLabel label="Dinding Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.wallMaterial} onChange={(value) => onUpdateProperty(property.id, { wallMaterial: value })} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih jenis dinding utama" /></div>
+                          <div><FieldLabel label="Struktur / Lantai Utama" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.structureMaterial} onChange={(value) => onUpdateProperty(property.id, { structureMaterial: value })} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih struktur lantai utama" /></div>
+                          <div><FieldLabel label="Atap Bangunan" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.roofMaterial} onChange={(value) => onUpdateProperty(property.id, { roofMaterial: value })} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih atap bangunan" /></div>
+                          <div><FieldLabel label="Bagian mudah terbakar lainnya?" required icon={<Building2 className="h-4 w-4" />} /><SelectInput value={property.flammableMaterial} onChange={(value) => onUpdateProperty(property.id, { flammableMaterial: value })} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih bagian mudah terbakar" /></div>
+                        </div>
+                      </>
+                    )}
                     <button type="button" onClick={onToggleConstructionGuide} className="mt-3 inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-1 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
                       {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
                     </button>
@@ -3026,7 +3042,9 @@ export default function PropertyStepOneFrontendCompact({
   const estimatedTotalNumber = hasQuoteBasis ? basePremiumNumber + additionalPremiumNumber + stampDutyNumber : 0;
   const customerName = selectedCustomer ? selectedCustomer.name : form.identity;
   const effectiveCustomerName = customerName || sharedCustomerName;
-  const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === form.constructionClass);
+  // constructionInfo tingkat-halaman dihapus: keterangan kelas konstruksi sekarang dihitung
+  // PER KARTU PROPERTI di dalam PropertyCardsEditor, bukan sekali dari form.constructionClass
+  // (yang hanya berisi properti pertama).
   const currentExternalTarget = "offer-indicative";
   const isSharedOfferUrl = Boolean(readShareContextFromUrl().view);
   const requiresSharedOfferDataConfirmation = Boolean(sharedOfferSnapshot);
@@ -3089,10 +3107,15 @@ export default function PropertyStepOneFrontendCompact({
       rows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0)
     );
   });
-  const hasValidStepOneOccupancy = !isInternalMode ? propertyCards.every((property) => Boolean(property.occupancy)) : Boolean(form.occupancy);
-  const hasValidStepOneLocation = !isInternalMode ? propertyCards.every((property) => Boolean(String(property.locationSearch || "").trim())) : Boolean(form.locationSearch.trim());
-  const hasValidConstruction = !isInternalMode ? propertyCards.every((property) => Boolean(property.constructionClass)) : Boolean(form.constructionClass);
-  const hasValidObjects = !isInternalMode ? propertyCardsAreValid && totalValue > 0 : totalValue > 0 && objectRows.every((row) => String(row.type || "").trim() && parseNumber(row.amount) > 0);
+  /*
+    Validasi dibaca dari propertyCards untuk KEDUA mode — sejak petugas juga memakai editor
+    kartu properti, memeriksa `form.*` (yang hanya berisi properti PERTAMA hasil sinkronisasi
+    syncPropertyCards) akan meloloskan properti kedua yang datanya belum lengkap.
+  */
+  const hasValidStepOneOccupancy = propertyCards.every((property) => Boolean(property.occupancy));
+  const hasValidStepOneLocation = propertyCards.every((property) => Boolean(String(property.locationSearch || "").trim()));
+  const hasValidConstruction = propertyCards.every((property) => Boolean(property.constructionClass));
+  const hasValidObjects = propertyCardsAreValid && totalValue > 0;
   const hasStockObject = objectRows.some((row) => row.type === "Stok");
   const hasRequiredFloorCount = !showFloorInput || Number(floorCount) > 0;
   // Identitas & kontak hanya menahan langkah 1 bila memang MASIH ada di langkah 1.
@@ -3726,112 +3749,27 @@ export default function PropertyStepOneFrontendCompact({
                   </SectionCard>
                   ) : null}
 
-                  <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={!isInternalMode ? <PropertyActionGroup onAddProperty={addPropertyCard} /> : null}>
-                    {!isInternalMode ? (
-                      <PropertyCardsEditor
-                        properties={propertyCards}
-                        occupancyOptions={availableOccupancyOptions}
-                        onUpdateProperty={updatePropertyCard}
-                        onToggleProperty={togglePropertyCard}
-                        onRemoveProperty={removePropertyCard}
-                        onAddObjectRow={addPropertyObjectRow}
-                        onUpdateObjectRow={updatePropertyObjectRow}
-                        onRemoveObjectRow={removePropertyObjectRow}
-                        showConstructionGuide={showConstructionGuide}
-                        onToggleConstructionGuide={() => setShowConstructionGuide((prev) => !prev)}
-                        onPickMapLocation={pickPropertyMapLocation}
-                      />
-                    ) : (
-                      <>
-                    <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
-                      <div className="md:col-span-2">
-                        <FieldLabel label="Penggunaan Properti yang Diasuransikan" required />
-                        <SelectInput value={form.occupancy} onChange={(value) => setField("occupancy", value)} options={availableOccupancyOptions} placeholder="Pilih penggunaan properti yang diasuransikan" />
-                      </div>
-                      <div className="md:col-span-2">
-                        {!isInternalMode ? (
-                          <div className="rounded-[8px] border border-[#D5DDE6] bg-white p-4">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="text-[15px] font-bold text-slate-900">Material Bangunan</div>
-                              <div className="shrink-0 rounded-full border border-[#D5DDE6] bg-white px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-700">
-                                {form.constructionClass || "Belum dipilih"}
-                              </div>
-                            </div>
-                            <div className="mt-4 grid gap-4 md:grid-cols-2">
-                              <div>
-                                <FieldLabel label="Dinding Utama" required />
-                                <SelectInput value={form.wallMaterial} onChange={(value) => setField("wallMaterial", value)} options={WALL_MATERIAL_OPTIONS} placeholder="Pilih jenis dinding utama" />
-                              </div>
-                              <div>
-                                <FieldLabel label="Struktur / Lantai Utama" required />
-                                <SelectInput value={form.structureMaterial} onChange={(value) => setField("structureMaterial", value)} options={STRUCTURE_MATERIAL_OPTIONS} placeholder="Pilih struktur lantai utama" />
-                              </div>
-                              <div>
-                                <FieldLabel label="Atap Bangunan" required />
-                                <SelectInput value={form.roofMaterial} onChange={(value) => setField("roofMaterial", value)} options={ROOF_MATERIAL_OPTIONS} placeholder="Pilih atap bangunan" />
-                              </div>
-                              <div>
-                                <FieldLabel label="Bagian mudah terbakar lainnya?" required />
-                                <SelectInput value={form.flammableMaterial} onChange={(value) => setField("flammableMaterial", value)} options={FLAMMABLE_MATERIAL_OPTIONS} placeholder="Pilih bagian mudah terbakar" />
-                              </div>
-                            </div>
-                            <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="mt-3 inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
-                              {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
-                            </button>
-                            {constructionInfo ? <div className="mt-3 rounded-[10px] border border-[#D5DDE6] bg-[#FAFBFC] px-4 py-3 text-[13px] leading-6 text-slate-700"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
-                            {showConstructionGuide ? (
-                              <div className="mt-3 overflow-hidden rounded-[10px] border border-[#D5DDE6] bg-white">
-                                {CONSTRUCTION_GUIDE.map((item, index) => (
-                                  <div key={item.title} className={cls("grid gap-1.5 px-4 py-3 md:grid-cols-[84px_minmax(0,1fr)] md:items-start md:gap-x-4", index !== 0 && "border-t border-[#E2E8F0]")}>
-                                    <div className="text-[13px] font-semibold text-[#0A4D82]">{item.title}</div>
-                                    <div className="text-[12px] leading-6 text-slate-600">{item.desc}</div>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <div className="space-y-2.5 md:max-w-[760px]">
-                            <FieldLabel label="Kelas Konstruksi" required />
-                            <div className="space-y-2 md:flex md:items-center md:gap-3 md:space-y-0">
-                              <div className="md:min-w-0 md:max-w-[420px] md:flex-1">
-                                <SelectInput value={form.constructionClass} onChange={(value) => setField("constructionClass", value)} options={CONSTRUCTION_CLASSES} placeholder="Pilih kelas konstruksi bangunan." />
-                              </div>
-                              <button type="button" onClick={() => setShowConstructionGuide((prev) => !prev)} className="inline-flex h-auto shrink-0 items-center self-start rounded-none border-0 bg-transparent px-0 py-2 text-sm font-medium text-[#0A4D82] underline-offset-2 hover:underline">
-                                {showConstructionGuide ? "Sembunyikan panduan kelas konstruksi" : "Lihat panduan kelas konstruksi"}
-                              </button>
-                            </div>
-                            {constructionInfo ? <div className="rounded-[12px] border border-[#D5DDE6] bg-[#F8FBFE] px-3 py-2.5 text-[12px] leading-5 text-slate-600"><span className="font-semibold text-slate-900">{constructionInfo.title}.</span> {constructionInfo.desc}</div> : null}
-                            {showConstructionGuide ? <div className="overflow-hidden rounded-[14px] border border-[#D5DDE6] bg-[#F8FBFE]">{CONSTRUCTION_GUIDE.map((item, index) => <div key={item.title} className={cls("grid gap-1.5 px-3 py-2.5 md:grid-cols-[76px_minmax(0,1fr)] md:items-start md:gap-x-3", index !== 0 && "border-t border-[#E2E8F0]")}><div className="text-[12px] font-semibold text-[#0A4D82] md:text-[13px]">{item.title}</div><div className="text-[11px] leading-[1.45] text-slate-600 md:text-[12px]">{item.desc}</div></div>)}</div> : null}
-                          </div>
-                        )}
-                      </div>
-                      {/* Disamakan dengan sisi nasabah: placeholder sama + tombol "Pilih Di Peta"
-                          (dulu hanya nasabah yang punya, padahal petugas lebih sering isi alamat). */}
-                      <div className="md:col-span-2">
-                        <FieldLabel label="Alamat / Lokasi Objek" required icon={<MapPin className="h-4 w-4" />} />
-                        <TextInput value={form.locationSearch} onChange={(value) => setField("locationSearch", value)} placeholder="Masukkan alamat / lokasi objek" />
-                        <div className="mt-3">
-                          <button type="button" onClick={() => setField("locationSearch", SIMULATED_MAP_LOCATION)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50">
-                            <MapPin className="h-4 w-4" />
-                            Pilih Di Peta
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-4">
-                      <PropertyObjectRows
-                        rows={objectRows}
-                        total={totalValue}
-                        onAddRow={addObjectRow}
-                        onUpdateRow={updateObjectRow}
-                        onRemoveRow={removeObjectRow}
-                        getRowErrors={getObjectRowFieldErrors}
-                        showErrorsFor={(row) => shouldShowObjectRowErrors(row, objectRows.length)}
-                      />
-                    </div></div>
-                      </>
-                    )}
+                  <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={<PropertyActionGroup onAddProperty={addPropertyCard} />}>
+                    {/*
+                      Sisi PETUGAS kini memakai editor kartu properti yang SAMA dengan sisi
+                      nasabah, sehingga petugas juga bisa menangani lebih dari satu properti
+                      (dulu hanya satu set field, tidak ada cara menambah properti kedua).
+                      Bedanya hanya cara mengisi kelas konstruksi — lihat constructionMode.
+                    */}
+                    <PropertyCardsEditor
+                      properties={propertyCards}
+                      occupancyOptions={availableOccupancyOptions}
+                      onUpdateProperty={updatePropertyCard}
+                      onToggleProperty={togglePropertyCard}
+                      onRemoveProperty={removePropertyCard}
+                      onAddObjectRow={addPropertyObjectRow}
+                      onUpdateObjectRow={updatePropertyObjectRow}
+                      onRemoveObjectRow={removePropertyObjectRow}
+                      showConstructionGuide={showConstructionGuide}
+                      onToggleConstructionGuide={() => setShowConstructionGuide((prev) => !prev)}
+                      onPickMapLocation={pickPropertyMapLocation}
+                      constructionMode={isInternalMode ? "class" : "questions"}
+                    />
                   </SectionCard>
 
                   {!quoted ? (
