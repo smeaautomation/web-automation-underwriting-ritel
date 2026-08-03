@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { PLATES, getExtensionFee, getRegion } from "../motorDomain.js";
+import { getCarExtensionFee } from "../carDomain.js";
 import { VehicleYearPicker } from "../components/VehicleYearPicker.jsx";
 import { PremiumBreakdown, PremiumPriceHero, ProposalRow } from "../components/PremiumSummaryBlocks.jsx";
 import { findVehicleSuggestions, getVehicleCatalogItem } from "../vehicleCatalog.js";
@@ -76,29 +77,29 @@ const EXTENSION_INFO = {
 
 const EXTENSION_GROUPS = {
   motor: [
-    { id: "tpl", label: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga", type: "amount" },
-    { id: "srcc", label: "Jaminan Kerusuhan & Huru-hara", type: "toggle" },
-    { id: "ts", label: "Jaminan Terorisme", type: "toggle" },
-    { id: "flood", label: "Jaminan Banjir", type: "toggle" },
-    { id: "quake", label: "Jaminan Gempa Bumi", type: "toggle" },
+    { id: "tpl", label: "Tanggung Jawab Hukum Pihak Ketiga", type: "amount" },
+    { id: "srcc", label: "Kerusuhan dan Huru-Hara", type: "toggle" },
+    { id: "ts", label: "Terorisme dan Sabotase", type: "toggle" },
+    { id: "flood", label: "Banjir dan Angin Topan", type: "toggle" },
+    { id: "quake", label: "Gempa dan Tsunami", type: "toggle" },
   ],
   carTlo: [
-    { id: "tpl", label: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga", type: "amount" },
-    { id: "driverPa", label: "Jaminan Kecelakaan Diri Pengemudi", type: "amount" },
-    { id: "passengerPa", label: "Jaminan Kecelakaan Diri Penumpang", type: "amount-seat" },
-    { id: "srcc", label: "Jaminan Kerusuhan & Huru-hara", type: "toggle" },
-    { id: "ts", label: "Jaminan Terorisme", type: "toggle" },
-    { id: "flood", label: "Jaminan Banjir", type: "toggle" },
-    { id: "quake", label: "Jaminan Gempa Bumi", type: "toggle" },
+    { id: "tpl", label: "Tanggung Jawab Hukum Pihak Ketiga", type: "amount" },
+    { id: "driverPa", label: "Kecelakaan Diri Pengemudi", type: "amount" },
+    { id: "passengerPa", label: "Kecelakaan Diri Penumpang", type: "amount-seat" },
+    { id: "srcc", label: "Kerusuhan dan Huru-Hara", type: "toggle" },
+    { id: "ts", label: "Terorisme dan Sabotase", type: "toggle" },
+    { id: "flood", label: "Banjir dan Angin Topan", type: "toggle" },
+    { id: "quake", label: "Gempa dan Tsunami", type: "toggle" },
   ],
   carComp: [
-    { id: "tpl", label: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga", type: "amount" },
-    { id: "driverPa", label: "Jaminan Kecelakaan Diri Pengemudi", type: "amount" },
-    { id: "passengerPa", label: "Jaminan Kecelakaan Diri Penumpang", type: "amount-seat" },
-    { id: "srcc", label: "Jaminan Kerusuhan & Huru-hara", type: "toggle" },
-    { id: "ts", label: "Jaminan Terorisme", type: "toggle" },
-    { id: "flood", label: "Jaminan Banjir", type: "toggle" },
-    { id: "quake", label: "Jaminan Gempa Bumi", type: "toggle" },
+    { id: "tpl", label: "Tanggung Jawab Hukum Pihak Ketiga", type: "amount" },
+    { id: "driverPa", label: "Kecelakaan Diri Pengemudi", type: "amount" },
+    { id: "passengerPa", label: "Kecelakaan Diri Penumpang", type: "amount-seat" },
+    { id: "srcc", label: "Kerusuhan dan Huru-Hara", type: "toggle" },
+    { id: "ts", label: "Terorisme dan Sabotase", type: "toggle" },
+    { id: "flood", label: "Banjir dan Angin Topan", type: "toggle" },
+    { id: "quake", label: "Gempa dan Tsunami", type: "toggle" },
     { id: "authorizedWorkshop", label: "Perbaikan di Bengkel Authorized", type: "toggle" },
   ],
 };
@@ -115,9 +116,12 @@ function parseNumber(value) {
   return Number(onlyDigits(value) || "0");
 }
 
-function FieldLabel({ label, required, helpText }) {
+function FieldLabel({ label, required, helpText, icon }) {
   return (
-    <div className="mb-1.5 flex items-center gap-2">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      {/* Samakan dengan ESPPA: ikon field ada di SEBELAH label (bukan di dalam kolom
+          input, lihat TextInput di bawah — ESPPA input-nya polos tanpa ikon). */}
+      {icon ? <span className="text-[#E6A23C]">{icon}</span> : null}
       <label className="text-[13px] font-semibold text-slate-800">
         {label}
         {required ? <span className="whitespace-nowrap text-[#E66A1E]">&nbsp;*</span> : null}
@@ -136,10 +140,17 @@ function FieldLabel({ label, required, helpText }) {
   );
 }
 
-function TextInput({ value, onChange, placeholder, icon, type = "text", inputMode, listId, min }) {
+function TextInput({ value, onChange, placeholder, type = "text", inputMode, listId, min, prefix }) {
+  // Ikon dipindah ke FieldLabel (samakan dengan ESPPA) — kolom input di sini sengaja
+  // polos tanpa ikon di dalamnya. `prefix` beda dari ikon: badge teks (mis. "IDR") di
+  // dalam kolom, dipakai khusus field mata uang — samakan dengan ESPPA.
   return (
     <div className="relative">
-      {icon ? <div className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">{icon}</div> : null}
+      {prefix ? (
+        <span className="pointer-events-none absolute left-0 top-0 flex h-[44px] w-11 items-center justify-center border-r border-[#D5DDE6] text-[12px] font-semibold text-slate-500">
+          {prefix}
+        </span>
+      ) : null}
       <input
         type={type}
         value={value || ""}
@@ -149,9 +160,8 @@ function TextInput({ value, onChange, placeholder, icon, type = "text", inputMod
         list={listId}
         min={min}
         className={cls(
-          "h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500",
-          "focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10",
-          icon && "pl-10",
+          "h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10",
+          prefix && "pl-14",
         )}
       />
     </div>
@@ -451,8 +461,8 @@ function PendingItems({ items }) {
 }
 
 function mainCoverTitle(flowType) {
-  if (flowType === "carComp") return "Jaminan Utama (Comprehensive)";
-  return "Jaminan Utama (TLO)";
+  if (flowType === "carComp") return "Jaminan Utama Komprehensif";
+  return "Jaminan Utama TLO";
 }
 
 function mainCoverText(flowType) {
@@ -493,7 +503,7 @@ function VehicleAutocomplete({ flowType, vehicle, onUpdateQuote }) {
   };
   return (
     <>
-      <TextInput value={vehicle.quote.vehicleName} onChange={updateVehicleName} placeholder={flowType === "motor" ? "Sepeda motor ini merek dan tipenya apa?" : "Mobil ini merek dan tipenya apa?"} icon={<Search className="h-4 w-4" />} listId={listId} />
+      <TextInput value={vehicle.quote.vehicleName} onChange={updateVehicleName} placeholder="Ketik untuk mencari kendaraan..." listId={listId} />
       <datalist id={listId}>
         {suggestions.map((item) => (
           <option key={item.label} value={item.label} />
@@ -645,12 +655,12 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
                 Samakan dengan ESPPA: "Merk / Tipe Kendaraan" (bukan "Merek / Tipe Mobil").
                 Label MOTOR sengaja TIDAK diubah — belum ada bukti tampilan ESPPA untuk motor.
               */}
-              <FieldLabel label={flowType === "motor" ? "Merek / Tipe Motor" : "Merk / Tipe Kendaraan"} required />
+              <FieldLabel label={flowType === "motor" ? "Merek / Tipe Motor" : "Merk / Tipe Kendaraan"} required icon={<Search className="h-3.5 w-3.5" />} />
               <VehicleAutocomplete flowType={flowType} vehicle={vehicle} onUpdateQuote={updateQuote} />
             </div>
             <div>
-              <FieldLabel label="Kode Nomor Polisi / TNKB" required />
-              <TextInput value={vehicle.quote.plateRegion} onChange={(value) => updateQuote({ plateRegion: value })} placeholder="Pilih kode wilayah kendaraan" icon={<MapPin className="h-4 w-4" />} listId={`${vehicle.id}-plate-list`} />
+              <FieldLabel label="Kode Nomor Polisi / TNKB" required icon={<MapPin className="h-3.5 w-3.5" />} />
+              <TextInput value={vehicle.quote.plateRegion} onChange={(value) => updateQuote({ plateRegion: value })} placeholder="Ketik untuk mencari wilayah..." listId={`${vehicle.id}-plate-list`} />
               <datalist id={`${vehicle.id}-plate-list`}>
                 {PLATES.map((plate) => (
                   <option key={plate} value={plate} />
@@ -664,7 +674,7 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
                 onChange={(value) => updateQuote({ year: value })}
                 minYear={flowType === "carComp" ? MIN_YEAR_COMP : MIN_YEAR_TLO}
                 maxYear={CURRENT_YEAR}
-                placeholder="Kendaraan ini dibuat tahun berapa?"
+                placeholder="Pilih Tahun Pembuatan Kendaraan"
               />
             </div>
             <div>
@@ -672,8 +682,9 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
               <TextInput
                 value={vehicle.quote.marketValue ? formatRupiah(Number(String(vehicle.quote.marketValue).replace(/[^0-9]/g, ""))) : ""}
                 onChange={(value) => updateQuote({ marketValue: String(value).replace(/[^0-9]/g, "") })}
-                placeholder={flowType === "motor" ? "Berapa harga pertanggungan sepeda motor ini?" : "Berapa harga pertanggungan mobil ini?"}
+                placeholder="Masukkan Harga Pertanggungan"
                 inputMode="numeric"
+                prefix="IDR"
               />
               <VehicleSumInsuredHint />
             </div>
@@ -686,7 +697,7 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
                       value={vehicle.quote.usage}
                       onChange={(value) => updateQuote({ usage: value, commercialUsage: value === "Komersial" ? vehicle.quote.commercialUsage : "" })}
                       options={VEHICLE_USAGES}
-                      placeholder="Kendaraan ini digunakan untuk apa?"
+                      placeholder="Pilih Penggunaan Kendaraan"
                     />
                   </div>
                   {vehicle.quote.usage === "Komersial" ? (
@@ -774,12 +785,20 @@ function MultiVehicleCoverageSection({ flowType, vehicles, policyTotals, onUpdat
   const [expandedRows, setExpandedRows] = useState({ main: false });
   const toggleRow = (key) => setExpandedRows((prev) => ({ ...prev, [key]: !prev[key] }));
   const extensionItems = EXTENSION_GROUPS[flowType] || EXTENSION_GROUPS.motor;
-  const extensionFeeKey = (id) => `${id}Fee`;
-  const getExtensionPremium = (id) =>
-    policyTotals.vehicleQuotes.reduce((sum, item) => sum + Number(item.details?.[extensionFeeKey(id)] || 0), 0);
+  /*
+    Pratinjau premi perluasan HARUS terlihat sebelum dicentang (persis ESPPA) — bukan
+    Rp 0 sampai nasabah mencentangnya sendiri. Bug lama: hanya motor yang pernah dihitung
+    lewat getExtensionFee (rumus independen dari status enabled); mobil masih memakai
+    getExtensionPremium yang membaca `details.<id>Fee` dari HASIL PERHITUNGAN polis — dan
+    field itu SENGAJA 0 untuk perluasan yang belum aktif (lihat calcCarTloPremium/
+    calcCarCompPremium di carDomain.js). Sekarang mobil ikut memakai getCarExtensionFee,
+    padanan car dari getExtensionFee.
+  */
   const getExtensionPreviewPremium = (id) => {
-    if (flowType !== "motor") return getExtensionPremium(id);
-    return vehicles.reduce((sum, vehicle) => sum + Number(getExtensionFee(vehicle.quote, id) || 0), 0);
+    if (flowType === "motor") {
+      return vehicles.reduce((sum, vehicle) => sum + Number(getExtensionFee(vehicle.quote, id) || 0), 0);
+    }
+    return vehicles.reduce((sum, vehicle) => sum + Number(getCarExtensionFee(vehicle.quote, id) || 0), 0);
   };
   const isExtensionEnabledForAll = (id) => vehicles.some((vehicle) => Boolean(vehicle.quote.extensions?.[id]?.enabled));
   const getFirstExtensionValue = (id, field, fallback = "") => {
@@ -840,8 +859,9 @@ function MultiVehicleCoverageSection({ flowType, vehicles, policyTotals, onUpdat
   return (
       <div className="space-y-4">
         <div>
-          <div className="text-[15px] font-semibold tracking-tight text-slate-900">Risiko yang Dijamin</div>
-          <div className="mt-3">
+          {/* Judul "Risiko yang Dijamin" dihapus — samakan dengan ESPPA, yang langsung
+              menampilkan kartu Jaminan Utama tanpa sub-judul di atasnya. */}
+          <div>
             <GuaranteeCard title={mainCoverTitle(flowType)} premium={`Rp ${formatRupiah(policyTotals.mainPremium)}`} expanded={Boolean(expandedRows.main)} onToggle={() => toggleRow("main")}>
               <div className="whitespace-pre-line text-[12.5px] leading-5 text-slate-700">{mainCoverText(flowType)}</div>
               <div className="mt-3 border-t border-slate-200 pt-3">
@@ -869,6 +889,7 @@ function MultiVehicleCoverageSection({ flowType, vehicles, policyTotals, onUpdat
         </div>
         <div>
           <div className="text-[15px] font-semibold tracking-tight text-slate-900">Perluasan Jaminan</div>
+          <div className="mt-1 text-[13px] leading-5 text-slate-500">Pilih perluasan jaminan yang sesuai dengan kebutuhan Anda.</div>
           <div className="mt-4 space-y-2.5">
             {extensionItems.map((item) => {
               const coverageAmount = getExtensionCoverageAmount(item);
@@ -1681,7 +1702,7 @@ export default function MultiVehicleFlow({
   const renderPolicyIdentityFields = () => (
     <>
       <div className="md:col-span-2">
-        <FieldLabel label="Nama Calon Pemegang Polis" required />
+        <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-3.5 w-3.5" />} />
         <div className="relative">
           <TextInput
             value={policyForm.insuredName || ""}
@@ -1695,7 +1716,6 @@ export default function MultiVehicleFlow({
                 : { insuredName: value, selectedCustomerCif: "", quoted: false },
             )}
             placeholder={allowCustomerLookup ? "Masukkan nama calon pemegang polis atau kode CIF" : "Masukkan nama calon pemegang polis"}
-            icon={<User className="h-4 w-4" />}
           />
           {allowCustomerLookup && !policySectionLocked && policyForm.insuredName && customerSuggestions.length > 0 && !selectedCustomer ? (
             <div className="absolute z-20 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
@@ -1732,41 +1752,50 @@ export default function MultiVehicleFlow({
         ) : null}
       </div>
       {/*
-        Samakan dengan ESPPA: "Tipe Nasabah" SELALU tampil, tidak disembunyikan sampai
-        nama diketik — bug yang sama sudah diperbaiki di sisi single-vehicle (MotorLatestExact.tsx).
+        Samakan dengan ESPPA asli: "Tipe Nasabah" baru muncul SETELAH nama diisi — bukti
+        dari tangkapan layar langsung (esppadev.asuransijasindo.co.id), yang kebetulan
+        berlawanan dengan asumsi sebelumnya (dulu disamakan "selalu tampil" berdasar
+        tangkapan layar lama yang keliru). Layout tetap md:grid-cols-2, jadi begitu field
+        ini muncul ia menempati slot yang sama seperti sebelumnya, tidak menggeser field
+        lain.
       */}
+      {policyForm.insuredName ? (
+        <div>
+          <FieldLabel label="Tipe Nasabah" required />
+          <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Pilih tipe nasabah" />
+        </div>
+      ) : null}
       <div>
-        <FieldLabel label="Tipe Nasabah" required />
-        <SelectInput value={policyForm.customerType || ""} onChange={(value) => updatePolicy({ customerType: value })} options={CUSTOMER_TYPES} placeholder="Pilih tipe nasabah" />
-      </div>
-      <div>
-        <FieldLabel label="Nomor Handphone" required />
-        <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="08xxxxxxxxxx" icon={<Phone className="h-4 w-4" />} />
+        <FieldLabel label="Nomor Handphone" required icon={<Phone className="h-3.5 w-3.5" />} />
+        <TextInput value={policyForm.phone || ""} onChange={(value) => updatePolicy({ phone: value })} placeholder="Contoh: 081234567890" />
       </div>
       {/* Di langkah 2 email dibuat selebar penuh supaya tidak menyisakan kolom kosong
           sebelum NIK/alamat yang juga selebar penuh. */}
       <div className={movePolicyIdentityToStepTwo ? "md:col-span-2" : undefined}>
-        <FieldLabel label="Alamat Email" required />
-        <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="nama@email.com" icon={<Mail className="h-4 w-4" />} type="email" />
+        <FieldLabel label="Alamat Email" required icon={<Mail className="h-3.5 w-3.5" />} />
+        <TextInput value={policyForm.email || ""} onChange={(value) => updatePolicy({ email: value })} placeholder="Masukkan alamat email" type="email" />
       </div>
     </>
   );
 
   /*
-    Stepper "Langkah 1/2/3" untuk NASABAH — samakan dengan properti/ESPPA: kotak biru muda
-    di DALAM kartu form (EsppaStepperBox), bukan lagi kartu terapung terpisah di hero
-    (itu masih dipakai khusus mode INTERNAL, dirender di MotorLatestExact.tsx). Fungsi
-    biasa yang dipanggil ({renderEsppaStepper()}) supaya bisa dipasang identik di ketiga
-    kartu step (1/2/3) tanpa menduplikasi markup-nya tiga kali.
+    Stepper "Langkah 1/2/3" — samakan dengan properti/ESPPA: kotak biru muda di DALAM
+    kartu form (EsppaStepperBox), bukan kartu terapung terpisah di hero. Dipakai untuk
+    KEDUA mode (nasabah & internal); kartu terapung lama di MotorLatestExact.tsx sudah
+    dihapus. Fungsi biasa yang dipanggil ({renderEsppaStepper()}) supaya bisa dipasang
+    identik di ketiga kartu step (1/2/3) tanpa menduplikasi markup-nya tiga kali.
+
+    "Langkah 3 Pembayaran" hanya untuk NASABAH — alur internal berhenti di Data Lanjutan
+    lalu penawaran dikirim, sama seperti properti.
   */
   const stepTwoLabel = step === 2 ? (canAdvanceStepTwo ? "Siap dibayar" : "Sedang diisi") : step > 2 ? "Selesai" : "Menunggu";
-  const stepThreeLabel = step === 3 ? "Sedang dibuka" : canAdvanceStepTwo ? "Menunggu" : "Tertunda";
+  const stepThreeLabel = step === 3 ? "Dalam proses" : canAdvanceStepTwo ? "Menunggu" : "Tertunda";
   const renderEsppaStepper = () => (
     <EsppaStepperBox>
       <StepNode
         step="Langkah 1"
         title={sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}
-        subtitle={step === 1 ? "Sedang dibuka" : "Selesai"}
+        subtitle={step === 1 ? "Dalam proses" : "Selesai"}
         active={step === 1}
         done={step > 1}
         variant="esppa"
@@ -1778,21 +1807,23 @@ export default function MultiVehicleFlow({
         title="Data Lanjutan"
         subtitle={stepTwoLabel}
         active={step === 2}
-        done={step > 2}
+        done={!isInternalMode && step > 2}
         variant="esppa"
         icon={<FileText className="h-[15px] w-[15px]" />}
         onClick={canAdvanceStepOne ? () => setStep(2) : undefined}
       />
-      <StepNode
-        step="Langkah 3"
-        title="Pembayaran"
-        subtitle={stepThreeLabel}
-        active={step === 3}
-        done={false}
-        variant="esppa"
-        icon={<CreditCard className="h-[15px] w-[15px]" />}
-        onClick={canAdvanceStepTwo ? () => setStep(3) : undefined}
-      />
+      {!isInternalMode ? (
+        <StepNode
+          step="Langkah 3"
+          title="Pembayaran"
+          subtitle={stepThreeLabel}
+          active={step === 3}
+          done={false}
+          variant="esppa"
+          icon={<CreditCard className="h-[15px] w-[15px]" />}
+          onClick={canAdvanceStepTwo ? () => setStep(3) : undefined}
+        />
+      ) : null}
     </EsppaStepperBox>
   );
 
@@ -1859,8 +1890,8 @@ export default function MultiVehicleFlow({
           "Informasi Kendaraan Lanjutan" disatukan jadi satu kartu bersambung, pola yang sama
           seperti yang dipakai di step 1 — bukan tiga kotak terpisah berjarak.
         */}
-        <div className={cls("vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm", isInternalMode && "rounded-t-none border-t-0")}>
-        {!isInternalMode ? <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div> : null}
+        <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+        <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div>
         <div className="p-4 text-center md:p-5">
           <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
@@ -1878,13 +1909,12 @@ export default function MultiVehicleFlow({
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {movePolicyIdentityToStepTwo ? renderPolicyIdentityFields() : null}
             <div className="md:col-span-2">
-              <FieldLabel label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required />
+              <FieldLabel label={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"} required icon={<User className="h-3.5 w-3.5" />} />
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                 <TextInput
                   value={policyForm.idNumber || ""}
                   onChange={(value) => updatePolicy({ idNumber: onlyDigits(value) })}
                   placeholder={policyForm.customerType === "Perusahaan / Badan Usaha" ? "NPWP" : "NIK"}
-                  icon={<User className="h-4 w-4" />}
                 />
                 <button
                   type="button"
@@ -1897,9 +1927,9 @@ export default function MultiVehicleFlow({
               </div>
             </div>
             <div className="md:col-span-2">
-              <FieldLabel label="Alamat Calon Pemegang Polis" required />
+              <FieldLabel label="Alamat Calon Pemegang Polis" required icon={<MapPin className="h-3.5 w-3.5" />} />
               <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                <TextInput value={policyForm.address || ""} onChange={(value) => updatePolicy({ address: value })} placeholder="Ketik alamat calon pemegang polis" icon={<MapPin className="h-4 w-4" />} />
+                <TextInput value={policyForm.address || ""} onChange={(value) => updatePolicy({ address: value })} placeholder="Ketik alamat calon pemegang polis" />
                 <button
                   type="button"
                   onClick={() => updatePolicy({ address: policyForm.address || "Jl. Kemang Raya No. 18, Jakarta Selatan" })}
@@ -2220,6 +2250,13 @@ export default function MultiVehicleFlow({
   return (
     <div className="space-y-5">
       {/*
+        Samakan dengan ESPPA: setelah "Cek Premi" ditekan, tampilan pecah jadi 2 kolom —
+        kartu form (Rincian Jaminan dkk) di kiri, panel "Ringkasan" gelap yang menempel
+        (sticky) di kanan. Sebelum premi dihitung, tetap 1 kolom penuh seperti semula.
+      */}
+      <div className={showPricing ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : undefined}>
+      <div className="space-y-5">
+      {/*
         Samakan dengan ESPPA: "Simulasi Premi", "Informasi Calon Pemegang Polis", dan
         "Informasi Kendaraan" ada di SATU kartu yang sama, disambung garis tipis antar bagian —
         bukan tiga kotak terpisah berjarak dengan bayangan masing-masing. Pola sama persis
@@ -2227,8 +2264,8 @@ export default function MultiVehicleFlow({
         sekarang dipasang di sini karena INI yang benar-benar dilihat nasabah sejak
         vehicleObjectMode default-nya "multi".
       */}
-      <div className={cls("vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm", isInternalMode && "rounded-t-none border-t-0")}>
-      {!isInternalMode ? <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div> : null}
+      <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
+      <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div>
       <div className="p-4 text-center md:p-5">
         {/* Warna latar disamakan kembali jadi putih polos — sempat dibuat krem/peach, diminta dibatalkan. */}
         <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">{sharedPreview ? "Tinjau Penawaran" : "Simulasi Premi"}</div>
@@ -2309,6 +2346,10 @@ export default function MultiVehicleFlow({
       */}
       {showPricing ? (
         <div className="border-t border-[#D8E1EA] p-4 md:p-5">
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#D8E1EA] bg-[#F8FBFE] px-2.5 py-1 text-[11px] font-medium text-slate-600">
+            <FileText className="h-3 w-3" />
+            Pricing Plan
+          </div>
           <div className="text-[18px] font-bold text-slate-900">Rincian Jaminan</div>
           <div className="mt-1 text-sm leading-6 text-slate-500">Klik setiap baris untuk melihat penjelasan detailnya.</div>
           <div className="mt-4">
@@ -2316,24 +2357,11 @@ export default function MultiVehicleFlow({
           </div>
         </div>
       ) : null}
-      {showPricing ? (
-        <div className="border-t border-[#D8E1EA] p-4 md:p-5">
-          <div className="text-[18px] font-bold text-slate-900">Ringkasan Pembayaran</div>
-          <div className="mt-4">
-            <div id="multi-vehicle-payment-summary" className="sr-only" aria-hidden="true" />
-            <PremiumPriceHero
-              label="Total Pembayaran"
-              value={`Rp ${formatRupiah(policyTotals.totalPremium)}`}
-              tooltipText="Total pembayaran ini masih perkiraan awal. Setelah Anda melengkapi Data Lanjutan, nilainya akan dihitung ulang dan bisa berubah sesuai informasi yang Anda isi."
-            />
-            <PremiumBreakdown>
-              <ProposalRow label="Premi" value={`Rp ${formatRupiah(policyTotals.mainPremium)}`} />
-              {policyTotals.extensionPremium ? <ProposalRow label="Premi Perluasan" value={`Rp ${formatRupiah(policyTotals.extensionPremium)}`} /> : null}
-              <ProposalRow label="Biaya Meterai" value={`Rp ${formatRupiah(policyTotals.stampDuty)}`} />
-            </PremiumBreakdown>
-          </div>
-        </div>
-      ) : null}
+      {/* id sr-only dipertahankan — dulu penanda posisi "Ringkasan Pembayaran" di dalam
+          kartu ini, sekarang perannya diambil alih PolicySummaryPanel di kolom kanan
+          (samakan dengan ESPPA: setelah Cek Premi, tampilan pecah jadi 2 kolom — kartu
+          Rincian Jaminan di kiri, panel Ringkasan gelap yang menempel di kanan). */}
+      <div id="multi-vehicle-payment-summary" className="sr-only" aria-hidden="true" />
       </div>
       {policyForm.notice ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.notice}</div> : null}
       <div>
@@ -2347,7 +2375,7 @@ export default function MultiVehicleFlow({
                 "bg-[#F5A623] hover:brightness-105",
               )}
             >
-              Cek Premi
+              CEK PREMI
             </button>
           ) : null}
           {showPricing ? (
@@ -2390,6 +2418,13 @@ export default function MultiVehicleFlow({
             <PendingItems items={stepOnePendingItems} />
           </div>
         ) : null}
+      </div>
+      </div>
+      {showPricing ? (
+        <div className="lg:sticky lg:top-5">
+          <PolicySummaryPanel title={productTitle} policyTotals={policyTotals} showPricing={showPricing} />
+        </div>
+      ) : null}
       </div>
     </div>
   );

@@ -3604,16 +3604,12 @@ export default function PropertyStepOneFrontendCompact({
                 <h1 className={cls("font-bold tracking-tight", isInternalMode ? "text-[32px] md:text-[40px]" : "text-[30px] md:text-[32px]")}>{activeVariant.title}</h1>
                 <p className={cls("mx-auto mt-3 max-w-4xl text-[14px] font-semibold leading-6 text-white/95 md:text-[17px]", isInternalMode && "font-normal text-white/90")}>{activeVariant.heroSubtitle}</p>
               </div>
-              <div className={cls("mx-auto mt-7 max-w-[1150px] rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-[128px] pb-[22px] pt-[18px]", !isInternalMode && "hidden", isPropertySafeVariant && "property-fire-form-stepper", isPropertyAllRiskVariant && "property-par-form-stepper")}>
-                <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
-                    <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
-                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
-                    {!isInternalMode ? (
-                      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
-                    ) : null}
-                </div>
-              </div>
+              {/*
+                Kotak langkah SUDAH TIDAK dirender di hero untuk mode mana pun — sekarang
+                selalu berada di DALAM kartu form (lihat blok stepper di internalStep === 1
+                dan === 2 di bawah), samakan internal dengan nasabah/ESPPA. Kelas
+                .property-*-form-stepper dipertahankan di sana supaya gaya latarnya tetap.
+              */}
             </div>
           </div>
 
@@ -3623,16 +3619,19 @@ export default function PropertyStepOneFrontendCompact({
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
               <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
                 <div className={cls(!isInternalMode ? "space-y-0" : "space-y-5")}>
-                  {!isInternalMode ? (
-                    <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
-                      <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
-                        <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
-                        <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                        <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
-                        <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} icon={<CreditCard className="h-[17px] w-[17px]" />} />
-                      </div>
+                  {/* Kotak langkah: dipakai untuk KEDUA mode sekarang (dulu hanya nasabah,
+                      internal memakai kartu terapung di hero). "LANGKAH 3 Pembayaran" tetap
+                      hanya untuk nasabah — alur internal memang berhenti di Data Diri. */}
+                  <div className={cls("mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]", isPropertySafeVariant && "property-fire-form-stepper", isPropertyAllRiskVariant && "property-par-form-stepper")}>
+                    <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
+                      <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#CDDCEB] md:block" aria-hidden="true" />
+                      <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                      <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                      {!isInternalMode ? (
+                        <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+                      ) : null}
                     </div>
-                  ) : null}
+                  </div>
                   <SectionCard
                     title="Simulasi Premi"
                     subtitle={isInternalMode
@@ -3951,16 +3950,19 @@ export default function PropertyStepOneFrontendCompact({
           ) : (
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
               <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
-                {!isInternalMode ? (
-                  <div className="mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]">
-                    <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
-                      <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#0A4D82] md:block" aria-hidden="true" />
-                      <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                      <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                {/* Kotak langkah untuk KEDUA mode (dulu hanya nasabah) — samakan internal
+                    dengan nasabah/ESPPA. Judul langkah 2 mengikuti stepper langkah 1:
+                    "Data Diri". */}
+                <div className={cls("mb-5 rounded-[8px] border border-[#CBD9E7] bg-[#EDF4FB] px-6 pb-[22px] pt-[18px] md:px-[128px]", isPropertySafeVariant && "property-fire-form-stepper", isPropertyAllRiskVariant && "property-par-form-stepper")}>
+                  <div className="relative flex flex-col gap-6 md:flex-row md:gap-0">
+                    <div className="pointer-events-none absolute left-[8.7%] right-[8.7%] top-[20px] hidden h-[3px] bg-[#0A4D82] md:block" aria-hidden="true" />
+                    <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
+                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                    {!isInternalMode ? (
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
-                    </div>
+                    ) : null}
                   </div>
-                ) : null}
+                </div>
                 <SectionCard
                   title="Data Lanjutan"
                   subtitle={isInternalMode

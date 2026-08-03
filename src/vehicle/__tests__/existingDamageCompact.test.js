@@ -186,7 +186,9 @@ test("single vehicle address uses a map button beside the address field", () => 
 });
 
 test("multi vehicle KTP upload aligns with full width NIK field", () => {
-  assert.match(multiVehicleSource, /<div className="md:col-span-2">\s*<FieldLabel label=\{policyForm\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\} required \/>/);
+  // Ikon field dipindah ke FieldLabel (samakan dengan ESPPA) — FieldLabel NIK/NPWP
+  // sekarang membawa prop `icon` juga, jadi regex-nya tidak lagi berhenti tepat di "required />".
+  assert.match(multiVehicleSource, /<div className="md:col-span-2">\s*<FieldLabel label=\{policyForm\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\} required icon=\{/);
   assert.match(multiVehicleSource, /<div className="grid gap-2 md:grid-cols-\[minmax\(0,1fr\)_auto\] md:items-center">\s*<TextInput[\s\S]*?placeholder=\{policyForm\.customerType === "Perusahaan \/ Badan Usaha" \? "NPWP" : "NIK"\}[\s\S]*?w-\[124px\][\s\S]*?Unggah KTP/);
 });
 

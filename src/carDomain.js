@@ -349,6 +349,7 @@ function previewCarExtensionFee(quote, key) {
     return Math.round(amount * 0.001 * seats);
   }
   if (key === "equipment") return Math.round(equipmentAmount * getCarTloBaseRate(region, vehicleType, marketValue));
+  if (key === "authorizedWorkshop") return Math.round((marketValue + equipmentAmount) * AUTH_WORKSHOP_RATE);
   return 0;
 }
 

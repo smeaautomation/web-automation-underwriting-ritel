@@ -117,7 +117,8 @@ const PRODUCTS = [
     id: "motor",
     title: "Asuransi Sepeda Motor Total Loss Only",
     category: "Kendaraan",
-    subtitle: "Melindungi motor jika mengalami kerusakan berat atau hilang karena pencurian.",
+    // Disamakan kata demi kata dengan ESPPA (esppadev.asuransijasindo.co.id).
+    subtitle: "Perlindungan sepeda motor untuk risiko kehilangan total dan pencurian sesuai ketentuan polis yang berlaku.",
     gradient: "from-slate-700 via-slate-600 to-slate-500",
   },
   {
@@ -291,21 +292,21 @@ const VEHICLE_MOCK_CIF_BY_FLOW: Record<FlowType, readonly MockCustomer[]> = {
 } as const;
 
 const MOTOR_EXTS = [
-  { id: "tpl", label: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga", type: "amount", icon: Shield },
-  { id: "srcc", label: "Jaminan Kerusuhan & Huru-hara", type: "toggle", icon: Shield },
-  { id: "ts", label: "Jaminan Terorisme", type: "toggle", icon: AlertTriangle },
-  { id: "flood", label: "Jaminan Banjir", type: "toggle", icon: Waves },
-  { id: "quake", label: "Jaminan Gempa Bumi", type: "toggle", icon: Sparkles },
+  { id: "tpl", label: "Tanggung Jawab Hukum Pihak Ketiga", type: "amount", icon: Shield },
+  { id: "srcc", label: "Kerusuhan dan Huru-Hara", type: "toggle", icon: Shield },
+  { id: "ts", label: "Terorisme dan Sabotase", type: "toggle", icon: AlertTriangle },
+  { id: "flood", label: "Banjir dan Angin Topan", type: "toggle", icon: Waves },
+  { id: "quake", label: "Gempa dan Tsunami", type: "toggle", icon: Sparkles },
 ] as const;
 
 const CAR_EXTS = [
-  { id: "tpl", label: "Jaminan Tanggung Jawab Hukum terhadap Pihak Ketiga", type: "amount", icon: Shield },
-  { id: "driverPa", label: "Jaminan Kecelakaan Diri Pengemudi", type: "amount", icon: User },
-  { id: "passengerPa", label: "Jaminan Kecelakaan Diri Penumpang", type: "amount-seat", icon: User },
-  { id: "srcc", label: "Jaminan Kerusuhan & Huru-hara", type: "toggle", icon: Shield },
-  { id: "ts", label: "Jaminan Terorisme", type: "toggle", icon: AlertTriangle },
-  { id: "flood", label: "Jaminan Banjir", type: "toggle", icon: Waves },
-  { id: "quake", label: "Jaminan Gempa Bumi", type: "toggle", icon: Sparkles },
+  { id: "tpl", label: "Tanggung Jawab Hukum Pihak Ketiga", type: "amount", icon: Shield },
+  { id: "driverPa", label: "Kecelakaan Diri Pengemudi", type: "amount", icon: User },
+  { id: "passengerPa", label: "Kecelakaan Diri Penumpang", type: "amount-seat", icon: User },
+  { id: "srcc", label: "Kerusuhan dan Huru-Hara", type: "toggle", icon: Shield },
+  { id: "ts", label: "Terorisme dan Sabotase", type: "toggle", icon: AlertTriangle },
+  { id: "flood", label: "Banjir dan Angin Topan", type: "toggle", icon: Waves },
+  { id: "quake", label: "Gempa dan Tsunami", type: "toggle", icon: Sparkles },
   { id: "authorizedWorkshop", label: "Perbaikan di Bengkel Authorized", type: "toggle", icon: Building2 },
 ] as const;
 
@@ -1084,8 +1085,8 @@ function mainCoverText(flowType: FlowType) {
 }
 
 function mainCoverTitle(flowType: FlowType) {
-  if (flowType === "carComp") return "Jaminan Utama (Comprehensive)";
-  return "Jaminan Utama (TLO)";
+  if (flowType === "carComp") return "Jaminan Utama Komprehensif";
+  return "Jaminan Utama TLO";
 }
 
 function getVehiclePhotoTitle(name: string) {
@@ -5391,7 +5392,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               pindah jadi bagian dalam kartu form, jadi hero perlu jarak sendiri sebelum
               kartu itu mulai (bukan lagi menyambung rata ke apa pun).
           */}
-          <div className={cls("bg-[#0A4D82]", isInternalMode ? "pb-0" : "pb-[62px]", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
+          <div className={cls("bg-[#0A4D82] pb-[62px]", isMotorTloInternalVariant && "vehicle-motor-tlo-form-hero", isCarTloInternalVariant && "vehicle-car-tlo-form-hero", isCarCompInternalVariant && "vehicle-car-comp-form-hero")}>
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               {!isInternalMode && !isGuestExternalSession ? (
                 <div className="flex justify-end">
@@ -5420,32 +5421,11 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               </div>
             </div>
             {/*
-              Samakan dengan properti/ESPPA: untuk NASABAH, stepper bukan lagi kartu
-              terapung sendiri di sini — ia pindah jadi kotak biru muda di DALAM kartu
-              form (lihat MultiVehicleFlow.jsx, <EsppaStepperBox>), persis pola yang
-              sudah dipakai properti (dan situs ESPPA asli). Untuk INTERNAL dibiarkan
-              seperti semula (kartu terapung di atas hero) — pola yang sama juga
-              dipertahankan di sisi properti untuk mode internal.
+              Kotak langkah SUDAH TIDAK dirender di hero untuk mode mana pun. Baik nasabah
+              maupun internal sekarang memakai kotak biru muda di DALAM kartu form (lihat
+              MultiVehicleFlow.jsx, <EsppaStepperBox> lewat renderEsppaStepper) — persis
+              pola properti dan situs ESPPA asli.
             */}
-            {isInternalMode ? (
-              <div className="mx-auto mt-6 max-w-[860px] px-4 md:mt-7 md:max-w-[960px] md:px-6">
-                <div className={cls("rounded-t-2xl border border-b-0 border-[#D8E1EA] bg-[#F4F7FA] px-3 py-4 md:px-5 md:py-5", isMotorTloInternalVariant && "vehicle-motor-tlo-form-stepper", isCarTloInternalVariant && "vehicle-car-tlo-form-stepper", isCarCompInternalVariant && "vehicle-car-comp-form-stepper")}>
-                  <div className="flex flex-col gap-5 md:flex-row md:gap-5">
-                    <StepNode step="Langkah 1" title={stepOneTitle} subtitle={step === 1 ? "Sedang dibuka" : "Selesai"} active={step === 1} done={step > 1} icon={<FileText className="h-4 w-4" />} onClick={handleStepOneClick} />
-                    <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-                    <StepNode
-                      step="Langkah 2"
-                      title="Data Lanjutan"
-                      subtitle={step === 2 ? "Sedang diisi" : "Menunggu"}
-                      active={step === 2}
-                      done={false}
-                      icon={<FileText className="h-4 w-4" />}
-                      onClick={canOpenStepTwo ? () => setStep(2) : undefined}
-                    />
-                  </div>
-                </div>
-              </div>
-            ) : null}
           </div>
 
           {/*
