@@ -3701,8 +3701,12 @@ export default function PropertyStepOneFrontendCompact({
           {qrInfoVisible ? <div className="mx-auto mt-4 max-w-[1280px] rounded-2xl border border-[#CFE0F0] bg-white px-4 py-4 text-sm text-slate-700 shadow-sm"><div className="font-semibold text-slate-900">QR Code belum digenerate otomatis.</div><div className="mt-1">Untuk handoff ke IT, tautan yang akan diencode adalah: <span className="break-all text-[#0A4D82]">{shareUrl}</span></div></div> : null}
           {internalStep === 1 ? (
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : showStepOneSummarySidebar ? "max-w-[1280px]" : "max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
-              <div className={cls("grid items-start", !isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "mt-6 gap-5", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
-                <div className={cls(!isInternalMode ? "space-y-0" : "space-y-5")}>
+              {/* Satu kartu putih berisi bagian-bagian yang BERSAMBUNG untuk kedua mode.
+                  Dulu internal memakai "mt-6 gap-5" tanpa kartu, dan tiap SectionCard-nya
+                  jadi kartu sendiri — terlihat seperti bagian-bagian terpisah, bukan satu
+                  formulir yang mengalir. */}
+              <div className={cls("grid items-start rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7", showStepOneSummarySidebar && isInternalMode ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-1", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
+                <div className="space-y-0">
                   {/* Kotak langkah: komponen BERSAMA dengan halaman kendaraan (EsppaStepperBox),
                       dipakai untuk kedua mode. "LANGKAH 3 Pembayaran" tetap hanya untuk nasabah —
                       alur internal memang berhenti di Data Diri. */}
@@ -3723,7 +3727,7 @@ export default function PropertyStepOneFrontendCompact({
 
                   {/* Dipindah ke langkah 2 pada alur nasabah — lihat movePolicyIdentityToStepTwo. */}
                   {!movePolicyIdentityToStepTwo ? (
-                  <SectionCard title="Informasi Calon Pemegang Polis" className="border-0 bg-transparent p-0 shadow-none">
+                  <SectionCard title="Informasi Calon Pemegang Polis" variant="esppa">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
                         <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
@@ -3757,7 +3761,7 @@ export default function PropertyStepOneFrontendCompact({
                   </SectionCard>
                   ) : null}
 
-                  <SectionCard title="Informasi Properti" variant={!isInternalMode ? "esppa" : "default"} action={<PropertyActionGroup onAddProperty={addPropertyCard} />}>
+                  <SectionCard title="Informasi Properti" variant="esppa" action={<PropertyActionGroup onAddProperty={addPropertyCard} />}>
                     {/*
                       Sisi PETUGAS kini memakai editor kartu properti yang SAMA dengan sisi
                       nasabah, sehingga petugas juga bisa menangani lebih dari satu properti
@@ -3938,7 +3942,7 @@ export default function PropertyStepOneFrontendCompact({
             </div>
           ) : (
             <div className={cls("mx-auto px-4 md:px-6", !isInternalMode ? "max-w-[1200px] pb-10" : "mt-6 max-w-4xl", isPropertySafeVariant && isInternalMode && "property-fire-form-content", isPropertyAllRiskVariant && isInternalMode && "property-par-form-content")}>
-              <div className={cls(!isInternalMode ? "rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7" : "space-y-5", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
+              <div className={cls("rounded-[8px] bg-white p-6 shadow-[0_16px_36px_rgba(15,23,42,0.18)] md:p-7", isPropertySafeVariant && isInternalMode && "property-fire-form-card", isPropertyAllRiskVariant && isInternalMode && "property-par-form-card")}>
                 {/* Komponen stepper BERSAMA dengan halaman kendaraan (EsppaStepperBox). */}
                 <EsppaStepperBox className="mb-5">
                   <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
@@ -3955,7 +3959,7 @@ export default function PropertyStepOneFrontendCompact({
                   variant="esppaTitle"
                 />
 
-                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant={!isInternalMode ? "esppa" : "default"} showPolicyIdentity={movePolicyIdentityToStepTwo} setField={setField} setSelectedCustomer={setSelectedCustomer} phoneFieldError={phoneFieldError} emailFieldError={emailFieldError} />
+                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant="esppa" showPolicyIdentity={movePolicyIdentityToStepTwo} setField={setField} setSelectedCustomer={setSelectedCustomer} phoneFieldError={phoneFieldError} emailFieldError={emailFieldError} />
                 {!isInternalMode && requiresSharedOfferDataConfirmation ? (
                   <button
                     type="button"

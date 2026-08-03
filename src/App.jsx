@@ -161,8 +161,22 @@ export default function App() {
     setActiveJourney(target);
   };
 
+  /*
+    Keluar dari journey menuju DAFTAR PRODUK.
+
+    ProductionHome menentukan tampilan awalnya dari parameter `view` di URL, jadi tanpa
+    `view=products` ia selalu terbuka di Beranda — itulah sebabnya menekan "Produk" saat
+    sedang mengisi formulir malah mendarat di Beranda. Parameternya ditulis di sini,
+    bukan diandalkan tersisa dari halaman sebelumnya.
+  */
   const exitSharedJourneyToProducts = () => {
     clearSharedJourneyParams();
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("journey");
+      url.searchParams.set("view", "products");
+      window.history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    }
     setActiveJourney("");
   };
   const handleLogout = () => {

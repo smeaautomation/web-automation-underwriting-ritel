@@ -599,8 +599,17 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
   const tariffRegionLabel = getTariffRegionLabel(vehicle.quote.plateRegion);
   const tariffCategoryLabel = getTariffCategoryLabel(flowType, vehicle.quote);
   const tariffInfoSummary = tariffRegionLabel && (flowType === "motor" || vehicle.quote.vehicleType) ? `Kendaraan ini termasuk dalam ${tariffRegionLabel} dengan ${tariffCategoryLabel}.` : "";
+  /*
+    Saat kendaraannya cuma SATU, judul accordion "Kendaraan 1" beserta bingkainya tidak
+    ditampilkan — sama seperti properti, yang baru memunculkan "Properti 1 / 2" begitu
+    jumlahnya bertambah. Menamai sesuatu "Kendaraan 1" padahal tidak ada Kendaraan 2 hanya
+    menambah lapisan tanpa guna. `canRemove` sudah bernilai vehicles.length > 1, jadi dipakai
+    juga sebagai penanda "banyak kendaraan" tanpa perlu prop baru.
+  */
+  const isSingleVehicle = !canRemove;
   return (
-    <fieldset disabled={disabled} data-vehicle-accordion className="min-w-0 rounded-xl border border-[#C9D5E3] bg-[#F8FBFE] disabled:opacity-75">
+    <fieldset disabled={disabled} data-vehicle-accordion className={cls("min-w-0 disabled:opacity-75", !isSingleVehicle && "rounded-xl border border-[#C9D5E3] bg-[#F8FBFE]")}>
+      {!isSingleVehicle ? (
       <div className="flex items-center gap-3 px-3.5 py-3">
         <button type="button" onClick={() => onUpdateVehicle({ detailsOpen: !detailsOpen }, false)} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
           <div className="flex min-w-0 items-center gap-2 text-[#0A4D82]">
@@ -646,9 +655,10 @@ function VehicleQuoteCard({ flowType, vehicle, quote, index, canRemove, disabled
           )
         ) : null}
       </div>
+      ) : null}
 
-      {detailsOpen ? (
-        <div className="border-t border-[#D6E0EA] bg-white/70 px-3.5 py-4 md:px-4">
+      {detailsOpen || isSingleVehicle ? (
+        <div className={cls(!isSingleVehicle && "border-t border-[#D6E0EA] bg-white/70 px-3.5 py-4 md:px-4")}>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               {/*
