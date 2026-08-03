@@ -69,13 +69,45 @@ export default function App() {
     updateOperatingRecord,
     getActiveRecord,
   } = useOperatingRecords(activeSessionName);
+  /*
+    Tombol BACK peramban.
+
+    Dulu handler ini hanya membaca `pathname`, sehingga parameter `journey` di URL
+    diabaikan sepenuhnya — Back tidak pernah bisa keluar dari sebuah journey kembali ke
+    halaman Produk. Sekarang `journey` ikut dibaca ulang setiap kali riwayat berpindah.
+  */
   useEffect(() => {
     const win = typeof window !== "undefined" ? window : null;
     if (!win) return;
-    const handlePopState = () => setCurrentPath(win.location.pathname);
+    const handlePopState = () => {
+      setCurrentPath(win.location.pathname);
+      setActiveJourney(new URL(win.location.href).searchParams.get("journey") || "");
+    };
     win.addEventListener("popstate", handlePopState);
     return () => win.removeEventListener("popstate", handlePopState);
   }, []);
+
+  /*
+    Membuka tautan journey LANGSUNG (mis. dibagikan lewat chat) hanya menyisakan satu
+    entri riwayat, jadi Back keluar dari situs / menutup tab — bukan kembali ke Produk
+    seperti yang diharapkan. Di sini disisipkan satu entri "halaman Produk" di bawah
+    entri journey supaya Back punya tujuan yang masuk akal.
+
+    Hanya dijalankan saat benar-benar masuk dari luar (history.length === 1); kalau
+    pemakai sampai ke sini lewat klik di dalam aplikasi, entri Produk-nya memang sudah ada.
+  */
+  useEffect(() => {
+    const win = typeof window !== "undefined" ? window : null;
+    if (!win || !initialNavigationState.activeJourney) return;
+    if (win.history.length > 1) return;
+    const journeyUrl = new URL(win.location.href);
+    const productsUrl = new URL(win.location.href);
+    productsUrl.searchParams.delete("journey");
+    // view=products supaya Back mendarat langsung di DAFTAR PRODUK, bukan beranda.
+    productsUrl.searchParams.set("view", "products");
+    win.history.replaceState({}, "", `${productsUrl.pathname}${productsUrl.search}${productsUrl.hash}`);
+    win.history.pushState({}, "", `${journeyUrl.pathname}${journeyUrl.search}${journeyUrl.hash}`);
+  }, [initialNavigationState.activeJourney]);
 
   useEffect(() => {
     const win = typeof window !== "undefined" ? window : null;
@@ -112,6 +144,20 @@ export default function App() {
     normalizeJourneyEntryUrl(target);
     const matchingRecord = operatingRecords.find((item) => item.journeyKey === target);
     if (matchingRecord) setActiveTransactionId(matchingRecord.id);
+    /*
+      PUSH entri riwayat baru saat masuk ke journey. Dulu tidak ada push sama sekali —
+      efek penulis URL di bawah hanya memakai replaceState — sehingga halaman Produk tidak
+      pernah tertinggal di riwayat dan Back tidak bisa kembali ke sana.
+
+      HANYA saat target terisi: fungsi ini juga dipanggil dengan target kosong oleh tombol
+      Beranda/Produk (lihat ProductionHome), dan itu bukan perpindahan yang perlu entri baru.
+    */
+    if (typeof window !== "undefined" && target) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("journey", target);
+      url.searchParams.delete("view");
+      window.history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    }
     setActiveJourney(target);
   };
 
