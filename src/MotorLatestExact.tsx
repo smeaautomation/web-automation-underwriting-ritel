@@ -2504,7 +2504,16 @@ export default function MotorLatestExact({
       coverageStartDate: includeAdvancedData ? "2026-05-01" : prev.coverageStartDate,
       coverageEndDate: includeAdvancedData ? addOneYear("2026-05-01") : prev.coverageEndDate,
       selectedCustomerCif: isInternalMode ? demoCustomer.cif : prev.selectedCustomerCif,
-      quoted: true,
+      /*
+        Tombol "Simulasi" hanya MENGISI data, tidak ikut menekan "Cek Premi". Dulu selalu
+        `quoted: true` sehingga premi langsung muncul — padahal mengubah data kendaraan
+        secara normal justru MERESET quoted (lihat updateVehicle di MultiVehicleFlow),
+        jadi perilaku lama itu menyalahi aturannya sendiri.
+
+        Pengecualian saat includeAdvancedData (isi-demo di langkah 2): alurnya memang sudah
+        melewati tahap hitung premi, jadi menandainya belum-dihitung malah keliru.
+      */
+      quoted: includeAdvancedData,
       paymentStatus: "",
       notice: "",
     }));
