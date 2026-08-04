@@ -1540,6 +1540,57 @@ function VehicleUnderwritingCard({
   );
 }
 
+/*
+  Panel "Ringkasan" setelah Cek Premi — disamakan PERSIS dengan properti: hanya Premi,
+  Premi Perluasan (bila ada), dan Biaya Meterai, lalu kotak Total Pembayaran, lalu tombol
+  lanjut DI DALAM panel. Versi lama (PolicySummaryPanel) menampilkan Jumlah Kendaraan &
+  Total Harga Pertanggungan dan tombolnya terpisah di bawah halaman — itu yang membuatnya
+  terlihat beda sendiri dari properti.
+*/
+function VehicleSummaryPanel({ policyTotals, canContinue, onContinue }) {
+  return (
+    <aside className="h-fit rounded-[6px] bg-[#004B78] p-5 text-white">
+      <div className="flex items-center gap-2 text-[16px] font-bold">
+        <Wallet className="h-4 w-4" />
+        Ringkasan
+      </div>
+      <div className="mt-4 space-y-3 text-[14px]">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-white/85">Premi</span>
+          <span className="font-bold text-white">IDR {formatRupiah(policyTotals.mainPremium)}</span>
+        </div>
+        {policyTotals.extensionPremium > 0 ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-white/85">Premi Perluasan</span>
+            <span className="font-bold text-white">IDR {formatRupiah(policyTotals.extensionPremium)}</span>
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-white/85">Biaya Meterai</span>
+          <span className="font-bold text-white">IDR {formatRupiah(policyTotals.stampDuty)}</span>
+        </div>
+      </div>
+      <div className="mt-4 border-t border-white/20 pt-4">
+        <div className="rounded-[6px] bg-white/12 p-4">
+          <div className="text-[14px] font-semibold text-white">Total Pembayaran</div>
+          <div className="mt-2 text-[20px] font-bold text-white">IDR {formatRupiah(policyTotals.totalPremium)}</div>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={!canContinue}
+        onClick={onContinue}
+        className={cls(
+          "mt-4 flex h-[48px] w-full items-center justify-center rounded-[6px] text-sm font-bold uppercase tracking-wide text-white shadow-sm",
+          canContinue ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
+        )}
+      >
+        Isi Data Lanjutan
+      </button>
+    </aside>
+  );
+}
+
 function PolicySummaryPanel({ title, policyTotals, showPricing }) {
   return (
     <aside className="h-fit rounded-2xl bg-[#0A4D82] p-5 text-white shadow-lg">
@@ -1634,6 +1685,12 @@ export default function MultiVehicleFlow({
     [flowType, policyForm.address, policyForm.coverageEndDate, policyForm.coverageStartDate, policyForm.customerType, policyForm.email, policyForm.idNumber, policyForm.insuredName, policyForm.phone, vehicles],
   );
   const showPricing = Boolean(policyForm.quoted || step > 1);
+  /*
+    Panel ringkasan di kolom kanan hanya untuk alur NASABAH — sama seperti properti, yang
+    di mode internal menumpuk ke bawah dan memakai tombol aksi di bagian bawah halaman
+    (petugas punya aksi tambahan "Kirim Penawaran Awal" yang tidak muat di panel).
+  */
+  const showSummarySidebar = showPricing && !isInternalMode;
   const reviewPendingItems = useMemo(() => getMultiVehicleReviewPendingItems(policyTotals.status), [policyTotals.status]);
   const stepTwoBlockingItems = useMemo(() => stepTwoPendingItems.concat(reviewPendingItems), [reviewPendingItems, stepTwoPendingItems]);
   const canQuote = stepOnePendingItems.length === 0;
@@ -2260,13 +2317,6 @@ export default function MultiVehicleFlow({
   return (
     <div className="space-y-5">
       {/*
-        Samakan dengan ESPPA: setelah "Cek Premi" ditekan, tampilan pecah jadi 2 kolom —
-        kartu form (Rincian Jaminan dkk) di kiri, panel "Ringkasan" gelap yang menempel
-        (sticky) di kanan. Sebelum premi dihitung, tetap 1 kolom penuh seperti semula.
-      */}
-      <div className={showPricing ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" : undefined}>
-      <div className="space-y-5">
-      {/*
         Samakan dengan ESPPA: "Simulasi Premi", "Informasi Calon Pemegang Polis", dan
         "Informasi Kendaraan" ada di SATU kartu yang sama, disambung garis tipis antar bagian —
         bukan tiga kotak terpisah berjarak dengan bayangan masing-masing. Pola sama persis
@@ -2354,24 +2404,39 @@ export default function MultiVehicleFlow({
         kartu yang sama (bukan kotak terpisah di bawahnya) — diperluas atas permintaan pemakai
         setelah "Total Kendaraan" masih terlihat terpisah dari "Rincian Jaminan" di bawahnya.
       */}
+      {/*
+        Setelah Cek Premi: HANYA bagian hasil yang pecah jadi dua kolom — "Rincian Jaminan"
+        di kiri, panel "Ringkasan" gelap di kanan. Persis pola properti. Sebelumnya seluruh
+        halaman yang dibungkus grid, sehingga panel ringkasannya melayang jauh di atas
+        (sejajar stepper) dan kartu formnya jadi sempit.
+      */}
       {showPricing ? (
-        <div className="border-t border-[#D8E1EA] p-4 md:p-5">
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#D8E1EA] bg-[#F8FBFE] px-2.5 py-1 text-[11px] font-medium text-slate-600">
-            <FileText className="h-3 w-3" />
-            Pricing Plan
+        <div className={cls("border-t border-[#D8E1EA] p-4 md:p-5", showSummarySidebar && "grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start")}>
+          <div>
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#D8E1EA] bg-[#F8FBFE] px-2.5 py-1 text-[11px] font-medium text-slate-600">
+              <FileText className="h-3 w-3" />
+              Pricing Plan
+            </div>
+            <div className="text-[18px] font-bold text-slate-900">Rincian Jaminan</div>
+            <div className="mt-1 text-sm leading-6 text-slate-500">Klik setiap baris untuk melihat penjelasan detailnya.</div>
+            <div className="mt-4">
+              <MultiVehicleCoverageSection flowType={flowType} vehicles={vehicles} policyTotals={policyTotals} onUpdateVehicle={updateVehicle} />
+            </div>
           </div>
-          <div className="text-[18px] font-bold text-slate-900">Rincian Jaminan</div>
-          <div className="mt-1 text-sm leading-6 text-slate-500">Klik setiap baris untuk melihat penjelasan detailnya.</div>
-          <div className="mt-4">
-            <MultiVehicleCoverageSection flowType={flowType} vehicles={vehicles} policyTotals={policyTotals} onUpdateVehicle={updateVehicle} />
-          </div>
+          {showSummarySidebar ? (
+            <div id="multi-vehicle-payment-summary" className="lg:sticky lg:top-5">
+              <VehicleSummaryPanel
+                policyTotals={policyTotals}
+                canContinue={canAdvanceStepOne}
+                onContinue={() => {
+                  setStep(2);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
-      {/* id sr-only dipertahankan — dulu penanda posisi "Ringkasan Pembayaran" di dalam
-          kartu ini, sekarang perannya diambil alih PolicySummaryPanel di kolom kanan
-          (samakan dengan ESPPA: setelah Cek Premi, tampilan pecah jadi 2 kolom — kartu
-          Rincian Jaminan di kiri, panel Ringkasan gelap yang menempel di kanan). */}
-      <div id="multi-vehicle-payment-summary" className="sr-only" aria-hidden="true" />
       </div>
       {policyForm.notice ? <div className="rounded-xl border border-[#CFE0F0] bg-[#F8FBFE] p-4 text-sm text-[#0A4D82]">{policyForm.notice}</div> : null}
       <div>
@@ -2406,6 +2471,9 @@ export default function MultiVehicleFlow({
                   Kirim Penawaran Awal
                 </button>
               ) : null}
+              {/* Disembunyikan bila panel Ringkasan sudah memuat tombol yang sama —
+                  jangan ada dua "Isi Data Lanjutan" di satu halaman. */}
+              {!showSummarySidebar ? (
               <button
                 type="button"
                 disabled={!canAdvanceStepOne}
@@ -2420,6 +2488,7 @@ export default function MultiVehicleFlow({
               >
                 Isi Data Lanjutan
               </button>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -2428,13 +2497,6 @@ export default function MultiVehicleFlow({
             <PendingItems items={stepOnePendingItems} />
           </div>
         ) : null}
-      </div>
-      </div>
-      {showPricing ? (
-        <div className="lg:sticky lg:top-5">
-          <PolicySummaryPanel title={productTitle} policyTotals={policyTotals} showPricing={showPricing} />
-        </div>
-      ) : null}
       </div>
     </div>
   );
