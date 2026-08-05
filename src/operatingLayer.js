@@ -2,7 +2,7 @@ export const OPERATING_STATUSES = [
   "Draft",
   "Indikasi Terkirim",
   "Dibuka Calon Tertanggung",
-  "Isi Data Lanjutan",
+  "Isi Data",
   "Pending Review Internal",
   "Perlu Revisi",
   "Siap Bayar",
@@ -39,11 +39,11 @@ export const OPERATING_QUEUE_SEED = [
     validUntil: "14 Apr 2026, 23:59",
     flags: ["Foto obyek kurang jelas", "Perlu validasi ulang detail obyek"],
     notes:
-      "Calon tertanggung sudah mengisi data lanjutan. Review difokuskan pada kualitas foto obyek dan kecukupan data underwriting.",
+      "Calon tertanggung sudah mengisi data. Review difokuskan pada kualitas foto obyek dan kecukupan data underwriting.",
     timeline: [
       { at: "10 Apr 2026, 09:10", actor: "Taqwim (Internal)", text: "Draft dibuat." },
       { at: "10 Apr 2026, 09:40", actor: "Taqwim (Internal)", text: "Indikasi Rev 1 dikirim." },
-      { at: "10 Apr 2026, 14:15", actor: "Calon tertanggung", text: "Link penawaran dibuka dan data lanjutan diisi." },
+      { at: "10 Apr 2026, 14:15", actor: "Calon tertanggung", text: "Link penawaran dibuka dan data diisi." },
       { at: "10 Apr 2026, 15:20", actor: "System", text: "Masuk pending review internal: foto obyek kurang jelas." },
     ],
   },
@@ -102,7 +102,7 @@ export const OPERATING_QUEUE_SEED = [
     customer: "Rizki Maulana",
     owner: "Taqwim (Internal)",
     version: "Rev 1",
-    status: "Isi Data Lanjutan",
+    status: "Isi Data",
     statusTone: "blue",
     reason: "Menunggu dokumen tambahan",
     sla: "Hari ini",
@@ -114,7 +114,7 @@ export const OPERATING_QUEUE_SEED = [
     timeline: [
       { at: "11 Apr 2026, 08:20", actor: "Taqwim (Internal)", text: "Draft simulasi dibuat." },
       { at: "11 Apr 2026, 08:30", actor: "Taqwim (Internal)", text: "Indikasi Rev 1 dikirim." },
-      { at: "11 Apr 2026, 08:45", actor: "Calon tertanggung", text: "Mulai mengisi data lanjutan." },
+      { at: "11 Apr 2026, 08:45", actor: "Calon tertanggung", text: "Mulai mengisi data." },
     ],
   },
   {
@@ -178,7 +178,7 @@ export function statusTone(status) {
   if (status === "Pending Review Internal" || status === "Perlu Revisi") return "amber";
   if (status === "Siap Bayar" || status === "Paid") return "green";
   if (status === "Rejected" || status === "Expired") return "red";
-  if (status === "Indikasi Terkirim" || status === "Dibuka Calon Tertanggung" || status === "Isi Data Lanjutan") return "blue";
+  if (status === "Indikasi Terkirim" || status === "Dibuka Calon Tertanggung" || status === "Isi Data") return "blue";
   return "slate";
 }
 
@@ -232,7 +232,7 @@ export function paymentBlockMessage(record, now = new Date()) {
   if (status === "Perlu Revisi") return "Transaksi ini masih perlu revisi sebelum dapat dilanjutkan ke pembayaran.";
   if (status === "Rejected") return "Transaksi ini telah ditolak dan tidak dapat dilanjutkan ke pembayaran.";
   if (status === "Expired") return "Versi transaksi ini sudah expired. Buat versi penawaran terbaru sebelum melanjutkan ke pembayaran.";
-  if (status === "Draft" || status === "Indikasi Terkirim" || status === "Dibuka Calon Tertanggung" || status === "Isi Data Lanjutan") {
+  if (status === "Draft" || status === "Indikasi Terkirim" || status === "Dibuka Calon Tertanggung" || status === "Isi Data") {
     return "Transaksi ini belum siap bayar. Lengkapi atau review dahulu sebelum melanjutkan.";
   }
   return "";

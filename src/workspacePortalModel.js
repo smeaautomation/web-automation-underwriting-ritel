@@ -1,7 +1,7 @@
 import { getEffectiveOperatingStatus } from "./operatingLayer.js";
 
 const INTERNAL_STATUS_GROUPS = {
-  needAction: new Set(["Pending Review Internal", "Perlu Revisi", "Isi Data Lanjutan"]),
+  needAction: new Set(["Pending Review Internal", "Perlu Revisi", "Isi Data"]),
   reviewOnly: new Set(["Pending Review Internal"]),
   ready: new Set(["Siap Bayar", "Pending Payment", "Paid"]),
   closed: new Set(["Paid", "Rejected"]),

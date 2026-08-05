@@ -15,7 +15,7 @@ export function resolveSessionName(sessionRole) {
 
 export function resolveSessionDescription(sessionRole) {
   if (sessionRole === "internal") return "Akses internal untuk review underwriting, antrean kerja, dan assisted journey.";
-  if (sessionRole === "external") return "Akses nasabah untuk meninjau penawaran, melengkapi data lanjutan, melihat polis, dan layanan mandiri.";
+  if (sessionRole === "external") return "Akses nasabah untuk meninjau penawaran, melengkapi data, melihat polis, dan layanan mandiri.";
   if (sessionRole === "partner") return "Akses partner untuk distribusi produk, konfigurasi channel, dan pemantauan transaksi.";
   return "Akses tamu untuk melihat penawaran awal tanpa login dan pencarian polis atau klaim.";
 }

@@ -1157,7 +1157,7 @@ export default function MultiPropertyFlow({
       <div className="mx-auto mt-6 max-w-4xl px-4 md:px-6">
         <div className="space-y-5">
           <SectionCard
-            title="Data Diri"
+            title="Data"
             subtitle={isInternalMode
               ? "Lengkapi dan verifikasi fakta material, data properti, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
               : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
@@ -1403,7 +1403,7 @@ export default function MultiPropertyFlow({
             {!policyForm.paymentStatus ? <div className="mt-4"><PendingItems items={paymentPendingItems} /></div> : null}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE] sm:flex-1">
-                Kembali ke Data Lanjutan
+                Kembali ke Data
               </button>
               <button
                 type="button"

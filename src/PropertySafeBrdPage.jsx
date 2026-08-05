@@ -96,8 +96,8 @@ export default function PropertySafeBrdPage({ onBack }) {
 
   const statusMatrix = [
     ["Draft Internal", "Internal", "Data minimum draft lengkap", "Indikasi Siap Dikirim"],
-    ["Indikasi Terkirim", "System", "Link aktif dan terkirim", "Indikasi Dibuka / Menunggu Data Lanjutan"],
-    ["Menunggu Data Lanjutan", "External", "External mengisi data", "Data Lanjutan Masuk / Minta Bantuan"],
+    ["Indikasi Terkirim", "System", "Link aktif dan terkirim", "Indikasi Dibuka / Menunggu Data"],
+    ["Menunggu Data", "External", "External mengisi data", "Data Masuk / Minta Bantuan"],
     ["Pending Review Internal", "Internal", "Trigger review aktif", "Final Siap / Perlu Revisi / Reject"],
     ["Final Quote Aktif", "System", "Versi final valid dan belum expired", "Pending Payment"],
     ["Pending Payment", "External", "Payment gate lolos", "Paid / Tetap Pending dengan error"],

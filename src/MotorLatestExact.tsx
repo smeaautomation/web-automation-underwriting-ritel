@@ -3199,9 +3199,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
       if (lastStageSignalRef.current === stageSignalKey) return;
       lastStageSignalRef.current = stageSignalKey;
       operatingSignalRef.current?.({
-        status: "Isi Data Lanjutan",
+        status: "Isi Data",
         reason: "Data lanjutan kendaraan sedang dilengkapi.",
-        notes: "Flow kendaraan sedang berada pada tahap data lanjutan.",
+        notes: "Flow kendaraan sedang berada pada tahap pengisian data.",
       });
     }
     if (step === 3 && readyForNextStage) {
@@ -3377,7 +3377,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
     onOperatingSignal({
       status: "Penawaran Terkirim",
       reason: "Versi penawaran kendaraan terbaru dikirim ke calon pemegang polis.",
-      notes: "Versi terbaru mencakup data lanjutan yang sudah dilengkapi dari jalur internal.",
+      notes: "Versi terbaru mencakup data yang sudah dilengkapi dari jalur internal.",
     });
   };
 
@@ -3463,7 +3463,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           value={displayedTotalPremium}
           tooltipText={
             !showHeroAsFinal
-              ? "Total pembayaran ini masih perkiraan awal. Setelah Anda melengkapi Data Lanjutan, nilainya akan dihitung ulang dan bisa berubah sesuai informasi yang Anda isi."
+              ? "Total pembayaran ini masih perkiraan awal. Setelah Anda melengkapi data, nilainya akan dihitung ulang dan bisa berubah sesuai informasi yang Anda isi."
               : undefined
           }
         />
@@ -3884,7 +3884,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
             <PremiumPriceHero
               label="Total Pembayaran"
               value={displayedTotalPremium}
-              tooltipText="Total pembayaran ini masih perkiraan awal. Setelah Anda melengkapi Data Lanjutan, nilainya akan dihitung ulang dan bisa berubah sesuai informasi yang Anda isi."
+              tooltipText="Total pembayaran ini masih perkiraan awal. Setelah Anda melengkapi data, nilainya akan dihitung ulang dan bisa berubah sesuai informasi yang Anda isi."
             />
             <PremiumBreakdown>
               <ProposalRow label="Premi" value={displayedBasePremium} />
@@ -3906,7 +3906,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                 }}
                 className="flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#F5A623] px-5 text-sm font-semibold text-white shadow-sm hover:brightness-105"
               >
-                Isi Data Lanjutan
+                Isi Data
               </button>
             </div>
             <div className="mt-3 flex flex-col items-center gap-2">
@@ -3966,7 +3966,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
               quoteReady ? (isInternalMode ? "bg-[#0A4D82] hover:brightness-105" : "bg-[#F5A623] hover:brightness-105") : "cursor-not-allowed bg-slate-400",
             )}
           >
-            {"Isi Data Lanjutan"}
+            {"Isi Data"}
           </button>
         ) : null}
       </div>
@@ -4194,7 +4194,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
           {showIntroHeader ? (
             <div className="px-2 pb-5 text-center">
               <div className="min-w-0 flex-1 text-center">
-                <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
+                <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data</div>
                 <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
                   {isInternalMode
                     ? "Lengkapi dan verifikasi fakta material, data kendaraan, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
@@ -5968,7 +5968,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                           onClick={() => { setStep(2); setCheckoutStatus(""); }}
                           className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE] sm:flex-1"
                         >
-                          Kembali ke Data Lanjutan
+                          Kembali ke Data
                         </button>
                         <button
                           type="button"

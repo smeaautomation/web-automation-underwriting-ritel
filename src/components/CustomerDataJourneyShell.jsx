@@ -46,7 +46,7 @@ export function CustomerDataJourneyShell({
   heroDescription,
   contentDescription,
   customerName,
-  badgeLabel = "Data Lanjutan",
+  badgeLabel = "Data",
   offerReference,
   version,
   validUntil,
@@ -177,7 +177,7 @@ export function CustomerDataJourneyShell({
                 <div className="flex flex-col gap-5 md:flex-row md:gap-5">
                   <StepNode step="Langkah 1" title={stepOneTitle} subtitle="Selesai" done={true} active={false} icon={<FileText className="h-4 w-4" />} />
                   <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-                  <StepNode step="Langkah 2" title="Data Lanjutan" subtitle="Sedang diisi" done={false} active={true} icon={<FileText className="h-4 w-4" />} />
+                  <StepNode step="Langkah 2" title="Data" subtitle="Sedang diisi" done={false} active={true} icon={<FileText className="h-4 w-4" />} />
                   <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
                   {showPaymentStep ? (
                     <StepNode step="Langkah 3" title="Pembayaran" subtitle="Menunggu" done={false} active={false} icon={<Wallet className="h-4 w-4" />} />
@@ -197,7 +197,7 @@ export function CustomerDataJourneyShell({
               <div className="rounded-[28px] border border-[#D8E1EA] bg-white p-4 shadow-sm md:p-5">
                 <div className="px-2 pb-5 text-center">
                   <div className="min-w-0 flex-1 text-center">
-                    <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
+                    <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data</div>
                     <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
                       {contentDescription || "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
                     </div>

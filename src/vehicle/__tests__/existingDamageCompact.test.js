@@ -377,7 +377,7 @@ test("vehicle separates step two SPAU confirmation from step three legal consent
   assert.match(motorLatestSource, /seluruh informasi\/keterangan yang dicantumkan dalam SPAU ini dibuat dengan sejujurnya/);
   assert.match(motorLatestSource, /Pelanggaran tersebut mengakibatkan ditolaknya setiap klaim yang diajukan/);
   assert.match(motorLatestSource, /detailLinkLabel: "Kebijakan Privasi"/);
-  assert.doesNotMatch(motorLatestSource, /Persetujuan ini berlaku atas data SPAU elektronik yang telah Anda periksa pada langkah Data Lanjutan/);
+  assert.doesNotMatch(motorLatestSource, /Persetujuan ini berlaku atas data SPAU elektronik yang telah Anda periksa pada langkah Data/);
 
   assert.match(multiVehicleSource, /import \{ ConsentModal \} from "\.\.\/vehicleFlowUi";/);
   assert.match(multiVehicleSource, /const \[policyConsentOpen, setPolicyConsentOpen\] = React\.useState\(false\);/);

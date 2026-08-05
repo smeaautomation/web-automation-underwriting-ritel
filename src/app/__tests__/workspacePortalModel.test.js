@@ -11,7 +11,7 @@ const SAMPLE_RECORDS = [
   },
   {
     id: "TRX-002",
-    status: "Isi Data Lanjutan",
+    status: "Isi Data",
     validUntil: "30 Juni 2026",
   },
   {

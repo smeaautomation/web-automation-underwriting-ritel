@@ -76,7 +76,7 @@ function workspaceActionItems(status) {
       { key: "handoff", label: "Kirim ke Staf", helper: "Masukkan kembali ke antrean review internal untuk disiapkan ulang." },
     ];
   }
-  if (["Isi Data Lanjutan", "Indikasi Terkirim", "Dibuka Calon Tertanggung"].includes(status)) {
+  if (["Isi Data", "Indikasi Terkirim", "Dibuka Calon Tertanggung"].includes(status)) {
     return [
       { key: "remind", label: "Kirim Pengingat", helper: "Catat pengingat ke calon pemegang polis untuk melengkapi data." },
       { key: "assist", label: "Ambil Alih ke Staf", helper: "Pindahkan transaksi ke review internal karena calon pemegang polis butuh bantuan." },
@@ -103,7 +103,7 @@ function buildWorkspaceActionPatch(actionKey, record, sessionName) {
     reissue: "Versi baru disiapkan karena penawaran sebelumnya kedaluwarsa.",
     handoff: "Transaksi dikirim kembali ke staf untuk penyiapan ulang.",
     remind: "Pengingat kelengkapan data dikirim ke calon pemegang polis.",
-    assist: "Transaksi diambil alih staf untuk membantu pengisian data lanjutan.",
+    assist: "Transaksi diambil alih staf untuk membantu pengisian data.",
     approve: "Review selesai. Transaksi ditandai siap bayar.",
     "request-revision": "Transaksi dikembalikan untuk revisi data.",
     "resend-final": "Tautan final offer dikirim ulang ke calon pemegang polis.",
@@ -164,7 +164,7 @@ function buildWorkspaceActionPatch(actionKey, record, sessionName) {
 function matchesTaskScope(record, scope) {
   const status = getEffectiveOperatingStatus(record);
   if (scope === "review") return ["Pending Review Internal", "Perlu Revisi"].includes(status);
-  if (scope === "waiting") return ["Isi Data Lanjutan", "Indikasi Terkirim", "Dibuka Calon Tertanggung"].includes(status);
+  if (scope === "waiting") return ["Isi Data", "Indikasi Terkirim", "Dibuka Calon Tertanggung"].includes(status);
   if (scope === "ready") return ["Siap Bayar", "Paid"].includes(status);
   if (scope === "expired") return status === "Expired";
   return true;
@@ -173,7 +173,7 @@ function matchesTaskScope(record, scope) {
 function recordMatchesFilter(record, filterKey) {
   const status = getEffectiveOperatingStatus(record);
   if (filterKey === "all") return true;
-  if (filterKey === "action") return ["Pending Review Internal", "Perlu Revisi", "Isi Data Lanjutan", "Expired"].includes(status);
+  if (filterKey === "action") return ["Pending Review Internal", "Perlu Revisi", "Isi Data", "Expired"].includes(status);
   if (filterKey === "review") return status === "Pending Review Internal";
   if (filterKey === "revision") return status === "Perlu Revisi";
   if (filterKey === "ready") return status === "Siap Bayar";
@@ -579,7 +579,7 @@ function DashboardView({ title, subtitle, records, onMenuChange, onOpenJourney }
   const taskRecords = getTaskListRecords(records);
   const priorityRecord =
     taskRecords.find((item) => ["Pending Review Internal", "Perlu Revisi"].includes(getEffectiveOperatingStatus(item))) ||
-    taskRecords.find((item) => ["Isi Data Lanjutan", "Expired"].includes(getEffectiveOperatingStatus(item))) ||
+    taskRecords.find((item) => ["Isi Data", "Expired"].includes(getEffectiveOperatingStatus(item))) ||
     taskRecords[0];
 
   return (
@@ -788,7 +788,7 @@ export default function ReviewWorkbench({
 
   const transactionRecords = allRecords?.length ? allRecords : records;
   const openTaskRecords = useMemo(() => getTaskListRecords(records), [records]);
-  const queueRecords = useMemo(() => transactionRecords.filter((item) => ["Pending Review Internal", "Perlu Revisi", "Isi Data Lanjutan", "Expired"].includes(getEffectiveOperatingStatus(item))), [transactionRecords]);
+  const queueRecords = useMemo(() => transactionRecords.filter((item) => ["Pending Review Internal", "Perlu Revisi", "Isi Data", "Expired"].includes(getEffectiveOperatingStatus(item))), [transactionRecords]);
 
   const handleAction = (actionKey, record) => {
     if (!onUpdateRecord) return;

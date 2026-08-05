@@ -1585,7 +1585,7 @@ function VehicleSummaryPanel({ policyTotals, canContinue, onContinue }) {
           canContinue ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
         )}
       >
-        Isi Data Lanjutan
+        Isi Data
       </button>
     </aside>
   );
@@ -1852,7 +1852,7 @@ export default function MultiVehicleFlow({
     dihapus. Fungsi biasa yang dipanggil ({renderEsppaStepper()}) supaya bisa dipasang
     identik di ketiga kartu step (1/2/3) tanpa menduplikasi markup-nya tiga kali.
 
-    "Langkah 3 Pembayaran" hanya untuk NASABAH — alur internal berhenti di Data Lanjutan
+    "Langkah 3 Pembayaran" hanya untuk NASABAH — alur internal berhenti di Data
     lalu penawaran dikirim, sama seperti properti.
   */
   const stepTwoLabel = step === 2 ? (canAdvanceStepTwo ? "Siap dibayar" : "Sedang diisi") : step > 2 ? "Selesai" : "Menunggu";
@@ -1871,7 +1871,7 @@ export default function MultiVehicleFlow({
       />
       <StepNode
         step="Langkah 2"
-        title="Data Lanjutan"
+        title="Data"
         subtitle={stepTwoLabel}
         active={step === 2}
         done={!isInternalMode && step > 2}
@@ -1953,14 +1953,14 @@ export default function MultiVehicleFlow({
     return (
       <div className="space-y-5">
         {/*
-          Samakan dengan ESPPA: "Data Lanjutan", "Informasi Calon Pemegang Polis Lanjutan", dan
+          Samakan dengan ESPPA: "Data", "Informasi Calon Pemegang Polis Lanjutan", dan
           "Informasi Kendaraan Lanjutan" disatukan jadi satu kartu bersambung, pola yang sama
           seperti yang dipakai di step 1 — bukan tiga kotak terpisah berjarak.
         */}
         <div className="vehicle-form-primary-card rounded-2xl border border-[#D8E1EA] bg-white shadow-sm">
         <div className="border-b border-[#D8E1EA] p-4 md:p-5">{renderEsppaStepper()}</div>
         <div className="p-4 text-center md:p-5">
-          <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data Lanjutan</div>
+          <div className="text-[26px] font-bold tracking-tight text-slate-900 md:text-[30px]">Data</div>
           <div className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-[15px]">
             {isInternalMode
               ? "Lengkapi dan verifikasi fakta material, data kendaraan, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
@@ -2284,7 +2284,7 @@ export default function MultiVehicleFlow({
           {!policyForm.paymentStatus ? <div className="mt-4"><PendingItems items={paymentPendingItems} /></div> : null}
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setStep(2)} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">
-              Kembali ke Data Lanjutan
+              Kembali ke Data
             </button>
             <button
               type="button"
@@ -2472,7 +2472,7 @@ export default function MultiVehicleFlow({
                 </button>
               ) : null}
               {/* Disembunyikan bila panel Ringkasan sudah memuat tombol yang sama —
-                  jangan ada dua "Isi Data Lanjutan" di satu halaman. */}
+                  jangan ada dua "Isi Data" di satu halaman. */}
               {!showSummarySidebar ? (
               <button
                 type="button"
@@ -2486,7 +2486,7 @@ export default function MultiVehicleFlow({
                   canAdvanceStepOne ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-400",
                 )}
               >
-                Isi Data Lanjutan
+                Isi Data
               </button>
               ) : null}
             </>
