@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createEmptyDocumentCheck, createLocationEvidence, createPhotoEvidence, createTransactionAuthority, summarizeFraudSignals } from "./platform/securityControls.js";
 import { buildPropertyTerms } from "./propertyTerms.js";
 import { pushPropertyFlowUrlState, readPropertyFlowUrlState, replacePropertyFlowUrlState } from "./property/propertyFlowNavigation.js";
+import { bridgeHealth, intakeFotoProperti, finalCheckProperti, ocrDocument, pickImageFile, fileToBase64 } from "./property/intakeBridgeClient.js";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -412,6 +413,13 @@ function hasRequiredUploads(uploads) {
   return Boolean(uploads.frontView && uploads.sideRightView && uploads.sideLeftView);
 }
 
+/**
+ * Kunci ketiga slot foto. Ditulis di tingkat modul (bukan di dalam komponen) supaya acuannya
+ * tetap sama antar-render — daftar yang dibuat ulang tiap render akan membuat daftar dependensi
+ * useEffect berubah terus.
+ */
+const SLOT_FOTO_PROPERTI = PROPERTY_PHOTO_SLOTS.default.map((slot) => slot.key);
+
 function createReferralCode(senderName, transactionId) {
   const senderToken = String(senderName || "jasindo")
     .toLowerCase()
@@ -579,6 +587,24 @@ function getOccupancyOptionsForPropertyTypes(propertyTypes) {
     });
   });
   return options.length ? options : OCCUPANCY_OPTIONS;
+}
+
+/**
+ * Tarif premi dasar dari jenis properti.
+ *
+ * Dijadikan satu fungsi karena angka ini sekarang dipakai di DUA tempat: perhitungan premi
+ * berjalan, dan kartu usulan koreksi okupasi yang harus menampilkan "premi lama vs premi baru".
+ * Kalau salah satunya menyalin angkanya, kartu itu bisa menjanjikan premi yang tidak pernah
+ * benar-benar dihitung.
+ */
+function getBaseRate(propertyType) {
+  return propertyType === "Rumah Tinggal" ? 0.00185 : 0.00265;
+}
+
+/** Premi dasar untuk satu nilai pertanggungan & jenis properti. Minimum Rp 150.000. */
+function hitungPremiDasar(totalValue, propertyType) {
+  if (!(totalValue > 0)) return 0;
+  return Math.max(Math.round(totalValue * getBaseRate(propertyType)), 150000);
 }
 
 function derivePropertyTypeFromOccupancy(occupancy, propertyTypes = PROPERTY_TYPES) {
@@ -1550,7 +1576,252 @@ function InlineExclusionsDisclosure({ items = [] }) {
   );
 }
 
-function CameraCaptureCard({ title, description, image, onCapture, variant = "default" }) {
+/**
+ * Baris status pemeriksaan mesin untuk SATU slot foto.
+ *
+ * Keadaan mesin (mesin mati, pemeriksaan gagal) sengaja ditulis dengan nada netral dan warna
+ * yang berbeda dari penolakan foto. Kalau keduanya tampak sama, nasabah akan mengira fotonya
+ * bermasalah padahal yang tidak jalan adalah alat kita sendiri.
+ */
+function PropertyPhotoStatus({ state }) {
+  if (!state) return null;
+  const { status } = state;
+  if (status === "no-engine") {
+    return <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Mesin pemeriksa foto tidak aktif — foto tetap tersimpan, hanya tidak diperiksa.</div>;
+  }
+  if (status === "checking" || status === "analyzing") {
+    return <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{state.label || "Memeriksa…"}</div>;
+  }
+  if (status === "rejected") {
+    return <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">{state.reason}</div>;
+  }
+  if (status === "error") {
+    return <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Pemeriksaan foto tidak berhasil dijalankan ({state.reason}). Foto tetap tersimpan.</div>;
+  }
+  if (status === "done") {
+    return <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">Foto diperiksa.</div>;
+  }
+  return null;
+}
+
+/**
+ * Catatan mesin yang menyertai keputusan apa pun.
+ *
+ * `tidak_diperiksa` dan `catatan` sengaja dipisahkan dari `alasan` sejak di mesin: yang pertama
+ * adalah kemampuan yang tidak terpasang, yang kedua keterangan, dan hanya `alasan` yang benar-
+ * benar menahan. Menyatukan ketiganya akan membuat pemasangan yang kurang lengkap terlihat
+ * seperti temuan pada pengajuan nasabah.
+ */
+function PropertyCheckNotes({ tidakDiperiksa = [], catatan = [] }) {
+  if (!tidakDiperiksa.length && !catatan.length) return null;
+  return (
+    <div className="mt-3 space-y-1">
+      {tidakDiperiksa.map((teks) => (
+        <div key={teks} className="text-[12px] leading-5 text-slate-500">{teks}</div>
+      ))}
+      {catatan.map((teks) => (
+        <div key={teks} className="text-[12px] leading-5 text-slate-500">{teks}</div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * HASIL VERIFIKASI OKUPASI — tiga keadaan, dan bentuk kartunya sengaja berbeda-beda.
+ *
+ * USULAN_KOREKSI bukan tuduhan. Sebagian besar ketidakcocokan diperkirakan KETIDAKTAHUAN:
+ * orang awam tidak tahu bahwa teras yang dipakai berjualan gorengan mengubah kode okupasi dan
+ * tarifnya. Karena itu kartunya berbentuk PERTANYAAN beserta premi barunya, bukan peringatan.
+ * Yang benar-benar curang tetap tertangkap — mereka harus MENOLAK koreksi ini secara sadar,
+ * dan penolakan itulah yang dicatat lalu diteruskan ke petugas.
+ */
+function PropertyOccupancyCheckPanel({
+  pemeriksaan,
+  mesinMati,
+  okupasiFormulir,
+  occupancyOptions = [],
+  premiSekarang,
+  premiUntukOkupasi,
+  onTerimaUsulan,
+  onTolakUsulan,
+  reviewDiajukan,
+  onAjukanReview,
+}) {
+  const [pilihanOkupasi, setPilihanOkupasi] = useState("");
+  const [modeTolak, setModeTolak] = useState(false);
+  const [alasanNasabah, setAlasanNasabah] = useState("");
+
+  if (mesinMati) {
+    return (
+      <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-500">
+        Kesesuaian penggunaan properti tidak diperiksa: mesin pemeriksa foto tidak aktif.
+      </div>
+    );
+  }
+  if (!pemeriksaan) return null;
+  if (pemeriksaan.loading) {
+    return <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-600">Memeriksa kesesuaian penggunaan properti…</div>;
+  }
+  if (pemeriksaan.error) {
+    return (
+      <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-500">
+        Pemeriksaan kesesuaian penggunaan properti tidak berhasil dijalankan ({pemeriksaan.error}). Pengajuan tetap bisa dilanjutkan.
+      </div>
+    );
+  }
+  const keputusan = pemeriksaan.keputusan;
+  if (!keputusan) return null;
+
+  const tidakDiperiksa = keputusan.tidak_diperiksa || [];
+  const catatan = keputusan.catatan || [];
+
+  if (keputusan.hasil === "LOLOS") {
+    return (
+      <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+        <div className="flex items-start gap-2">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <div>
+            <div className="text-[13.5px] font-semibold text-emerald-800">Foto sesuai dengan penggunaan properti yang didaftarkan</div>
+            <div className="mt-0.5 text-[12.5px] text-emerald-700">Didaftarkan sebagai {okupasiFormulir || "-"}.</div>
+          </div>
+        </div>
+        <PropertyCheckNotes tidakDiperiksa={tidakDiperiksa} catatan={catatan} />
+      </div>
+    );
+  }
+
+  if (keputusan.hasil === "USULAN_KOREKSI") {
+    const usulan = keputusan.usulan || {};
+    // usulan.ke bisa kosong: bentuk bangunan jelas menunjukkan usaha, tetapi tidak ada nama
+    // yang bisa dibaca. Menebak "warung" atau "toko" dari bentuk bangunan tidak punya dasar,
+    // jadi nasabah yang memilih — mesin cukup menyodorkan pertanyaannya.
+    const pilihanTersedia = (usulan.semua || []).filter((item) => occupancyOptions.includes(item));
+    const okupasiTerpilih = usulan.ke || pilihanOkupasi;
+    const premiBaru = okupasiTerpilih ? premiUntukOkupasi(okupasiTerpilih) : null;
+    const selisih = premiBaru != null ? premiBaru - premiSekarang : null;
+
+    return (
+      <div className="mt-4 rounded-xl border border-[#0A4D82]/30 bg-[#F8FBFE] p-4">
+        <div className="flex items-start gap-2">
+          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0A4D82]" />
+          <div className="flex-1">
+            <div className="text-[13.5px] font-semibold text-[#0A4D82]">Mohon dipastikan: penggunaan properti</div>
+            <div className="mt-1 text-[13px] leading-6 text-slate-700">{usulan.pesan}</div>
+            {(usulan.bukti || []).length ? (
+              <div className="mt-2 space-y-1">
+                {usulan.bukti.map((item, index) => (
+                  <div key={`${item.sumber}-${index}`} className="text-[12px] leading-5 text-slate-500">
+                    <span className="font-medium text-slate-600">{item.sumber}:</span> {item.teks}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {!usulan.ke && pilihanTersedia.length ? (
+              <div className="mt-3">
+                <div className="text-[12.5px] font-medium text-slate-600">Kalau memang dipakai untuk usaha, usaha apa?</div>
+                <div className="mt-2 max-w-xs">
+                  <SelectInput value={pilihanOkupasi} onChange={setPilihanOkupasi} options={pilihanTersedia} placeholder="Pilih penggunaan properti" />
+                </div>
+              </div>
+            ) : null}
+
+            {okupasiTerpilih && premiBaru != null ? (
+              <div className="mt-3 rounded-lg border border-[#D5DDE6] bg-white px-3 py-2.5">
+                <div className="flex items-center justify-between text-[12.5px] text-slate-500">
+                  <span>Premi sekarang ({okupasiFormulir || "-"})</span>
+                  <span className="font-medium text-slate-700">Rp {formatRupiah(premiSekarang)}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[12.5px] text-slate-500">
+                  <span>Premi bila dibetulkan ({okupasiTerpilih})</span>
+                  <span className="font-bold text-slate-900">Rp {formatRupiah(premiBaru)}</span>
+                </div>
+                {selisih !== 0 ? (
+                  <div className="mt-1.5 text-[12px] text-slate-500">
+                    {selisih > 0 ? `Premi bertambah Rp ${formatRupiah(selisih)}.` : `Premi berkurang Rp ${formatRupiah(Math.abs(selisih))}.`} Belum termasuk perluasan jaminan dan bea meterai.
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {modeTolak ? (
+              <div className="mt-3">
+                <FieldLabel label="Boleh dijelaskan singkat?" />
+                <TextInput value={alasanNasabah} onChange={setAlasanNasabah} placeholder="Contoh: warung itu milik tetangga, bukan bangunan saya" />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onTolakUsulan(alasanNasabah)}
+                    className="inline-flex h-10 items-center rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Kirim ke petugas
+                  </button>
+                  <button type="button" onClick={() => setModeTolak(false)} className="inline-flex h-10 items-center rounded-[10px] px-3 text-sm font-medium text-slate-500 hover:text-slate-700">
+                    Batal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!okupasiTerpilih}
+                  onClick={() => onTerimaUsulan(okupasiTerpilih)}
+                  className={cls(
+                    "inline-flex h-10 items-center rounded-[10px] px-4 text-sm font-semibold text-white",
+                    okupasiTerpilih ? "bg-[#0A4D82] hover:brightness-105" : "cursor-not-allowed bg-slate-300",
+                  )}
+                >
+                  Ya, betulkan{okupasiTerpilih ? ` jadi ${okupasiTerpilih}` : ""}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeTolak(true)}
+                  className="inline-flex h-10 items-center rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Tidak, data saya sudah benar
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        <PropertyCheckNotes tidakDiperiksa={tidakDiperiksa} catatan={catatan} />
+      </div>
+    );
+  }
+
+  // TERTAHAN. Tingkatnya sengaja tidak dipakai untuk menaikkan nada tulisan: mesin bisa saja
+  // keliru (papan nama milik tetangga, atau salah baca), dan yang berhak menuduh tetap manusia.
+  return (
+    <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <div className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+        <div className="flex-1">
+          <div className="text-[13.5px] font-semibold text-amber-900">Perlu diperiksa petugas</div>
+          <div className="mt-1 space-y-1">
+            {(keputusan.alasan || []).map((teks) => (
+              <div key={teks} className="text-[13px] leading-6 text-amber-900">{teks}</div>
+            ))}
+          </div>
+          {reviewDiajukan ? (
+            <div className="mt-3 text-[12.5px] font-medium text-amber-800">Sudah diteruskan ke petugas. Pengajuan bisa dilanjutkan.</div>
+          ) : (
+            <button
+              type="button"
+              onClick={onAjukanReview}
+              className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-[#0A4D82] px-4 text-sm font-semibold text-white hover:brightness-105"
+            >
+              Ajukan Review Petugas
+            </button>
+          )}
+        </div>
+      </div>
+      <PropertyCheckNotes tidakDiperiksa={tidakDiperiksa} catatan={catatan} />
+    </div>
+  );
+}
+
+function CameraCaptureCard({ title, description, image, onCapture, variant = "default", statusNode = null }) {
   const isEsppa = variant === "esppa";
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -1640,6 +1911,126 @@ function CameraCaptureCard({ title, description, image, onCapture, variant = "de
         {isEsppa || showGalleryFallback ? <button type="button" onClick={() => fileInputRef.current && fileInputRef.current.click()} className={cls("inline-flex h-10 items-center justify-center gap-2 border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50", isEsppa ? "rounded-[6px] text-[12px] font-bold" : "rounded-[10px]")}><Camera className="h-4 w-4" />{isEsppa ? "Galeri" : "Upload dari Galeri"}</button> : null}
         {image ? <button type="button" onClick={() => onCapture("")} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#D5DDE6] bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"><Trash2 className="h-4 w-4" />Hapus Foto</button> : null}
       </div>
+      {statusNode}
+    </div>
+  );
+}
+
+/** "A", "A dan B", "A, B, dan C" — daftar yang jumlahnya berubah-ubah tetap enak dibaca. */
+function gabungDaftar(daftar = []) {
+  const isi = (daftar || []).filter(Boolean);
+  if (isi.length <= 1) return isi[0] || "";
+  if (isi.length === 2) return `${isi[0]} dan ${isi[1]}`;
+  return `${isi.slice(0, -1).join(", ")}, dan ${isi[isi.length - 1]}`;
+}
+
+/**
+ * Field KTP yang TERBACA tapi tidak punya kolom di formulir ini — ditampilkan, tidak dibuang.
+ *
+ * Semuanya memang tidak dibutuhkan asuransi kebakaran properti (pekerjaan & status perkawinan
+ * tidak mempengaruhi risiko kebakaran bangunan), jadi tidak ada kolom yang perlu ditambahkan.
+ * Tetap ditampilkan supaya terlihat apa saja yang sebenarnya sudah bisa diambil dari sehelai
+ * KTP bila kelak ada produk yang membutuhkannya.
+ */
+const KTP_FIELD_TAMBAHAN = [
+  ["birthPlace", "Tempat lahir"],
+  ["birthDate", "Tanggal lahir"],
+  ["gender", "Jenis kelamin"],
+  ["maritalStatus", "Status perkawinan"],
+  ["occupation", "Pekerjaan"],
+];
+
+/**
+ * NIK / NPWP, dengan OPSI mengisinya dari foto KTP.
+ *
+ * Sengaja OPSI, bukan langkah wajib, dan bukan pula jalur utama: mengetik lebih cepat daripada
+ * memotret bagi sebagian orang, dan foto KTP yang buram tidak boleh menjadi alasan pengajuan
+ * berhenti. Kolomnya tetap bisa diketik kapan pun, dan setiap kegagalan pembacaan berakhir
+ * sebagai keterangan — tidak pernah sebagai penghalang.
+ *
+ * KTP TIDAK PERNAH KELUAR DARI MESIN. `/ocr-document` memakai PaddleOCR lokal — mesin yang sama
+ * dengan pembaca plat nomor dan papan nama — dan tidak meneruskan foto ke penyedia AI mana pun;
+ * fotonya ditulis ke folder sementara lalu dihapus, dan halaman ini tidak menyimpan gambarnya.
+ * Ini keharusan, bukan pilihan gaya: satu lembar KTP memuat NIK, nama, tanggal lahir, dan
+ * alamat sekaligus.
+ *
+ * SELURUH field KTP dibaca (lihat `parseKtpFields`), tetapi formulir ini hanya punya dua kolom
+ * yang bisa diisi darinya: Nama dan NIK. Sisanya SENGAJA tetap ditampilkan sebagai hasil
+ * bacaan, bukan dibuang diam-diam — supaya terlihat apa saja yang sebenarnya sudah bisa diambil
+ * bila kelak kolomnya ditambahkan.
+ */
+function IdentityNumberField({ label, required, value, onChange, placeholder, allowKtpAutofill, onKtpFields = () => {} }) {
+  const [status, setStatus] = useState(null);
+
+  const bacaDariKtp = async () => {
+    // Pemilih berkas dibuka LEBIH DULU, baru status "sedang membaca" dinyalakan. Kalau dibalik,
+    // pemakai yang menutup dialog tanpa memilih akan meninggalkan tulisan "membaca" selamanya.
+    const file = await pickImageFile();
+    if (!file) return;
+    setStatus({ jenis: "proses" });
+    if (!(await bridgeHealth())) {
+      setStatus({ jenis: "mati" });
+      return;
+    }
+    try {
+      const hasil = await ocrDocument(await fileToBase64(file), "ktp");
+      const fields = hasil?.fields || {};
+      // "Tidak ada satu pun yang terbaca" dibedakan dari "sebagian terbaca". Foto yang
+      // menghasilkan nama tanpa NIK tetap berguna; menyebutnya gagal akan membuang hasil itu.
+      const terisi = onKtpFields(fields);
+      if (!terisi.length) {
+        setStatus({ jenis: "gagal" });
+        return;
+      }
+      setStatus({ jenis: "terbaca", terisi, fields });
+    } catch (error) {
+      setStatus({ jenis: "error", pesan: String(error?.message || error) });
+    }
+  };
+
+  const keterangan = {
+    proses: { nada: "netral", teks: "Membaca foto KTP…" },
+    terbaca: { nada: "baik", teks: `${gabungDaftar(status?.terisi)} terisi dari foto KTP. Mohon dicocokkan dengan kartunya.` },
+    gagal: { nada: "netral", teks: "Belum ada yang terbaca dari foto itu. Silakan ketik manual, atau coba foto yang lebih terang dan tegak lurus." },
+    mati: { nada: "netral", teks: "Mesin pembaca dokumen tidak aktif. Silakan ketik manual." },
+    error: { nada: "netral", teks: "Pembacaan tidak berhasil dijalankan. Silakan ketik manual." },
+  }[status?.jenis];
+
+  const tambahan = status?.jenis === "terbaca"
+    ? KTP_FIELD_TAMBAHAN.filter(([key]) => status.fields?.[key]).map(([key, judul]) => `${judul}: ${status.fields[key]}`)
+    : [];
+
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-3">
+        <FieldLabel label={label} required={required} />
+        {allowKtpAutofill ? (
+          <button
+            type="button"
+            onClick={bacaDariKtp}
+            disabled={status?.jenis === "proses"}
+            className="mb-2 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#D5DDE6] bg-white px-2.5 text-[11.5px] font-semibold text-[#0A4D82] hover:bg-[#F8FBFE] disabled:cursor-not-allowed disabled:text-slate-400"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            {status?.jenis === "proses" ? "Membaca…" : "Isi dari foto KTP"}
+          </button>
+        ) : null}
+      </div>
+      <TextInput value={value} onChange={onChange} placeholder={placeholder} icon={<User className="h-4 w-4" />} />
+      {keterangan ? (
+        <div className={cls("mt-1.5 text-[11.5px] leading-5", keterangan.nada === "baik" ? "text-emerald-700" : "text-slate-500")}>
+          {keterangan.teks}
+        </div>
+      ) : null}
+      {tambahan.length ? (
+        <div className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11.5px] leading-5 text-slate-500">
+          <div className="font-medium text-slate-600">Juga terbaca dari KTP (belum ada kolomnya di formulir ini):</div>
+          {tambahan.map((baris) => <div key={baris}>{baris}</div>)}
+        </div>
+      ) : null}
+      {allowKtpAutofill && !status ? (
+        <div className="mt-1.5 text-[11.5px] leading-5 text-slate-400">Opsional. Foto KTP hanya dibaca di mesin Jasindo, tidak dikirim ke layanan luar dan tidak disimpan.</div>
+      ) : null}
     </div>
   );
 }
@@ -1663,6 +2054,18 @@ function UnderwritingSections({
   setSelectedCustomer = () => {},
   phoneFieldError = "",
   emailFieldError = "",
+  // --- Verifikasi okupasi dari foto (lihat PropertyOccupancyCheckPanel) ---
+  photoIntake = {},
+  onProsesFoto = null,
+  pemeriksaanProperti = null,
+  mesinPropertiMati = false,
+  occupancyOptions = [],
+  premiSekarang = 0,
+  premiUntukOkupasi = () => 0,
+  onTerimaUsulan = () => {},
+  onTolakUsulan = () => {},
+  reviewPropertiDiajukan = false,
+  onAjukanReviewProperti = () => {},
 }) {
   const isEsppa = variant === "esppa";
   const identityLabel = customerType === "Badan Usaha" ? "NPWP" : "NIK";
@@ -1703,10 +2106,19 @@ function UnderwritingSections({
   return (
     <div className={cls(isEsppa ? "space-y-0" : "space-y-5")}>
       <SectionCard title={customerSectionTitle} variant={isEsppa ? "esppa" : "default"}>
+        {/*
+          Dua kolom PENUH, tidak ada lagi kolom yang melebar sampai ujung.
+
+          Sebelumnya Nama, Email, dan NIK memakai `md:col-span-2` sehingga kotak isian selebar
+          layar hanya untuk menampung selusin karakter — mata harus menempuh jarak jauh dari
+          label ke kolom berikutnya, dan bagian ini jadi tampak jauh lebih panjang daripada
+          isinya. Semua kolom di sini pendek (nama, nomor, email, 16 angka), jadi tidak ada satu
+          pun yang benar-benar membutuhkan lebar penuh.
+        */}
         <div className="p-4"><div className="grid gap-4 md:grid-cols-2">
           {showPolicyIdentity ? (
             <>
-              <div className="md:col-span-2">
+              <div>
                 <FieldLabel label="Nama Calon Pemegang Polis" required icon={<User className="h-4 w-4" />} />
                 <TextInput
                   value={form.identity}
@@ -1722,16 +2134,56 @@ function UnderwritingSections({
                 <SelectInput value={form.customerType} onChange={(value) => setField("customerType", value)} options={CUSTOMER_TYPES} placeholder="Nasabah Perorangan" />
               </div>
               <div>
-                <FieldLabel label="Nomor Handphone" required icon={<User className="h-4 w-4" />} />
+                <FieldLabel label="Nomor Handphone" required icon={<Phone className="h-4 w-4" />} />
                 <TextInput value={form.phone} onChange={(value) => setField("phone", value)} placeholder="Contoh: 081234567890" invalid={Boolean(phoneFieldError)} />
               </div>
-              <div className="md:col-span-2">
-                <FieldLabel label="Alamat Email" required icon={<User className="h-4 w-4" />} />
+              <div>
+                <FieldLabel label="Alamat Email" required icon={<Mail className="h-4 w-4" />} />
                 <TextInput value={form.email} onChange={(value) => setField("email", value)} placeholder="Masukkan alamat email" type="email" invalid={Boolean(emailFieldError)} />
               </div>
             </>
           ) : null}
-          <div className="md:col-span-2"><FieldLabel label={identityLabel} required={isEsppa} /><TextInput value={uwForm.idNumber} onChange={(value) => setUwField("idNumber", onlyDigits(value))} placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"} icon={<User className="h-4 w-4" />} /></div>
+          <IdentityNumberField
+            label={identityLabel}
+            required={isEsppa}
+            value={uwForm.idNumber}
+            onChange={(value) => setUwField("idNumber", onlyDigits(value))}
+            placeholder={customerType === "Badan Usaha" ? "Masukkan NPWP" : "Masukkan NIK"}
+            // Pembacaan foto hanya ditawarkan untuk KTP. Badan usaha mengisi NPWP, dan NPWP
+            // tidak ada di KTP — menawarkannya di sana hanya akan menyesatkan.
+            allowKtpAutofill={customerType !== "Badan Usaha"}
+            /*
+              Mengisi kolom dari hasil bacaan, lalu MENGEMBALIKAN daftar yang benar-benar
+              terisi. Daftar itu yang dipakai menulis keterangannya, supaya kalimatnya
+              menyebut apa yang sungguh berubah — bukan janji tetap "berhasil dibaca" yang
+              tetap muncul walau tidak ada satu kolom pun yang bergerak.
+
+              Nama hanya ditulis bila showPolicyIdentity: pada mode internal & penawaran
+              kiriman, kolom nama TIDAK ada di langkah ini, dan mengubah nilai di balik layar
+              berarti mengubah data yang tidak sedang dilihat siapa pun.
+            */
+            onKtpFields={(fields) => {
+              const terisi = [];
+              if (fields.identityNumber) {
+                setUwField("idNumber", onlyDigits(fields.identityNumber));
+                terisi.push("NIK");
+              }
+              if (showPolicyIdentity && fields.fullName) {
+                setSelectedCustomer(null);
+                setField("identity", fields.fullName);
+                terisi.push("Nama");
+              }
+              if (fields.address) {
+                setUwField("insuredAddress", fields.address);
+                terisi.push("Alamat");
+              }
+              return terisi;
+            }}
+          />
+          <div>
+            <FieldLabel label="Alamat Calon Pemegang Polis" icon={<MapPin className="h-4 w-4" />} />
+            <TextInput value={uwForm.insuredAddress} onChange={(value) => setUwField("insuredAddress", value)} placeholder="Alamat sesuai KTP" />
+          </div>
           {customerType === "Badan Usaha" ? <div><FieldLabel label="Kontak di Lokasi" required /><div className="space-y-2"><TextInput value={uwForm.picName} onChange={(value) => setUwField("picName", value)} placeholder={insuredName || "Nama kontak yang bisa dihubungi di lokasi"} icon={<User className="h-4 w-4" />} /><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={uwForm.sameAsInsured} onChange={(event) => setUwField("sameAsInsured", event.target.checked)} />Sama dengan pemegang polis</label></div></div> : null}
         </div>
         </div>
@@ -1848,6 +2300,7 @@ function UnderwritingSections({
               title={slot.title}
               description={isEsppa ? "Opsional." : "Wajib diisi."}
               image={uploads[slot.key]}
+              statusNode={<PropertyPhotoStatus state={photoIntake[slot.key]} />}
               onCapture={(value) => {
                 setUploads((prev) => ({ ...prev, [slot.key]: value }));
                 setEvidence((prev) => ({
@@ -1857,10 +2310,26 @@ function UnderwritingSections({
                     [slot.key]: value ? createPhotoEvidence({ label: slot.title, declaredAddress: form.locationSearch }) : null,
                   },
                 }));
+                // Foto dihapus -> hasil pemeriksaannya ikut hilang, jangan tertinggal sebagai
+                // kesimpulan atas foto yang sudah tidak ada.
+                if (!value) onProsesFoto?.(slot.key, "");
+                else onProsesFoto?.(slot.key, value);
               }}
             />
           ))}
         </div>
+        <PropertyOccupancyCheckPanel
+          pemeriksaan={pemeriksaanProperti}
+          mesinMati={mesinPropertiMati}
+          okupasiFormulir={form.occupancy}
+          occupancyOptions={occupancyOptions}
+          premiSekarang={premiSekarang}
+          premiUntukOkupasi={premiUntukOkupasi}
+          onTerimaUsulan={onTerimaUsulan}
+          onTolakUsulan={onTolakUsulan}
+          reviewDiajukan={reviewPropertiDiajukan}
+          onAjukanReview={onAjukanReviewProperti}
+        />
       </SectionCard>
     </div>
   );
@@ -1876,13 +2345,13 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
   const operatingValidUntil = operatingRecord?.validUntil;
   const operatingOwner = operatingRecord?.owner;
   const operatingId = operatingRecord?.id;
-  const primaryLabel = isIndicative ? "Isi Data Lanjutan" : "Lanjut ke Data Lanjutan";
+  const primaryLabel = isIndicative ? "Isi Data" : "Lanjut ke Data";
   const constructionInfo = CONSTRUCTION_GUIDE.find((item) => item.title === constructionClass);
   const [summaryEditing, setSummaryEditing] = useState({ insured: false, property: false });
   const offerMeta = useMemo(() => {
     const now = new Date();
     const validity = resolveOfferValidity(isIndicative, uwForm.coverageStartDate);
-    const currentStatus = !isIndicative && operatingStatusValue ? operatingStatusValue : validity.expired ? "Expired" : "Menunggu Data Lanjutan";
+    const currentStatus = !isIndicative && operatingStatusValue ? operatingStatusValue : validity.expired ? "Expired" : "Menunggu Data";
     return {
       reference: transactionAuthority?.transactionId || createTransactionAuthority({ productCode: activeVariant.productCode, primaryValue: customerName || propertyType, versionLabel: isIndicative ? "Rev 1" : (operatingVersion || "Rev 2"), preparedBy: operatingOwner || preparedBy || "Tim Jasindo", transactionId: operatingId, validUntil: operatingValidUntil || formatDisplayDateTime(validity.expiresAt) }).transactionId,
       authority: transactionAuthority || null,
@@ -1963,7 +2432,7 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
             <div className="flex flex-col gap-6 rounded-[18px] border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-5 md:flex-row md:items-center md:gap-4 md:px-6">
               <StepNode step="Langkah 1" title="Tinjau Penawaran" subtitle="Sedang dibuka" active={true} done={false} icon={<FileText className="h-4 w-4" />} />
               <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" />
-              <StepNode step="Langkah 2" title="Data Lanjutan" subtitle="Menunggu" active={false} done={false} icon={<FileText className="h-4 w-4" />} />
+              <StepNode step="Langkah 2" title="Data" subtitle="Menunggu" active={false} done={false} icon={<FileText className="h-4 w-4" />} />
               {!isInternalPreview ? <div className="hidden h-px flex-1 self-center bg-slate-300 md:block" /> : null}
               {!isInternalPreview ? <StepNode step="Langkah 3" title="Pembayaran" subtitle="Menunggu" active={false} done={false} icon={<Wallet className="h-4 w-4" />} /> : null}
             </div>
@@ -2215,7 +2684,7 @@ function ExternalProposalPage({ mode, customerName, form, setFormField = () => {
                   <PremiumPriceHero
                     label="Total Pembayaran"
                     value={"Rp " + formatRupiah(estimatedTotal)}
-                    tooltipText={isIndicative ? "Total pembayaran ini masih perkiraan awal. Setelah Data Lanjutan dilengkapi, nilainya dapat dihitung ulang sesuai informasi akhir." : undefined}
+                    tooltipText={isIndicative ? "Total pembayaran ini masih perkiraan awal. Setelah data dilengkapi, nilainya dapat dihitung ulang sesuai informasi akhir." : undefined}
                   />
                   <PremiumBreakdown>
                     <ProposalRow label="Premi" value={"Rp " + formatRupiah(basePremium)} />
@@ -2361,7 +2830,7 @@ function ExternalPaymentPage({
             <div className="relative flex items-start justify-between">
               <div className="absolute left-[15%] right-[15%] top-[23px] h-[3px] bg-[#004B78]" />
               <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} />
-              <StepNode step="LANGKAH 2" title="Data Lanjutan" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} />
+              <StepNode step="LANGKAH 2" title="Data" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} />
               <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
             </div>
           </div>
@@ -2778,6 +3247,11 @@ export default function PropertyStepOneFrontendCompact({
   }, []);
   const [uwForm, setUwForm] = useState({
     idNumber: "",
+    // Alamat calon pemegang polis — BEDA dari alamat objek yang diasuransikan (form.locationSearch).
+    // Orang bisa mengasuransikan ruko yang bukan tempat tinggalnya, jadi keduanya tidak boleh
+    // saling mengisi. Sengaja OPSIONAL: ia tidak ikut menahan langkah 2, supaya penambahan
+    // kolom ini tidak diam-diam menghentikan pengajuan yang selama ini bisa lanjut.
+    insuredAddress: "",
     sameAsInsured: true,
     picName: "",
     coverageStartDate: today,
@@ -2790,6 +3264,22 @@ export default function PropertyStepOneFrontendCompact({
     additionalNotes: "",
   });
   const [uploads, setUploads] = useState({ frontView: "", sideRightView: "", sideLeftView: "" });
+  /**
+   * Hasil pemeriksaan mesin per slot foto: { status, label, reason, pengamatan, papanNamaLokal }.
+   * status: "checking" | "analyzing" | "done" | "rejected" | "error" | "no-engine"
+   *
+   * "no-engine" WAJIB dibedakan dari "rejected". Halaman ini juga dipakai untuk peragaan tanpa
+   * mesin analisa menyala; kalau keduanya disamakan, tidak adanya mesin akan terlihat seperti
+   * foto nasabah yang ditolak.
+   */
+  const [photoIntake, setPhotoIntake] = useState({});
+  /** Hasil /properti/final-check: { keputusan: { hasil, usulan, ... } }. */
+  const [pemeriksaanProperti, setPemeriksaanProperti] = useState(null);
+  /** Jawaban nasabah atas usulan koreksi: null | { diterima, alasanNasabah? }. */
+  const [tanggapanUsulan, setTanggapanUsulan] = useState(null);
+  /** Nasabah/petugas sudah menekan "Ajukan review petugas" pada hasil TERTAHAN. */
+  const [reviewPropertiDiajukan, setReviewPropertiDiajukan] = useState(false);
+  const finalCheckPropertiRef = useRef("");
   const [documentChecks] = useState({ ktp: createEmptyDocumentCheck("KTP") });
   const [evidence, setEvidence] = useState({ location: null, photos: { frontView: null, sideRightView: null, sideLeftView: null } });
   const resultsRef = useRef(null);
@@ -3041,13 +3531,152 @@ export default function PropertyStepOneFrontendCompact({
     });
   const removeObjectRow = (id) => setObjectRows((prev) => (prev.length === 1 ? prev : prev.filter((row) => row.id !== id)));
   const totalValue = useMemo(() => objectRows.reduce((sum, row) => sum + parseNumber(row.amount), 0), [objectRows]);
-  const baseRate = effectivePropertyType === "Rumah Tinggal" ? 0.00185 : 0.00265;
   const hasQuoteBasis = Boolean(form.occupancy) && Boolean(form.constructionClass) && totalValue > 0;
-  const basePremiumNumber = hasQuoteBasis ? Math.max(Math.round(totalValue * baseRate), 150000) : 0;
+  const basePremiumNumber = hasQuoteBasis ? hitungPremiDasar(totalValue, effectivePropertyType) : 0;
   const stampDutyNumber = hasQuoteBasis ? 10000 + (selectedGuarantees.earthquake ? 10000 : 0) : 0;
   const guaranteeBreakdown = activeGuarantees.filter((item) => selectedGuarantees[item.key]).map((item) => ({ ...item, premium: Math.round(totalValue * item.rate) }));
   const additionalPremiumNumber = guaranteeBreakdown.reduce((sum, item) => sum + item.premium, 0);
   const estimatedTotalNumber = hasQuoteBasis ? basePremiumNumber + additionalPremiumNumber + stampDutyNumber : 0;
+
+  /* ------------------------------------------------------------------------------------
+   * VERIFIKASI OKUPASI DARI FOTO (Langkah 2).
+   *
+   * Yang diperiksa: apakah foto memperlihatkan peruntukan yang SAMA dengan yang diisi di
+   * Langkah 1 — "rumah memang benar rumah, jangan sampai rumah tapi ada jualan di depannya
+   * tetap dianggap rumah".
+   *
+   * Okupasi ditanya di Langkah 1 dan preminya SUDAH dihitung sebelum foto masuk. Karena itu
+   * ketidakcocokan tidak cukup ditahan: angka yang sudah dilihat nasabah jadi salah, dan dia
+   * tidak tahu harus berbuat apa. Mesin mengembalikan TIGA keadaan, dan tampilannya mengikuti:
+   *   LOLOS           lanjut biasa
+   *   USULAN_KOREKSI  tawarkan okupasi yang benar BESERTA premi barunya
+   *   TERTAHAN        ajukan review petugas
+   *
+   * SENGAJA TIDAK memberi tahu nasabah di muka bahwa jualan di depan rumah ikut diperiksa —
+   * kalau diberitahu sebelum memotret, orang akan memotret dari sudut yang menyembunyikannya.
+   * ------------------------------------------------------------------------------------ */
+
+  /** Premi dasar seandainya okupasinya diganti — dipakai kartu usulan koreksi. */
+  const premiUntukOkupasi = (okupasi) => {
+    const jenis = derivePropertyTypeFromOccupancy(okupasi, availablePropertyTypes) || effectivePropertyType;
+    return hitungPremiDasar(totalValue, jenis);
+  };
+
+  /**
+   * Jalankan pemeriksaan satu foto properti.
+   *
+   * Menunggu HANYA pemeriksaan lokal (gerbang + papan nama), lalu mengembalikan kendali supaya
+   * nasabah bisa langsung memotret slot berikutnya. Pengamatan VLM menyusul di latar belakang.
+   */
+  const prosesFotoProperti = async (slotKey, imageBase64) => {
+    // Mengganti atau menghapus foto berarti seluruh kesimpulan lama tidak berlaku lagi —
+    // termasuk jawaban nasabah atas usulan koreksi. Tanpa ini, memotret ulang tidak akan pernah
+    // mengubah kesimpulan, dan pengajuan yang tertahan tidak bisa diperbaiki sendiri oleh
+    // nasabah — hanya lewat review petugas.
+    setPemeriksaanProperti(null);
+    setTanggapanUsulan(null);
+    setReviewPropertiDiajukan(false);
+    if (!imageBase64) {
+      setPhotoIntake((prev) => {
+        const next = { ...prev };
+        delete next[slotKey];
+        return next;
+      });
+      return;
+    }
+    setPhotoIntake((prev) => ({ ...prev, [slotKey]: { status: "checking", label: "Menyiapkan…" } }));
+
+    if (!(await bridgeHealth())) {
+      setPhotoIntake((prev) => ({ ...prev, [slotKey]: { status: "no-engine" } }));
+      return;
+    }
+    try {
+      const hasil = await intakeFotoProperti(
+        imageBase64,
+        slotKey,
+        (_stage, label) => setPhotoIntake((prev) => ({
+          ...prev,
+          // Progres yang datang SETELAH pemeriksaan lokal selesai hanya boleh mengganti label,
+          // jangan menurunkan "analyzing" kembali ke "checking".
+          [slotKey]: { ...prev[slotKey], status: prev[slotKey]?.status === "analyzing" ? "analyzing" : "checking", label },
+        })),
+        (local) => setPhotoIntake((prev) => ({
+          ...prev,
+          [slotKey]: { ...prev[slotKey], ...local, status: "analyzing", label: "Mengamati bangunan…" },
+        })),
+      );
+      if (!hasil?.accepted) {
+        setPhotoIntake((prev) => ({ ...prev, [slotKey]: { status: "rejected", reason: hasil?.reason || "Foto ditolak." } }));
+        return;
+      }
+      setPhotoIntake((prev) => ({
+        ...prev,
+        [slotKey]: {
+          status: "done",
+          // `versi` = penanda bahwa ISI slot ini berganti. Kunci pemeriksaan akhir hanya memuat
+          // nama slot, jadi tanpa penanda ini mengganti foto di slot yang sama tidak memicu
+          // pemeriksaan ulang.
+          versi: Date.now(),
+          pengamatan: hasil.pengamatan || null,
+          papanNamaLokal: hasil.papanNamaLokal || null,
+          gerbang: hasil.gerbang || null,
+          analisaAwan: hasil.analisaAwan || null,
+        },
+      }));
+    } catch (error) {
+      setPhotoIntake((prev) => ({ ...prev, [slotKey]: { status: "error", reason: String(error?.message || error) } }));
+    }
+  };
+
+  const fotoPropertiSiap = SLOT_FOTO_PROPERTI.every((key) => photoIntake[key]?.status === "done");
+  /** Mesin tidak aktif pada salah satu slot -> verifikasi okupasi memang tidak berjalan. */
+  const mesinPropertiMati = SLOT_FOTO_PROPERTI.some((key) => photoIntake[key]?.status === "no-engine");
+
+  useEffect(() => {
+    if (!fotoPropertiSiap || !form.occupancy) return;
+    // Kunci memuat versi tiap foto DAN okupasi formulir: membetulkan okupasi harus memicu
+    // penilaian ulang, kalau tidak kesimpulan lama bertahan padahal datanya sudah berubah.
+    const kunci = [
+      SLOT_FOTO_PROPERTI.map((k) => `${k}:${photoIntake[k]?.versi ?? 0}`).join("|"),
+      form.occupancy,
+      tanggapanUsulan ? JSON.stringify(tanggapanUsulan) : "",
+    ].join("~");
+    if (finalCheckPropertiRef.current === kunci) return;
+    finalCheckPropertiRef.current = kunci;
+
+    const photos = SLOT_FOTO_PROPERTI.map((k) => ({
+      slot: k,
+      pengamatan: photoIntake[k]?.pengamatan || null,
+      papanNamaLokal: photoIntake[k]?.papanNamaLokal || null,
+    }));
+    setPemeriksaanProperti({ loading: true });
+    finalCheckProperti(photos, form.occupancy, tanggapanUsulan)
+      .then((hasil) => setPemeriksaanProperti(hasil))
+      .catch((error) => setPemeriksaanProperti({ error: String(error?.message || error) }));
+  }, [fotoPropertiSiap, photoIntake, form.occupancy, tanggapanUsulan]);
+
+  const keputusanProperti = pemeriksaanProperti?.keputusan || null;
+  /** Nasabah menerima usulan: okupasi dibetulkan, premi dihitung ulang, lalu diperiksa lagi. */
+  const terimaUsulanOkupasi = (okupasiBaru) => {
+    if (!okupasiBaru) return;
+    const kartuPertama = propertyCards[0];
+    if (kartuPertama) {
+      updatePropertyCard(kartuPertama.id, {
+        occupancy: okupasiBaru,
+        propertyType: derivePropertyTypeFromOccupancy(okupasiBaru, availablePropertyTypes),
+      });
+    } else {
+      setField("occupancy", okupasiBaru);
+    }
+    // Sengaja dikosongkan, bukan diisi {diterima:true}: okupasi formulir yang baru sudah
+    // menjadi jawabannya, dan pemeriksaan ulang normalnya langsung LOLOS.
+    setTanggapanUsulan(null);
+  };
+  /** Nasabah menegaskan datanya sudah benar -> TERTAHAN & diteruskan ke review petugas. */
+  const tolakUsulanOkupasi = (alasanNasabah) => {
+    setTanggapanUsulan({ diterima: false, alasanNasabah: String(alasanNasabah || "").trim() || null });
+  };
+
   const customerName = selectedCustomer ? selectedCustomer.name : form.identity;
   const effectiveCustomerName = customerName || sharedCustomerName;
   // constructionInfo tingkat-halaman dihapus: keterangan kelas konstruksi sekarang dihitung
@@ -3134,9 +3763,25 @@ export default function PropertyStepOneFrontendCompact({
   const hasValidStockType = !hasStockObject || Boolean(String(uwForm.stockType || "").trim());
   const hasValidUnderwriting = Boolean(uwForm.coverageStartDate) && hasValidFireProtection(uwForm) && Boolean(uwForm.claimHistory) && hasValidStockType;
   const hasCompleteUploads = hasRequiredUploads(uploads);
+  /*
+    Verifikasi okupasi ikut menahan langkah 2, tapi HANYA pada dua keadaan yang memang menuntut
+    jawaban manusia:
+
+    - USULAN_KOREKSI belum dijawab. Menahannya di sini adalah inti fiturnya: preminya sudah
+      terlanjur dihitung dari okupasi Langkah 1, jadi melewatinya berarti melanjutkan dengan
+      angka yang kemungkinan besar salah.
+    - TERTAHAN dan review petugas belum diajukan.
+
+    Yang TIDAK menahan: mesin mati, foto ditolak, pengamatan tidak terpasang, dan pemeriksaan
+    yang masih berjalan. Semuanya adalah keadaan MESIN, bukan temuan pada pengajuan nasabah;
+    menahannya berarti menghukum nasabah untuk pemasangan yang kebetulan tidak lengkap —
+    kekeliruan yang sudah pernah terjadi di jalur kendaraan.
+  */
+  const okupasiPerluDijawab = keputusanProperti?.hasil === "USULAN_KOREKSI";
+  const okupasiTertahan = keputusanProperti?.hasil === "TERTAHAN" && !reviewPropertiDiajukan;
   // Identitas hanya BERPINDAH, bukan hilang — begitu ada di langkah 2, langkah 2 yang wajib menahannya.
   const stepTwoIdentityComplete = !movePolicyIdentityToStepTwo || (hasValidStepOneIdentity && hasValidStepOneContact);
-  const canAdvanceUnderwriting = hasValidUwIdentity && hasValidPicName && hasValidUnderwriting && hasCompleteUploads && stepTwoIdentityComplete;
+  const canAdvanceUnderwriting = hasValidUwIdentity && hasValidPicName && hasValidUnderwriting && hasCompleteUploads && stepTwoIdentityComplete && !okupasiPerluDijawab && !okupasiTertahan;
   const stepOnePendingItems = [];
   if (stepOneRequiresIdentity && !hasValidStepOneIdentity) stepOnePendingItems.push(isInternalMode ? "Isi nama calon pemegang polis atau pilih CIF." : "Isi nama calon pemegang polis.");
   if (!hasValidStepOneOccupancy) stepOnePendingItems.push("Pilih penggunaan properti yang diasuransikan.");
@@ -3154,6 +3799,8 @@ export default function PropertyStepOneFrontendCompact({
   if (!hasValidUnderwriting) underwritingPendingItems.push("Lengkapi data tambahan yang wajib.");
   if (!hasValidStockType) underwritingPendingItems.push("Pilih jenis stok agar sistem bisa mengkategorikan stok mudah terbakar atau tidak mudah terbakar.");
   if (!hasCompleteUploads) underwritingPendingItems.push("Unggah tiga foto properti: depan, samping kanan, dan samping kiri.");
+  if (okupasiPerluDijawab) underwritingPendingItems.push("Jawab pertanyaan penggunaan properti pada hasil pemeriksaan foto.");
+  if (okupasiTertahan) underwritingPendingItems.push("Ajukan review petugas untuk hasil pemeriksaan foto.");
   const shouldShowQuotedPricing = quoted && hasQuoteBasis;
   const shouldShowSidebarPricing = (quoted || internalStep > 1 || externalView === "offer-indicative" || externalView === "offer-final" || externalView === "payment") && hasQuoteBasis;
   const showStepOneSummarySidebar = false;
@@ -3237,11 +3884,23 @@ export default function PropertyStepOneFrontendCompact({
 
     setInternalStep(1);
     setExternalView("");
-    setSelectedCustomer(demoCustomer);
-    setField("identity", `${demoCustomer.name} - ${demoCustomer.cif}`);
-    setField("phone", demoCustomer.phone);
-    setField("email", demoCustomer.email);
-    setField("customerType", demoCustomer.type);
+
+    /*
+      Identitas calon pemegang polis hanya diisi bila ia MEMANG ada di langkah 1.
+
+      Pada alur nasabah, keempat kolom ini (nama, tipe nasabah, nomor HP, email) dipindah ke
+      LANGKAH 2 — lihat `movePolicyIdentityToStepTwo`. Dulu fungsi ini mengisinya tanpa syarat,
+      sehingga menekan "Simulasi" di langkah 1 ikut mengisi kolom-kolom di langkah 2 yang belum
+      dibuka sama sekali. Tombol contoh data seharusnya hanya menyentuh halaman yang sedang
+      dilihat; kalau tidak, tidak ada lagi cara menguji langkah 2 dalam keadaan kosong.
+    */
+    if (!movePolicyIdentityToStepTwo) {
+      setSelectedCustomer(demoCustomer);
+      setField("identity", `${demoCustomer.name} - ${demoCustomer.cif}`);
+      setField("phone", demoCustomer.phone);
+      setField("email", demoCustomer.email);
+      setField("customerType", demoCustomer.type);
+    }
 
     if (!isInternalMode) {
       const nextProperties = propertyCards.map((property, index) => {
@@ -3302,8 +3961,21 @@ export default function PropertyStepOneFrontendCompact({
     const selectedCoverageDate = formatDateInput(new Date());
     const demoAddress = "Jl. Sudirman Kav. 44, Jakarta Selatan";
     const declarationTime = formatDateInput(new Date());
+
+    // Sisi lain dari pemisahan di `fillStepOneDemoData`: bila identitas memang berada di
+    // langkah 2, tombol contoh data langkah 2-lah yang harus mengisinya. Tanpa ini, alur
+    // nasabah kehilangan cara mengisi nama/HP/email dengan cepat, padahal ketiganya wajib.
+    if (movePolicyIdentityToStepTwo) {
+      setSelectedCustomer(demoCustomer);
+      setField("identity", `${demoCustomer.name} - ${demoCustomer.cif}`);
+      setField("phone", demoCustomer.phone);
+      setField("email", demoCustomer.email);
+      setField("customerType", demoCustomer.type);
+    }
+
     setUwForm({
       idNumber: "3173010101010001",
+      insuredAddress: demoAddress,
       sameAsInsured: true,
       picName: demoCustomer.name,
       coverageStartDate: selectedCoverageDate,
@@ -3635,6 +4307,17 @@ export default function PropertyStepOneFrontendCompact({
           setEvidence={setEvidence}
           objectRows={objectRows}
           external={true}
+          photoIntake={photoIntake}
+          onProsesFoto={prosesFotoProperti}
+          pemeriksaanProperti={pemeriksaanProperti}
+          mesinPropertiMati={mesinPropertiMati}
+          occupancyOptions={availableOccupancyOptions}
+          premiSekarang={basePremiumNumber}
+          premiUntukOkupasi={premiUntukOkupasi}
+          onTerimaUsulan={terimaUsulanOkupasi}
+          onTolakUsulan={tolakUsulanOkupasi}
+          reviewPropertiDiajukan={reviewPropertiDiajukan}
+          onAjukanReviewProperti={() => setReviewPropertiDiajukan(true)}
         />
       </CustomerDataJourneyShell>
     );
@@ -3709,10 +4392,10 @@ export default function PropertyStepOneFrontendCompact({
                 <div className="space-y-0">
                   {/* Kotak langkah: komponen BERSAMA dengan halaman kendaraan (EsppaStepperBox),
                       dipakai untuk kedua mode. "LANGKAH 3 Pembayaran" tetap hanya untuk nasabah —
-                      alur internal memang berhenti di Data Diri. */}
+                      alur internal memang berhenti di Data. */}
                   <EsppaStepperBox className="mb-5">
                     <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={internalStep === 1 ? "Dalam proses" : "Selesai"} active={internalStep === 1} done={internalStep > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                    <StepNode step="LANGKAH 2" title="Data Diri" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
+                    <StepNode step="LANGKAH 2" title="Data" subtitle={internalStep === 2 ? "Dalam proses" : internalStep > 2 ? "Selesai" : "Tertunda"} active={internalStep === 2} done={!isInternalMode && internalStep > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { if (quoted) { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); } }} />
                     {!isInternalMode ? (
                       <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
                     ) : null}
@@ -3946,20 +4629,20 @@ export default function PropertyStepOneFrontendCompact({
                 {/* Komponen stepper BERSAMA dengan halaman kendaraan (EsppaStepperBox). */}
                 <EsppaStepperBox className="mb-5">
                   <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle="Selesai" active={false} done={true} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => goBackInHistory(() => { setInternalStep(1); pushFlowState({ step: 1, view: externalView }); })} />
-                  <StepNode step="LANGKAH 2" title="Data Diri" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
+                  <StepNode step="LANGKAH 2" title="Data" subtitle="Dalam proses" active={true} done={false} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={() => { pushFlowState({ step: 2, view: externalView }); setInternalStep(2); }} />
                   {!isInternalMode ? (
                     <StepNode step="LANGKAH 3" title="Pembayaran" subtitle="Tertunda" active={false} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
                   ) : null}
                 </EsppaStepperBox>
                 <SectionCard
-                  title="Data Lanjutan"
+                  title="Data"
                   subtitle={isInternalMode
                     ? "Lengkapi dan verifikasi fakta material, data properti, serta dokumen pendukung sebelum penawaran final dikirim. Data yang telah diverifikasi menjadi dasar underwriting, penetapan syarat dan kondisi polis, premi final, serta penerbitan polis."
                     : "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis."}
                   variant="esppaTitle"
                 />
 
-                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant="esppa" showPolicyIdentity={movePolicyIdentityToStepTwo} setField={setField} setSelectedCustomer={setSelectedCustomer} phoneFieldError={phoneFieldError} emailFieldError={emailFieldError} />
+                <UnderwritingSections form={form} customerType={form.customerType} selectedCustomer={selectedCustomer} objectRows={objectRows} uwForm={uwForm} setUwField={setUwField} uploads={uploads} setUploads={setUploads} setEvidence={setEvidence} external={!isInternalMode} variant="esppa" showPolicyIdentity={movePolicyIdentityToStepTwo} setField={setField} setSelectedCustomer={setSelectedCustomer} phoneFieldError={phoneFieldError} emailFieldError={emailFieldError} photoIntake={photoIntake} onProsesFoto={prosesFotoProperti} pemeriksaanProperti={pemeriksaanProperti} mesinPropertiMati={mesinPropertiMati} occupancyOptions={availableOccupancyOptions} premiSekarang={basePremiumNumber} premiUntukOkupasi={premiUntukOkupasi} onTerimaUsulan={terimaUsulanOkupasi} onTolakUsulan={tolakUsulanOkupasi} reviewPropertiDiajukan={reviewPropertiDiajukan} onAjukanReviewProperti={() => setReviewPropertiDiajukan(true)} />
                 {!isInternalMode && requiresSharedOfferDataConfirmation ? (
                   <button
                     type="button"
