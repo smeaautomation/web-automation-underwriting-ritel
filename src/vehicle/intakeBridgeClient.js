@@ -91,7 +91,15 @@ export const BRIDGE_URL = alamatBridge();
 // pengirim token saat env build kosong — itu yang membuat build pertama tidak akan pernah
 // bisa mengirim token sama sekali.
 const TOKEN = DARI_LINK.token || import.meta.env?.VITE_INTAKE_BRIDGE_TOKEN || "";
-function headerMesin(extra = {}) {
+/**
+ * Diekspor supaya jalur PROPERTI memakai alamat & token yang PERSIS SAMA.
+ *
+ * Sengaja dipakai bersama, bukan disalin: seluruh kerumitan di berkas ini (alamat diturunkan
+ * dari `location`, alamat & token dari link, jebakan minifier yang menghapus cabang token saat
+ * env build kosong) adalah hal-hal yang sudah pernah gagal di lapangan. Menyalinnya ke berkas
+ * properti berarti menyiapkan tempat untuk mengulangi kegagalan yang sama.
+ */
+export function headerMesin(extra = {}) {
   const h = { ...extra, "bypass-tunnel-reminder": "1" };
   if (TOKEN) h["x-intake-token"] = TOKEN;
   return h;
@@ -345,8 +353,248 @@ export function parseStnkFields(lines) {
   };
 }
 
+/**
+ * Label pada KTP, ditulis sebagai HURUFNYA SAJA (tanpa spasi, titik, garis miring).
+ *
+ * Tanda baca dibuang karena OCR memperlakukannya semaunya. Terbukti pada 12 KTP asli, satu
+ * label yang sama keluar sebagai: "Tempat/Tgl Lahir", "Tempat/T gl Lahir", "Tempat/TglLahir",
+ * "TempatTglLahir" — dan "Jenis Kelamin" pernah keluar sebagai "Jenis-kelamin". Setelah tanda
+ * baca dibuang, semuanya menjadi satu bentuk yang sama.
+ *
+ * Beberapa ejaan per label karena kantor menulisnya berbeda-beda ("Kel/Desa" vs "Kelurahan").
+ */
+const KTP_LABEL = [
+  { key: "nik", kata: ["NIK"] },
+  { key: "fullName", kata: ["NAMA"] },
+  { key: "birthPlaceDate", kata: ["TEMPATTGLLAHIR", "TEMPATTANGGALLAHIR", "TTL"] },
+  { key: "gender", kata: ["JENISKELAMIN"] },
+  { key: "bloodType", kata: ["GOLDARAH", "GOLONGANDARAH"] },
+  { key: "street", kata: ["ALAMAT"] },
+  { key: "rtRw", kata: ["RTRW"] },
+  { key: "village", kata: ["KELDESA", "KELURAHANDESA", "KELURAHAN", "DESA"] },
+  { key: "district", kata: ["KECAMATAN"] },
+  { key: "religion", kata: ["AGAMA"] },
+  { key: "maritalStatus", kata: ["STATUSPERKAWINAN"] },
+  { key: "occupation", kata: ["PEKERJAAN"] },
+  { key: "nationality", kata: ["KEWARGANEGARAAN", "WARGANEGARA"] },
+  { key: "validUntil", kata: ["BERLAKUHINGGA"] },
+];
+
+/**
+ * Cocokkan AWAL sebuah baris dengan sebuah label, lalu kembalikan sisa barisnya.
+ *
+ * Ini inti penanganan keluaran OCR KTP, dan bentuknya lahir dari dua kegagalan nyata yang
+ * saling bertentangan:
+ *
+ *   1. Label kadang TERPOTONG dan nilainya menempel tanpa pemisah:
+ *      "Tempat/Tgl LahiBEKASl, 12-03-1990". Jadi pencocokan tidak boleh menuntut label utuh.
+ *   2. Tapi pola "awalan" yang polos membuat label yang UTUH menyisakan ekornya sendiri sebagai
+ *      "nilai": "Tempat/Tgl Lahir" menyisakan "R", dan "Status Perkawinan: KAWIN" menyisakan
+ *      "AN: KAWIN". Terukur pada 12 KTP asli: tanggal lahir terbaca 0 dari 12 gara-gara ini.
+ *
+ * Jalan tengahnya: huruf label dilahap satu per satu selama masih cocok berurutan.
+ *   - Habis semua (label utuh)  -> nilainya WAJIB dipisahkan spasi/titik dua. Kalau tepat
+ *     setelahnya langsung huruf lagi, berarti barisnya bukan label ini melainkan kata lain yang
+ *     kebetulan berawalan sama — "NIKO SUSANTO" tidak boleh dibaca sebagai label "NIK".
+ *   - Berhenti di tengah (label terpotong) -> sisanya memang nilai yang menempel.
+ * Cocok sebagian yang terlalu pendek ditolak, supaya "KECAMATAN" tidak tertangkap oleh "KEL".
+ */
+function cocokkanLabel(norm, kata) {
+  const huruf = [];
+  for (let i = 0; i < norm.length; i += 1) {
+    const c = norm[i];
+    if (c >= "A" && c <= "Z") huruf.push({ c, i });
+  }
+  let n = 0;
+  while (n < kata.length && n < huruf.length && huruf[n].c === kata[n]) n += 1;
+
+  const minimal = kata.length <= 5 ? kata.length : Math.max(5, Math.ceil(kata.length * 0.55));
+  if (n < minimal) return null;
+
+  const sesudah = norm.slice(huruf[n - 1].i + 1);
+  if (n === kata.length) {
+    // Label utuh: huruf yang langsung menempel berarti ini kata lain, bukan label kita.
+    if (/^[A-Z]/.test(sesudah)) return null;
+    return sesudah;
+  }
+  return sesudah; // label terpotong, nilainya menempel
+}
+
+/**
+ * Field KTP yang nilainya TERTUTUP — hanya boleh salah satu dari daftar ini.
+ *
+ * Dipakai bukan untuk merapikan tampilan, melainkan untuk MENOLAK isi yang keliru. Terukur
+ * pada 90 KTP asli: kolom jenis kelamin sempat terisi "PERMATADEPOKBERLIAN", "ARAMUT", dan
+ * "BR PEREAN, 26-05-1987" — potongan alamat dan tempat lahir yang tersambar dari baris
+ * sebelah. Selama field ini punya daftar nilai yang sah, kesalahan seperti itu tidak perlu
+ * dibiarkan lolos: yang tidak menyerupai satu pun anggota daftar lebih baik dikosongkan.
+ */
+const KTP_NILAI_SAH = {
+  gender: ["LAKI-LAKI", "PEREMPUAN"],
+  religion: ["ISLAM", "KRISTEN", "KATOLIK", "HINDU", "BUDHA", "KONGHUCU", "KEPERCAYAAN"],
+  maritalStatus: ["BELUM KAWIN", "KAWIN", "CERAI HIDUP", "CERAI MATI"],
+};
+
+/** Jarak sunting (Levenshtein) — dipakai untuk menoleransi satu-dua huruf salah baca. */
+function jarakSunting(a, b) {
+  const baris = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = baris[0];
+    baris[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const simpan = baris[j];
+      baris[j] = Math.min(baris[j] + 1, baris[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = simpan;
+    }
+  }
+  return baris[b.length];
+}
+
+/**
+ * Samakan sebuah nilai dengan daftar nilai yang sah, atau kosongkan bila tidak menyerupai
+ * satu pun.
+ *
+ * Tiga cara diterima, berurutan dari yang paling pasti:
+ *   1. sama persis setelah tanda baca dibuang — "LAKILAKI", "LAKI LAKI", dan "LAKI-LAKI"
+ *      adalah tulisan yang sama, dan ketiganya memang muncul pada KTP nyata;
+ *   2. berawalan sama — menampung nilai yang tersambung dengan kolom sebelahnya, seperti
+ *      "LAKI-LAKI GOL. DARAH: AB";
+ *   3. beda satu-dua huruf — "LAKLLAKI" (huruf I terbaca L) tetap dikenali.
+ * Yang meleset lebih jauh dari itu SENGAJA dikosongkan: pada field yang cuma punya dua
+ * kemungkinan, menebak berarti salah separuh waktu.
+ */
+function samakanKeDaftar(nilai, daftar) {
+  const huruf = String(nilai || "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (!huruf) return "";
+  for (const sah of daftar) {
+    const sahHuruf = sah.replace(/[^A-Z]/g, "");
+    if (huruf === sahHuruf || huruf.startsWith(sahHuruf)) return sah;
+  }
+  for (const sah of daftar) {
+    const sahHuruf = sah.replace(/[^A-Z]/g, "");
+    if (jarakSunting(huruf, sahHuruf) <= Math.max(1, Math.floor(sahHuruf.length * 0.25))) return sah;
+  }
+  return "";
+}
+
+/** Kotak baris OCR -> batas kiri/kanan/tengah tegak. Null bila baris tidak membawa kotak. */
+function geometriBaris(box) {
+  if (!Array.isArray(box) || !box.length) return null;
+  const xs = box.map((p) => Number(p?.[0])).filter(Number.isFinite);
+  const ys = box.map((p) => Number(p?.[1])).filter(Number.isFinite);
+  if (!xs.length || !ys.length) return null;
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0, y1, cy: (y0 + y1) / 2, tinggi: Math.max(1, y1 - y0) };
+}
+
+/** Buang titik dua / titik pemisah di awal nilai. ":004/007" dan ": ISLAM" sama-sama lazim. */
+const bersihkanNilai = (teks) => String(teks || "").replace(/^[\s:;.=-]+/, "").trim();
+
+/**
+ * BACA SELURUH FIELD KTP dari baris OCR.
+ *
+ * Dua cara pengambilan nilai, dipakai berurutan karena OCR tidak konsisten:
+ *   1. SEBARIS  — sisa teks setelah labelnya ("Jenis Kelamin : LAKI-LAKI", atau yang menempel
+ *                 tanpa titik dua seperti "Status PerkawinkAWIN").
+ *   2. SEBELAH KANAN — bila labelnya berdiri sendiri, nilainya dicari pada baris lain yang
+ *                 SEBARIS SECARA TEGAK dan berada di kanannya. Ini yang paling sering terjadi:
+ *                 "Nama" dan ": SONY LAKSONO" keluar sebagai dua baris terpisah.
+ *
+ * Kandidat nilai yang ternyata label lain SELALU ditolak. Tanpa penjagaan itu, label yang
+ * nilainya kosong akan "meminjam" label di bawahnya dan mengisi formulir dengan kata seperti
+ * "Kecamatan" — kesalahan yang jauh lebih sulit disadari nasabah daripada kolom kosong.
+ */
+function bacaFieldKtp(lines = []) {
+  const baris = lines
+    .map((l) => ({ teks: String(l?.text || "").trim(), norm: compact(l?.text), geo: geometriBaris(l?.box) }))
+    .filter((b) => b.norm);
+
+  /** Label pertama yang cocok, beserta sisa baris sesudahnya. */
+  const labelDari = (norm) => {
+    for (const label of KTP_LABEL) {
+      for (const kata of label.kata) {
+        const sesudah = cocokkanLabel(norm, kata);
+        if (sesudah !== null) return { label, sesudah };
+      }
+    }
+    return null;
+  };
+  const hasil = {};
+
+  for (const b of baris) {
+    const cocok = labelDari(b.norm);
+    if (!cocok || hasil[cocok.label.key]) continue;
+    const label = cocok.label;
+
+    const sisa = bersihkanNilai(cocok.sesudah);
+    if (sisa) {
+      hasil[label.key] = sisa;
+      continue;
+    }
+    if (!b.geo) continue;
+
+    // Sebaris secara tegak: pusat kandidat masih di dalam tinggi baris label. Ambang 0,6
+    // memberi kelonggaran untuk selisih beberapa piksel — pada keluaran nyata "Nama" ada di
+    // y=161 sementara nilainya di y=165.
+    const kandidat = baris
+      .filter((k) => k !== b && k.geo && k.geo.x0 >= b.geo.x1 - b.geo.tinggi * 0.5)
+      .filter((k) => Math.abs(k.geo.cy - b.geo.cy) <= b.geo.tinggi * 0.6)
+      .filter((k) => !labelDari(k.norm))
+      .sort((p, q) => p.geo.x0 - q.geo.x0);
+
+    const nilai = bersihkanNilai(kandidat[0]?.norm);
+    if (nilai) hasil[label.key] = nilai;
+  }
+
+  return hasil;
+}
+
+/**
+ * Field KTP untuk mengisi formulir.
+ *
+ * `identityNumber` sengaja punya cadangan berupa pencarian 16 angka di seluruh teks: itu pola
+ * yang tidak bisa keliru pada sehelai KTP, dan tetap bekerja walau label "NIK" gagal terbaca.
+ * Field lain TIDAK punya cadangan semacam itu — tidak ada pola yang bisa membedakan nama orang
+ * dari nama kecamatan tanpa labelnya, dan menebak berarti mengisi formulir dengan tebakan.
+ */
 export function parseKtpFields(lines) {
+  const f = bacaFieldKtp(lines);
   const joined = lines.map((l) => compact(l.text)).filter(Boolean).join(" ");
-  const nik = joined.match(/\b(\d{16})\b/);
-  return { identityNumber: nik ? nik[1] : "", fullName: "", address: "" };
+  const nikCadangan = joined.match(/\b(\d{16})\b/);
+  const identityNumber = (f.nik || "").replace(/\D/g, "").slice(0, 16) || (nikCadangan ? nikCadangan[1] : "");
+
+  // Tempat & tanggal lahir ditulis "KOTA, DD-MM-YYYY" pada satu baris; dipisah di koma
+  // TERAKHIR supaya nama kota yang memuat koma tidak terpotong di tempat yang salah.
+  const ttl = f.birthPlaceDate || "";
+  const pisah = ttl.lastIndexOf(",");
+  const birthPlace = pisah > 0 ? ttl.slice(0, pisah).trim() : (ttl && !/\d/.test(ttl) ? ttl : "");
+  const birthDate = pisah > 0 ? ttl.slice(pisah + 1).trim() : (/\d{2}[-/]\d{2}[-/]\d{4}/.exec(ttl)?.[0] || "");
+
+  // Alamat lengkap disusun dari empat field terpisah pada KTP. Yang kosong dilewati, jadi
+  // pembacaan sebagian tetap menghasilkan alamat yang masuk akal, bukan deretan koma kosong.
+  const address = [
+    f.street,
+    f.rtRw ? `RT/RW ${f.rtRw}` : "",
+    f.village ? `Kel. ${f.village}` : "",
+    f.district ? `Kec. ${f.district}` : "",
+  ].filter(Boolean).join(", ");
+
+  return {
+    identityNumber,
+    fullName: f.fullName || "",
+    birthPlace,
+    birthDate,
+    gender: samakanKeDaftar(f.gender, KTP_NILAI_SAH.gender),
+    bloodType: f.bloodType || "",
+    address,
+    street: f.street || "",
+    rtRw: f.rtRw || "",
+    village: f.village || "",
+    district: f.district || "",
+    religion: samakanKeDaftar(f.religion, KTP_NILAI_SAH.religion),
+    maritalStatus: samakanKeDaftar(f.maritalStatus, KTP_NILAI_SAH.maritalStatus),
+    occupation: f.occupation || "",
+    nationality: f.nationality || "",
+  };
 }
