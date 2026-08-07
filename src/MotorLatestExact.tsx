@@ -5058,7 +5058,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                     String(d.severity).toLowerCase() === "berat" ||
                                     /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(d.type || ""));
                                   const ringan = semua.filter((d: any) => !berat.includes(d));
-                                  if (semua.length === 0) return <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>;
+                                  // Bukan "tidak ada area yang perlu dicek" — seluruh foto memang
+                                  // diperiksa; yang nol itu TEMUANNYA.
+                                  if (semua.length === 0) return <div className="text-emerald-700">Sudah diperiksa, tidak ditemukan indikasi kerusakan.</div>;
                                   return (
                                     <div className="mt-0.5">
                                       {berat.length > 0 ? (

@@ -1088,7 +1088,10 @@ function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlar
                 <div className="rounded-[8px] border border-slate-200 bg-white px-2 py-1.5">
                   <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Analisa AI</div>
                   {semua.length === 0 ? (
-                    <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>
+                    /* Dulu berbunyi "Tidak ada area yang perlu dicek." — terbaca seolah ada
+                       bagian foto yang TIDAK diperiksa. Padahal seluruh foto memang diperiksa;
+                       yang nol itu TEMUANNYA. */
+                    <div className="text-emerald-700">Sudah diperiksa, tidak ditemukan indikasi kerusakan.</div>
                   ) : (
                     <>
                       {berat.length > 0 ? (
