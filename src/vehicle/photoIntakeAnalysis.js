@@ -44,6 +44,23 @@ export function temuanBerat(photoIntake) {
 }
 
 /**
+ * Label satu temuan untuk ditampilkan, LENGKAP DENGAN JUMLAH SUARANYA.
+ * Contoh: "cuil/somplak — rocker panel kiri (4 dari 5 pemeriksaan)".
+ *
+ * Kenapa jumlah suara ditampilkan: setiap foto diperiksa beberapa kali karena model AI tidak
+ * memberi jawaban yang persis sama tiap kali. Temuan yang hanya muncul di sebagian pemeriksaan
+ * memang lebih goyah daripada yang muncul di semuanya. Menyembunyikan angka itu berarti
+ * menyajikan dugaan sebagai fakta pasti — berbahaya kalau kelak jadi sengketa klaim.
+ *
+ * Bila mesin tidak mengirim jumlah suara (mis. hasil lama), label kembali ke bentuk polos.
+ */
+export function labelTemuan(d) {
+  const dasar = `${d?.type || "temuan"} — ${d?.panel || "bagian tidak disebut"}`;
+  if (!d?.votes || !d?.total_runs) return dasar;
+  return `${dasar} (${d.votes} dari ${d.total_runs} pemeriksaan)`;
+}
+
+/**
  * Turunkan SISI kendaraan dari ARAH HIDUNG di gambar — murni geometri, bukan tebakan.
  * Hanya berlaku pada foto PROFIL MURNI (lihat sisiDariUjung untuk foto serong).
  */

@@ -39,7 +39,7 @@ import {
   onlyDigits,
 } from "./multiVehicleDomain.js";
 import { ConsentModal } from "../vehicleFlowUi";
-import { temuanBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal } from "./photoIntakeAnalysis.js";
+import { temuanBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal, labelTemuan } from "./photoIntakeAnalysis.js";
 import { StepNode, EsppaStepperBox } from "../components/EsppaStepNode.jsx";
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
@@ -1095,7 +1095,7 @@ function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlar
                   ) : (
                     <>
                       {berat.length > 0 ? (
-                        <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT: {berat.map((d) => `${d.type} — ${d.panel}`).join("; ")}</div>
+                        <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT: {berat.map(labelTemuan).join("; ")}</div>
                       ) : (
                         <div className="text-emerald-700">Tidak ada indikasi kerusakan berat.</div>
                       )}
@@ -1103,11 +1103,13 @@ function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlar
                         <details className="mt-1">
                           <summary className="cursor-pointer text-[10px] text-slate-500">{ringan.length} kemungkinan lecet/baret halus — tidak menentukan untuk TLO (klik untuk lihat)</summary>
                           <ul className="ml-4 mt-0.5 list-disc text-slate-500">
-                            {ringan.map((d, i) => <li key={i}>{d.type} — {d.panel}</li>)}
+                            {ringan.map((d, i) => <li key={i}>{labelTemuan(d)}</li>)}
                           </ul>
                           <div className="mt-0.5 text-[10px] italic text-slate-400">
                             Sekitar separuh foto mobil bersih pun memunculkan temuan seperti ini
                             (pantulan cat, list bodi, emblem). Perlu dilihat mata petugas.
+                            Angka dalam kurung adalah berapa kali temuan itu muncul dari
+                            beberapa kali pemeriksaan atas foto yang sama — makin kecil, makin goyah.
                           </div>
                         </details>
                       ) : null}

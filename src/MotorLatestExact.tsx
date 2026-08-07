@@ -55,6 +55,7 @@ import {
   peringatanProfil,
   peringatanSisiKembar,
   labelSudutLokal,
+  labelTemuan,
   sideMismatchWarning,
 } from "./vehicle/photoIntakeAnalysis.js";
 import { MULTI_VEHICLE_DEMO_DETAILS_BY_FLOW, MULTI_VEHICLE_DEMO_QUOTES_BY_FLOW } from "./vehicle/multiVehicleDemoData.js";
@@ -5067,7 +5068,7 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                         <>
                                           <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT:</div>
                                           <ul className="ml-4 list-disc text-red-700">
-                                            {berat.map((d: any, i: number) => <li key={i}>{d.type} — {d.panel}</li>)}
+                                            {berat.map((d: any, i: number) => <li key={i}>{labelTemuan(d)}</li>)}
                                           </ul>
                                         </>
                                       ) : (
@@ -5079,11 +5080,13 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                             {ringan.length} kemungkinan lecet/baret halus — tidak menentukan untuk TLO (klik untuk lihat)
                                           </summary>
                                           <ul className="ml-4 mt-0.5 list-disc text-slate-500">
-                                            {ringan.map((d: any, i: number) => <li key={i}>{d.type} — {d.panel}</li>)}
+                                            {ringan.map((d: any, i: number) => <li key={i}>{labelTemuan(d)}</li>)}
                                           </ul>
                                           <div className="mt-0.5 text-[10px] italic text-slate-400">
                                             Sekitar separuh foto mobil bersih pun memunculkan temuan seperti ini
                                             (pantulan cat, list bodi, emblem). Perlu dilihat mata petugas.
+                                            Angka dalam kurung adalah berapa kali temuan itu muncul dari
+                                            beberapa kali pemeriksaan atas foto yang sama — makin kecil, makin goyah.
                                           </div>
                                         </details>
                                       ) : null}
