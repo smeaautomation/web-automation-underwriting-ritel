@@ -1056,37 +1056,61 @@ function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlar
                   <img src={intake.forwardImageBase64} alt="Pratinjau foto" className="h-full w-full object-cover" />
                 </button>
               ) : null}
-              <div className="space-y-1">
-                <div className="text-slate-700">
-                  Sudut: <span className="font-semibold">{labelSudutLokal(intake.angleDetail)}</span>
-                  {intake.wasMasked ? <span className="ml-2 text-emerald-700">&bull; plat disamarkan</span> : null}
-                  {sisi ? <span className="ml-1 text-slate-500">— sisi <span className="font-semibold">{sisi}</span></span> : null}
-                </div>
+              {/*
+                Dua kotak BERLABEL — "Pemeriksaan lokal" (di mesin sendiri) dan "Analisa AI"
+                (VLM). Saat pipeline foto dipindahkan ke alur ini, labelnya sempat hilang
+                sehingga hasil AI tampil sebagai satu baris polos dan pemakai mengira
+                analisanya tidak jalan sama sekali. Memisahkan keduanya juga penting supaya
+                jelas mana yang dihitung lokal dan mana yang dari AI.
+              */}
+              <div className="space-y-1.5">
                 {peringatanSlot ? (
                   <div className="rounded-[8px] border border-red-300 bg-red-50 px-2 py-1 font-semibold text-red-800">✕ {peringatanSlot}</div>
                 ) : null}
                 {peringatanProfilFoto ? (
                   <div className="rounded-[8px] border border-amber-300 bg-amber-50 px-2 py-1 font-semibold text-amber-800">⚠ {peringatanProfilFoto}</div>
                 ) : null}
-                {semua.length === 0 ? (
-                  <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>
-                ) : (
-                  <>
-                    {berat.length > 0 ? (
-                      <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT: {berat.map((d) => `${d.type} — ${d.panel}`).join("; ")}</div>
-                    ) : (
-                      <div className="text-emerald-700">Tidak ada indikasi kerusakan berat.</div>
-                    )}
-                    {ringan.length > 0 ? (
-                      <details>
-                        <summary className="cursor-pointer text-slate-500">{ringan.length} kemungkinan lecet/baret halus (klik untuk lihat)</summary>
-                        <ul className="ml-4 list-disc text-slate-500">
-                          {ringan.map((d, i) => <li key={i}>{d.type} — {d.panel}</li>)}
-                        </ul>
-                      </details>
-                    ) : null}
-                  </>
-                )}
+
+                <div className="rounded-[8px] border border-slate-200 bg-white px-2 py-1.5">
+                  <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Pemeriksaan lokal</div>
+                  <div className="text-slate-700">
+                    Sudut: <span className="font-semibold">{labelSudutLokal(intake.angleDetail)}</span>
+                    {intake.wasMasked ? <span className="ml-2 text-emerald-700">&bull; plat disamarkan</span> : null}
+                    {sisi ? <span className="ml-1 text-slate-500">— sisi <span className="font-semibold">{sisi}</span></span> : null}
+                  </div>
+                  <div className="text-slate-500">
+                    Metadata foto: {intake.exif?.ada
+                      ? `${intake.exif.merk || "kamera"}${intake.exif.waktu ? ` · ${intake.exif.waktu}` : ""}`
+                      : "tidak ada (indikasi bukan foto kamera)"}
+                  </div>
+                </div>
+
+                <div className="rounded-[8px] border border-slate-200 bg-white px-2 py-1.5">
+                  <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Analisa AI</div>
+                  {semua.length === 0 ? (
+                    <div className="text-emerald-700">Tidak ada area yang perlu dicek.</div>
+                  ) : (
+                    <>
+                      {berat.length > 0 ? (
+                        <div className="font-semibold text-red-700">{berat.length} indikasi kerusakan BERAT: {berat.map((d) => `${d.type} — ${d.panel}`).join("; ")}</div>
+                      ) : (
+                        <div className="text-emerald-700">Tidak ada indikasi kerusakan berat.</div>
+                      )}
+                      {ringan.length > 0 ? (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-[10px] text-slate-500">{ringan.length} kemungkinan lecet/baret halus — tidak menentukan untuk TLO (klik untuk lihat)</summary>
+                          <ul className="ml-4 mt-0.5 list-disc text-slate-500">
+                            {ringan.map((d, i) => <li key={i}>{d.type} — {d.panel}</li>)}
+                          </ul>
+                          <div className="mt-0.5 text-[10px] italic text-slate-400">
+                            Sekitar separuh foto mobil bersih pun memunculkan temuan seperti ini
+                            (pantulan cat, list bodi, emblem). Perlu dilihat mata petugas.
+                          </div>
+                        </details>
+                      ) : null}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           ) : null}
