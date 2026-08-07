@@ -49,6 +49,7 @@ import {
   normalizeDetectedSide,
   SIDE_LABEL,
   temuanBerat,
+  temuanIniBerat,
   sisiDariUjung,
   sisiTerlihat,
   peringatanSisiSlot,
@@ -5055,9 +5056,9 @@ Penggunaan Komersial berarti kendaraan digunakan untuk disewakan atau menerima b
                                     ditampilkan menonjol.
                                   */
                                   const semua = photoIntake[name].damages || [];
-                                  const berat = semua.filter((d: any) =>
-                                    String(d.severity).toLowerCase() === "berat" ||
-                                    /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(d.type || ""));
+                                  // Berat/ringan DINILAI MESIN (field `berat`), tidak dihitung
+                                  // ulang di sini — lihat temuanIniBerat.
+                                  const berat = semua.filter(temuanIniBerat);
                                   const ringan = semua.filter((d: any) => !berat.includes(d));
                                   // Bukan "tidak ada area yang perlu dicek" — seluruh foto memang
                                   // diperiksa; yang nol itu TEMUANNYA.

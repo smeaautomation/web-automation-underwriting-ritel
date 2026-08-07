@@ -39,7 +39,7 @@ import {
   onlyDigits,
 } from "./multiVehicleDomain.js";
 import { ConsentModal } from "../vehicleFlowUi";
-import { temuanBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal, labelTemuan } from "./photoIntakeAnalysis.js";
+import { temuanBerat, temuanIniBerat, sisiTerlihat, peringatanSisiSlot, peringatanProfil, labelSudutLokal, labelTemuan } from "./photoIntakeAnalysis.js";
 import { StepNode, EsppaStepperBox } from "../components/EsppaStepNode.jsx";
 
 const CUSTOMER_TYPES = ["Pribadi", "Perusahaan / Badan Usaha"];
@@ -972,7 +972,9 @@ function VehiclePhotoSlot({ slot, intake, onCapture, onUpload, onRemove, onEnlar
   const done = status === "done";
   const busy = status === "checking" || status === "analyzing";
   const semua = intake?.damages || [];
-  const berat = semua.filter((d) => String(d.severity).toLowerCase() === "berat" || /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(d.type || ""));
+  // Berat/ringan DINILAI MESIN (field `berat`), bukan dihitung ulang di sini — supaya
+  // penyaringan di mesin dan tampilan di layar tidak bisa berbeda pendapat.
+  const berat = semua.filter(temuanIniBerat);
   const ringan = semua.filter((d) => !berat.includes(d));
   const peringatanSlot = intake?.identity ? peringatanSisiSlot(slot.label, intake.identity) : null;
   const peringatanProfilFoto = intake?.identity ? peringatanProfil(slot.label, intake.identity) : null;

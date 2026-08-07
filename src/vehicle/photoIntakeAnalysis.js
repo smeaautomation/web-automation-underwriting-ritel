@@ -35,9 +35,8 @@ export function temuanBerat(photoIntake) {
     const it = photoIntake[k];
     if (it?.status !== "done") continue;
     for (const d of it.damages || []) {
-      const berat = String(d.severity || "").toLowerCase() === "berat"
-        || /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(String(d.type || ""));
-      if (berat) hasil.push({ slot: k, type: d.type, panel: d.panel });
+      // Penilaian keparahan datang dari mesin — lihat temuanIniBerat.
+      if (temuanIniBerat(d)) hasil.push({ slot: k, type: d.type, panel: d.panel });
     }
   }
   return hasil;
@@ -47,17 +46,37 @@ export function temuanBerat(photoIntake) {
  * Label satu temuan untuk ditampilkan, LENGKAP DENGAN JUMLAH SUARANYA.
  * Contoh: "cuil/somplak — rocker panel kiri (4 dari 5 pemeriksaan)".
  *
- * Kenapa jumlah suara ditampilkan: setiap foto diperiksa beberapa kali karena model AI tidak
- * memberi jawaban yang persis sama tiap kali. Temuan yang hanya muncul di sebagian pemeriksaan
- * memang lebih goyah daripada yang muncul di semuanya. Menyembunyikan angka itu berarti
- * menyajikan dugaan sebagai fakta pasti — berbahaya kalau kelak jadi sengketa klaim.
+ * Kalimatnya DISUSUN OLEH MESIN dan dikirim sebagai field `label` — web tinggal memakainya.
+ * Sengaja begitu: mesinlah yang tahu berapa kali foto diperiksa dan bagaimana keparahannya
+ * dinilai. Kalau tiap pemakai menyusun kalimatnya sendiri, aturan itu tersalin ke banyak
+ * tempat dan cepat atau lambat akan berbeda. Sistem TI yang kelak memakai mesin ini juga
+ * cukup mengambil `label` apa adanya, tanpa perlu meniru logikanya.
  *
- * Bila mesin tidak mengirim jumlah suara (mis. hasil lama), label kembali ke bentuk polos.
+ * Penyusunan lokal di bawah hanya CADANGAN untuk hasil lama yang tersimpan sebelum mesin
+ * mengirim `label` (mis. sesi yang sedang berjalan saat mesin diperbarui).
  */
 export function labelTemuan(d) {
+  if (d?.label) return d.label;
   const dasar = `${d?.type || "temuan"} — ${d?.panel || "bagian tidak disebut"}`;
   if (!d?.votes || !d?.total_runs) return dasar;
   return `${dasar} (${d.votes} dari ${d.total_runs} pemeriksaan)`;
+}
+
+/**
+ * Apakah satu temuan tergolong KERUSAKAN BERAT.
+ *
+ * Penilaiannya datang dari MESIN (field `berat`) — lihat `temuanBerat` di
+ * vlm-damage-test/scripts/lib/merge.js, di sanalah aturannya didefinisikan. Aturan lokal di
+ * bawah hanya CADANGAN untuk hasil lama yang belum membawa field itu; jangan dipakai sebagai
+ * tempat mengubah aturan, karena mesin memakai penilaian yang sama untuk menyaring temuan
+ * dan keduanya harus sepakat.
+ */
+export function temuanIniBerat(d) {
+  if (typeof d?.berat === "boolean") return d.berat;
+  return (
+    String(d?.severity || "").toLowerCase() === "berat" ||
+    /pecah|hancur|lepas|hilang|deformasi|bengkok/i.test(String(d?.type || ""))
+  );
 }
 
 /**
