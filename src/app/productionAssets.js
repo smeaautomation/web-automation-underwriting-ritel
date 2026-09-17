@@ -15,6 +15,7 @@ export const PRODUCTION_ASSETS = {
   motorTlo: "/production-assets/motor-tlo.f2939ad0.webp",
   carTlo: "/production-assets/mobil-tlo.d2369095.webp",
   carComprehensive: "/production-assets/mobil-komprehensif.83700204.webp",
+  cargoTransport: "/production-assets/cargo-pengangkutan.webp",
 };
 
 const PERSONAL_PRODUCT_IMAGE_BY_TITLE = {
@@ -31,6 +32,6 @@ export function productionImageFor(item) {
   if (item.key === "motor-tlo" || item.key === "motor-external" || item.key === "motor-internal") return PRODUCTION_ASSETS.motorTlo;
   if (item.key === "mobil-tlo" || item.key === "car-tlo-external" || item.key === "car-tlo-internal") return PRODUCTION_ASSETS.carTlo;
   if (item.key === "mobil-comp" || item.key === "car-comp-internal") return PRODUCTION_ASSETS.carComprehensive;
-  if (item.key === "cargo-single-internal") return PRODUCTION_ASSETS.propertyAllRisk;
+  if (item.key === "cargo-single-internal") return PRODUCTION_ASSETS.cargoTransport;
   return item.image;
 }

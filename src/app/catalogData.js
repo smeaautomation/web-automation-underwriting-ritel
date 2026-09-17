@@ -116,7 +116,7 @@ export const CARGO_PRODUCTS = [
     category: "Pengangkutan",
     subtitle: "Proteksi satu kali pengiriman melalui darat, antarpulau, atau ekspor dan impor.",
     description: "Simulasi premi dan penerbitan polis pengangkutan langsung untuk petugas internal.",
-    image: "/production-assets/property-all-risk.eae3ed74.webp",
+    image: "/production-assets/cargo-pengangkutan.webp",
     active: true,
   },
 ];
