@@ -5,6 +5,7 @@ import { clearSharedJourneyParams, normalizeJourneyEntryUrl, resolveRoleLabel } 
 import {
   CarCompInternalPrototype,
   CarTloInternalPrototype,
+  CargoInternalFlow,
   EduProtectInternalPrototype,
   InternalOperatingShell,
   LifeGuardInternalPrototype,
@@ -129,6 +130,22 @@ export default function JourneyRouter({
           embedded
           entryMode="internal"
           productVariant="property-safe"
+          sessionName={activeSessionName}
+          onExit={returnToProducts}
+          operatingRecord={activeRecord}
+          onOperatingSignal={onOperatingSignal}
+          onSelectRole={onSelectRole}
+          {...internalMenuHandlers}
+        />
+      ),
+    );
+  }
+
+  if (resolvedActiveJourney === "cargo-single-internal") {
+    return buildShell(
+      "cargo-single-internal",
+      (activeRecord, onOperatingSignal) => (
+        <CargoInternalFlow
           sessionName={activeSessionName}
           onExit={returnToProducts}
           operatingRecord={activeRecord}

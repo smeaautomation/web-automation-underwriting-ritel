@@ -8,6 +8,7 @@ export const OPERATING_STATUSES = [
   "Siap Bayar",
   "Pending Payment",
   "Paid",
+  "Polis Terbit",
   "Expired",
   "Rejected",
 ];
@@ -23,6 +24,24 @@ export const REVIEW_REASON_OPTIONS = [
 ];
 
 export const OPERATING_QUEUE_SEED = [
+  {
+    id: "TRX-CGO-2026-001",
+    journeyKey: "cargo-single-internal",
+    product: "Asuransi Pengangkutan",
+    channel: "Internal Direct Issue",
+    customer: "PT Nusantara Logistik Utama",
+    owner: "Taqwim (Internal)",
+    version: "Rev 1",
+    status: "Draft",
+    statusTone: "slate",
+    reason: "",
+    sla: "Hari ini",
+    lastActivity: "17 Sep 2026, 09:00",
+    validUntil: "24 Sep 2026, 23:59",
+    flags: ["Menunggu pemilihan tertanggung", "Simulasi premi belum dihitung"],
+    notes: "Draft penerbitan Asuransi Pengangkutan untuk jalur internal.",
+    timeline: [{ at: "17 Sep 2026, 09:00", actor: "Taqwim (Internal)", text: "Draft dibuat." }],
+  },
   {
     id: "TRX-PRO-2026-001",
     journeyKey: "property-internal",
@@ -176,7 +195,7 @@ export function buildTimelineEvent(text, actor = "System") {
 
 export function statusTone(status) {
   if (status === "Pending Review Internal" || status === "Perlu Revisi") return "amber";
-  if (status === "Siap Bayar" || status === "Paid") return "green";
+  if (status === "Siap Bayar" || status === "Paid" || status === "Polis Terbit") return "green";
   if (status === "Rejected" || status === "Expired") return "red";
   if (status === "Indikasi Terkirim" || status === "Dibuka Calon Tertanggung" || status === "Isi Data") return "blue";
   return "slate";

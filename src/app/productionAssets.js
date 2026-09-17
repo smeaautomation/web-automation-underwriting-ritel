@@ -31,5 +31,6 @@ export function productionImageFor(item) {
   if (item.key === "motor-tlo" || item.key === "motor-external" || item.key === "motor-internal") return PRODUCTION_ASSETS.motorTlo;
   if (item.key === "mobil-tlo" || item.key === "car-tlo-external" || item.key === "car-tlo-internal") return PRODUCTION_ASSETS.carTlo;
   if (item.key === "mobil-comp" || item.key === "car-comp-internal") return PRODUCTION_ASSETS.carComprehensive;
+  if (item.key === "cargo-single-internal") return PRODUCTION_ASSETS.propertyAllRisk;
   return item.image;
 }

@@ -1,4 +1,4 @@
-import { Building2, Car, ChevronDown, Plane, Shield } from "lucide-react";
+import { Building2, Car, ChevronDown, Plane, Ship, Shield } from "lucide-react";
 import { createElement, useId, useState } from "react";
 
 function cls() {
@@ -9,6 +9,7 @@ function ProductionCategoryIcon({ category }) {
   if (category === "Perjalanan") return <Plane className="production-product-card__tag-icon" aria-hidden="true" />;
   if (category === "Properti" || category === "Harta Benda") return <Building2 className="production-product-card__tag-icon" aria-hidden="true" />;
   if (category === "Kendaraan Bermotor") return <Car className="production-product-card__tag-icon" aria-hidden="true" />;
+  if (category === "Pengangkutan") return <Ship className="production-product-card__tag-icon" aria-hidden="true" />;
   return <Shield className="production-product-card__tag-icon" aria-hidden="true" />;
 }
 

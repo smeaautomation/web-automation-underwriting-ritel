@@ -1,6 +1,6 @@
-import { Building2, Car, ChevronDown, Home, LogIn, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Car, ChevronDown, Home, LogIn, Ship, ShieldCheck, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import { buildPersonalCatalog, buildPropertyCatalog, buildVehicleCatalog } from "./catalogData.js";
+import { buildPersonalCatalog, buildPropertyCatalog, buildVehicleCatalog, CARGO_PRODUCTS } from "./catalogData.js";
 import ProductionFooter from "./ProductionFooter.jsx";
 import ProductionProductSection from "./ProductionProductSection.jsx";
 import { clearSharedJourneyParams } from "./journeyAccess.js";
@@ -136,6 +136,10 @@ export default function ProductionHome({
     () => buildVehicleCatalog({ motorItem, carTloItem, carCompItem, sessionRole }).map((item) => ({ ...item, image: productionImageFor(item) })),
     [carCompItem, carTloItem, motorItem, sessionRole],
   );
+  const productionCargoProducts = useMemo(
+    () => CARGO_PRODUCTS.map((item) => ({ ...item, image: productionImageFor(item) })),
+    [],
+  );
   const openHome = () => {
     clearSharedJourneyParams();
     replaceHomeView("home");
@@ -202,6 +206,13 @@ export default function ProductionHome({
               title="Asuransi Kendaraan"
               subtitle="Perlindungan motor dan mobil dengan simulasi premi dan penawaran digital."
               items={productionVehicleProducts}
+              onOpen={onOpenJourney}
+            />
+            <ProductionProductSection
+              icon={Ship}
+              title="Asuransi Pengangkutan"
+              subtitle="Perlindungan barang selama proses pengiriman sesuai kondisi pertanggungan polis."
+              items={productionCargoProducts}
               onOpen={onOpenJourney}
             />
           </main>

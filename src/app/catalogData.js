@@ -109,6 +109,18 @@ export const VEHICLE_PRODUCTS = [
   },
 ];
 
+export const CARGO_PRODUCTS = [
+  {
+    key: "cargo-single-internal",
+    title: "Asuransi Pengangkutan",
+    category: "Pengangkutan",
+    subtitle: "Proteksi satu kali pengiriman melalui darat, antarpulau, atau ekspor dan impor.",
+    description: "Simulasi premi dan penerbitan polis pengangkutan langsung untuk petugas internal.",
+    image: "/production-assets/property-all-risk.eae3ed74.webp",
+    active: true,
+  },
+];
+
 export function buildPropertyCatalog(propertyItems) {
   return PROPERTY_PRODUCTS.map((item) => ({
     ...item,

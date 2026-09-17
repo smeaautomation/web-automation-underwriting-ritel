@@ -2,6 +2,7 @@ import { lazy } from "react";
 
 export const CarCompInternalPrototype = lazy(() => import("../CarCompInternalPrototype.jsx"));
 export const CarTloInternalPrototype = lazy(() => import("../CarTloInternalLatest.jsx"));
+export const CargoInternalFlow = lazy(() => import("../cargo/CargoInternalFlow.jsx"));
 export const InternalOperatingShell = lazy(() => import("../InternalOperatingShell.jsx"));
 export const EduProtectInternalPrototype = lazy(() => import("../EduProtectInternalPrototype.jsx"));
 export const LifeGuardInternalPrototype = lazy(() => import("../LifeGuardInternalPrototype.jsx"));
