@@ -1,17 +1,16 @@
 import {
-  BadgeCheck,
+  AlertTriangle,
   Building2,
-  Box,
   Calculator,
   Check,
   CircleAlert,
+  CreditCard,
   FileCheck2,
   FileText,
   Mail,
   MapPin,
   PackageCheck,
   Phone,
-  Printer,
   Search,
   ShieldCheck,
   Sparkles,
@@ -22,6 +21,7 @@ import { useMemo, useState } from "react";
 import ProductionHeader from "../app/ProductionHeader.jsx";
 import { EsppaStepperBox, StepNode } from "../components/EsppaStepNode.jsx";
 import { PremiumBreakdown, PremiumPriceHero, ProposalRow } from "../components/PremiumSummaryBlocks.jsx";
+import { ConsentModal } from "../vehicleFlowUi";
 import {
   CARGO_LIMIT,
   CARGO_TYPES,
@@ -32,7 +32,6 @@ import {
   conveyanceOptionsFor,
   formatRate,
   formatRupiah,
-  generatePolicyNumber,
   packingOptionsFor,
   riskOptionsFor,
   validateIssuance,
@@ -41,6 +40,16 @@ import {
 
 const inputClass = "mt-1.5 h-[44px] w-full rounded-[10px] border border-[#D5DDE6] bg-white px-3.5 text-[14px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500";
 const labelClass = "text-[13px] font-semibold text-slate-900";
+const PAYMENT_OPTIONS = ["Virtual Account", "Kartu Kredit", "Transfer Bank"];
+
+function formatNumberInput(value) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function parseNumberInput(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
 
 function Field({ label, required = false, error, hint, icon = null, children, className = "" }) {
   return (
@@ -74,12 +83,41 @@ function SectionCard({ title, description, children, aside, variant = "section" 
   );
 }
 
+function OfferSummarySection({ title, children }) {
+  return (
+    <section className="rounded-xl border border-[#D8E1EA] bg-white px-4 py-4">
+      <h3 className="text-[15px] font-bold text-slate-900">{title}</h3>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function OfferSummaryKeyValue({ label, value }) {
+  return (
+    <div className="grid gap-1 border-b border-slate-100 py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,220px)_16px_minmax(0,1fr)]">
+      <div className="text-[13px] text-slate-500">{label}</div>
+      <div className="hidden text-[13px] text-slate-400 sm:block">:</div>
+      <div className="break-words text-[13px] font-semibold text-slate-900">{value || "-"}</div>
+    </div>
+  );
+}
+
+function PendingItems({ items }) {
+  if (!items.length) return null;
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
+      <div className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" />Yang masih perlu dilengkapi</div>
+      <div className="mt-2 space-y-1.5 pl-6 text-[13px] leading-5">{items.map((item) => <div key={item}>{item}</div>)}</div>
+    </div>
+  );
+}
+
 function Stepper({ current, canOpenDetails, onStepChange }) {
   return (
     <EsppaStepperBox className="mb-5">
       <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={current === 1 ? "Dalam proses" : "Selesai"} active={current === 1} done={current > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => onStepChange(1)} />
-      <StepNode step="LANGKAH 2" title="Isi Data" subtitle={current === 2 ? "Dalam proses" : current > 2 ? "Selesai" : "Tertunda"} active={current === 2} done={current > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={canOpenDetails ? () => onStepChange(2) : null} />
-      <StepNode step="LANGKAH 3" title="Penerbitan" subtitle={current === 3 ? "Selesai" : "Tertunda"} active={current === 3} done={false} variant="esppa" icon={<BadgeCheck className="h-[15px] w-[15px]" />} />
+      <StepNode step="LANGKAH 2" title="Data" subtitle={current === 2 ? "Dalam proses" : current > 2 ? "Selesai" : "Tertunda"} active={current === 2} done={current > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={canOpenDetails ? () => onStepChange(2) : null} />
+      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle={current === 3 ? "Dalam proses" : "Tertunda"} active={current === 3} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
     </EsppaStepperBox>
   );
 }
@@ -150,7 +188,13 @@ export default function CargoInternalFlow({
   const [quoteErrors, setQuoteErrors] = useState({});
   const [issuanceErrors, setIssuanceErrors] = useState({});
   const [quote, setQuote] = useState(null);
-  const [policyNumber, setPolicyNumber] = useState("");
+  const [dataConfirmed, setDataConfirmed] = useState(false);
+  const [stepTwoSubmitAttempted, setStepTwoSubmitAttempted] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoStatus, setPromoStatus] = useState("");
+  const [consentApproved, setConsentApproved] = useState(false);
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   const customerSuggestions = useMemo(() => {
     const query = customerQuery.trim().toLowerCase();
@@ -228,38 +272,32 @@ export default function CargoInternalFlow({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const issuePolicy = (event) => {
+  const proceedToPayment = (event) => {
     event.preventDefault();
     const errors = validateIssuance(data);
     setIssuanceErrors(errors);
-    if (Object.keys(errors).length) return;
-    const number = generatePolicyNumber();
-    setPolicyNumber(number);
+    setStepTwoSubmitAttempted(true);
+    if (Object.keys(errors).length || !dataConfirmed) return;
     setStep(3);
-    onOperatingSignal?.({
-      status: "Polis Terbit",
-      statusTone: "green",
-      reason: `Polis ${number} berhasil diterbitkan.`,
-      notes: `${data.customer.name} · ${data.origin}–${data.destination} · ${formatRupiah(quote.totalPremium)}`,
-      flags: ["Validasi T&C lulus", "Dokumen pendukung tersedia", "Polis terbit otomatis"],
-    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const resetFlow = () => {
-    setStep(1);
-    setData(initialData);
-    setCustomerQuery("");
-    setQuote(null);
-    setQuoteErrors({});
-    setIssuanceErrors({});
-    setPolicyNumber("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const proceedWithPayment = () => {
+    if (!paymentMethod || !consentApproved) return;
+    onOperatingSignal?.({
+      status: "Pembayaran",
+      reason: "Data siap diteruskan ke kanal pembayaran.",
+      notes: `${data.customer.name} · ${data.origin}–${data.destination} · ${formatRupiah(quote.totalPremium)}`,
+      flags: ["Metode pembayaran terpilih", "Persetujuan SPAU diberikan"],
+    });
   };
 
   const fillDemoForCurrentStep = () => {
     if (step === 3) {
-      resetFlow();
+      setPaymentMethod(PAYMENT_OPTIONS[0]);
+      setConsentApproved(true);
+      setPromoCode("");
+      setPromoStatus("");
       return;
     }
 
@@ -275,6 +313,8 @@ export default function CargoInternalFlow({
         documentName: "packing-list-demo.pdf",
       }));
       setIssuanceErrors({});
+      setDataConfirmed(true);
+      setStepTwoSubmitAttempted(false);
       return;
     }
 
@@ -305,14 +345,29 @@ export default function CargoInternalFlow({
       description: "Data simulasi ini disusun sebagai bagian awal dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar simulasi premi dan langkah berikutnya.",
     },
     2: {
-      title: "Data Lanjutan",
-      description: "Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum penerbitan polis.",
+      title: "Data",
+      description: "Lengkapi dan konfirmasi data yang diperlukan dalam SPAU elektronik. Data yang telah terisi sebelumnya, data yang Anda ubah, serta data yang Anda tambahkan akan digunakan sebagai dasar underwriting, perhitungan premi, penerbitan polis, dan layanan klaim sesuai ketentuan polis.",
     },
     3: {
-      title: "Polis Terbit",
-      description: "Polis Asuransi Pengangkutan telah diterbitkan berdasarkan data dan hasil validasi. Periksa kembali ringkasan polis sebelum mengunduh atau mencetak dokumen.",
+      title: "Ringkasan Sebelum Pembayaran",
+      description: "Tinjau kembali ringkasan SPAU elektronik, pilihan jaminan, premi, dan data pendukung sebelum menyetujui persyaratan dan melanjutkan pembayaran.",
     },
   }[step];
+
+  const stepTwoPendingItems = [
+    !data.departureDate ? "Pilih tanggal mulai pengiriman." : "",
+    !data.transportIdentity?.trim() ? "Isi nama kapal atau nomor kendaraan." : "",
+    !data.cargoDescription?.trim() ? "Isi uraian barang." : "",
+    !data.documentNumber?.trim() ? "Isi nomor invoice, PO, atau packing list." : "",
+    data.claimHistory !== "nihil" ? "Penerbitan langsung hanya tersedia untuk riwayat klaim nihil." : "",
+    !data.documentName ? "Unggah minimal satu dokumen pendukung." : "",
+    !dataConfirmed ? "Periksa dan konfirmasi seluruh data dalam SPAU elektronik." : "",
+  ].filter(Boolean);
+  const paymentPendingItems = [
+    !paymentMethod ? "Pilih salah satu metode pembayaran terlebih dahulu." : "",
+    !consentApproved ? "Buka dan setujui Syarat dan Ketentuan Persetujuan atas SPAU elektronik ini." : "",
+  ].filter(Boolean);
+  const canPay = paymentPendingItems.length === 0;
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] text-slate-900">
@@ -323,12 +378,12 @@ export default function CargoInternalFlow({
         onSelectRole={onSelectRole || (() => {})}
         onGuestLogin={() => {}}
         onOpenJourney={(target) => target === "internal-workspace" ? onOpenWorkspace?.() : target === "review-internal" ? onOpenQueue?.() : null}
-        onSimulate={step === 1 ? fillDemoForCurrentStep : null}
+        onSimulate={fillDemoForCurrentStep}
       />
 
-      <div className="property-fire-form-page pb-12">
+      <div className="cargo-form-page pb-12">
         <main>
-          <div className="property-fire-form-hero bg-[#4F83A4] pb-7">
+          <div className="cargo-form-hero bg-[#4F83A4] pb-7">
             <div className="mx-auto max-w-[1280px] px-4 pt-6 md:px-6">
               <div className="mt-12 text-center text-white">
                 <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">Asuransi Pengangkutan</h1>
@@ -431,7 +486,7 @@ export default function CargoInternalFlow({
                   <div className="relative"><MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} aria-hidden="true" /><input className={`${inputClass} pl-11`} value={data.destination} onChange={(event) => update("destination", event.target.value)} placeholder="Kota atau pelabuhan tujuan" /></div>
                 </Field>
                 <Field label="Nilai barang / TSI" required error={quoteErrors.tsi} hint="Maksimal Rp10.000.000.000 per pengiriman.">
-                  <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">Rp</span><input className={`${inputClass} pl-11`} type="number" min="1" max={CARGO_LIMIT} value={data.tsi} onChange={(event) => update("tsi", event.target.value)} placeholder="Contoh: 500000000" /></div>
+                  <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">Rp</span><input className={`${inputClass} pl-11`} type="text" inputMode="numeric" value={formatNumberInput(data.tsi)} onChange={(event) => update("tsi", parseNumberInput(event.target.value))} placeholder="Contoh: 500.000.000" /></div>
                 </Field>
                 <Field label="Alat angkut" required error={quoteErrors.conveyance}>
                   <select className={inputClass} value={data.conveyance} onChange={(event) => update("conveyance", event.target.value)} disabled={!data.riskType}>
@@ -477,17 +532,17 @@ export default function CargoInternalFlow({
         ) : null}
 
         {step === 2 ? (
-          <form className="space-y-0" onSubmit={issuePolicy} noValidate>
-            <SectionCard icon={Box} title="Ringkasan Premi" description={`${data.customer?.name || "-"} · ${data.origin} ke ${data.destination}`} aside={<button type="button" onClick={() => setStep(1)} className="min-h-11 rounded-lg px-3 text-sm font-bold text-[#006bb2] hover:bg-blue-50">Ubah</button>}>
-              <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <div><span className="block text-xs text-slate-500">Jenis barang</span><strong>{data.cargoType}</strong></div>
-                <div><span className="block text-xs text-slate-500">Alat angkut</span><strong>{data.conveyance}</strong></div>
-                <div><span className="block text-xs text-slate-500">Nilai barang</span><strong>{formatRupiah(data.tsi)}</strong></div>
-                <div><span className="block text-xs text-slate-500">Total premi</span><strong className="text-[#006bb2]">{formatRupiah(quote?.totalPremium)}</strong></div>
+          <form className="space-y-0" onSubmit={proceedToPayment} noValidate>
+            <SectionCard title="Informasi Calon Pemegang Polis">
+              <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+                <div><div className="text-xs text-slate-500">Nama Calon Pemegang Polis</div><div className="mt-1 text-sm font-semibold text-slate-900">{data.customer?.name || "-"}</div></div>
+                <div><div className="text-xs text-slate-500">CIF</div><div className="mt-1 text-sm font-semibold text-slate-900">{data.customer?.cif || "-"}</div></div>
+                <div><div className="text-xs text-slate-500">Nomor Handphone</div><div className="mt-1 text-sm font-semibold text-slate-900">{data.customer?.phone || "-"}</div></div>
+                <div><div className="text-xs text-slate-500">Alamat Email</div><div className="mt-1 break-words text-sm font-semibold text-slate-900">{data.customer?.email || "-"}</div></div>
               </div>
             </SectionCard>
 
-            <SectionCard icon={FileCheck2} title="Data Penerbitan" description="Lengkapi data yang dibutuhkan pada polis dan bukti pendukung.">
+            <SectionCard icon={FileCheck2} title="Informasi Pengiriman Lanjutan" description="Lengkapi data pengiriman dan dokumen pendukung yang digunakan untuk penerbitan polis.">
               <div className="grid gap-5 md:grid-cols-2">
                 <Field label="Tanggal mulai pengiriman" required error={issuanceErrors.departureDate}>
                   <input className={inputClass} type="date" value={data.departureDate} onChange={(event) => { setData((current) => ({ ...current, departureDate: event.target.value })); setIssuanceErrors((current) => ({ ...current, departureDate: undefined })); }} />
@@ -516,39 +571,107 @@ export default function CargoInternalFlow({
               </div>
             </SectionCard>
 
+            <div className="border-t border-dotted border-[#C9D5E3] py-6">
+              <button
+                type="button"
+                onClick={() => setDataConfirmed((current) => !current)}
+                className={`flex w-full items-start gap-3 rounded-[16px] border px-4 py-4 text-left transition ${dataConfirmed ? "border-[#0A4D82] bg-[#F8FBFE]" : "border-[#D8E1EA] bg-white hover:border-[#A9C7E3]"}`}
+              >
+                <span className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${dataConfirmed ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent"}`}><Check className="h-3.5 w-3.5" /></span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-6 text-slate-900">Saya telah memeriksa dan mengonfirmasi seluruh data dalam SPAU elektronik ini.</span>
+                  <span className="mt-1 block text-[13px] leading-6 text-slate-600">Saya menyatakan data pengangkutan dan dokumen pendukung yang dilengkapi sudah benar dan sesuai keadaan sebenarnya.</span>
+                </span>
+              </button>
+              {stepTwoSubmitAttempted && stepTwoPendingItems.length ? <div className="mt-4"><PendingItems items={stepTwoPendingItems} /></div> : null}
+            </div>
+
             <div className="grid gap-3 border-t border-dotted border-[#C9D5E3] pt-6 md:grid-cols-2">
-              <button type="button" onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold uppercase text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE] focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/10">Kembali ke Perhitungan Premi</button>
-              <button type="submit" className="flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#F5A623] px-5 text-center text-sm font-semibold uppercase text-white shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-[#F5A623]/20">Terbitkan Polis</button>
+              <button type="button" onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE] focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/10">Kembali ke Simulasi Premi</button>
+              <button type="submit" className={`flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-center text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-4 focus:ring-[#F5A623]/20 ${stepTwoPendingItems.length ? "bg-slate-400" : "bg-[#F5A623] hover:brightness-105"}`}>Lanjut ke Pembayaran</button>
             </div>
           </form>
         ) : null}
 
         {step === 3 ? (
-          <section className="border-t border-dotted border-[#C9D5E3] pt-6">
-            <div className="rounded-[8px] border border-emerald-200 bg-emerald-50 px-5 py-8 text-center text-emerald-900 sm:px-10">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white"><BadgeCheck size={32} strokeWidth={2.2} aria-hidden="true" /></span>
-              <h2 className="mt-4 text-[24px] font-bold text-[#071323]">Polis Berhasil Diterbitkan</h2>
-              <p className="mt-2 text-[14px] text-emerald-800">Penerbitan otomatis selesai dan polis siap digunakan.</p>
-            </div>
-            <div className="pt-5">
-              <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center">
-                  <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor polis</p><p className="mt-1 text-lg font-extrabold text-[#005e9e] sm:text-xl">{policyNumber}</p></div>
-                  <span className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800"><Check size={14} strokeWidth={3} aria-hidden="true" />Aktif</span>
+          <div className="space-y-0">
+            <SectionCard title="Ringkasan SPAU Elektronik">
+              <div className="rounded-[24px] border border-[#D8E1EA] bg-[linear-gradient(180deg,#FBFDFF_0%,#F5F9FD_100%)] p-4">
+                <div className="space-y-3">
+                  <OfferSummarySection title="Ringkasan Informasi Calon Pemegang Polis">
+                    <OfferSummaryKeyValue label="Nama Calon Pemegang Polis" value={data.customer?.name} />
+                    <OfferSummaryKeyValue label="CIF" value={data.customer?.cif} />
+                    <OfferSummaryKeyValue label="Alamat Email" value={data.customer?.email} />
+                    <OfferSummaryKeyValue label="Nomor Handphone" value={data.customer?.phone} />
+                  </OfferSummarySection>
+                  <OfferSummarySection title="Ringkasan Informasi Pengangkutan">
+                    <OfferSummaryKeyValue label="Jenis Barang" value={data.cargoType} />
+                    <OfferSummaryKeyValue label="Rute Pengiriman" value={`${data.origin} → ${data.destination}`} />
+                    <OfferSummaryKeyValue label="Alat Angkut" value={data.conveyance} />
+                    <OfferSummaryKeyValue label="Nilai Pertanggungan" value={formatRupiah(data.tsi)} />
+                    <OfferSummaryKeyValue label="Tanggal Mulai Pengiriman" value={data.departureDate} />
+                  </OfferSummarySection>
+                  <OfferSummarySection title="Ringkasan Syarat dan Ketentuan">
+                    <div className="rounded-xl border border-[#D8E1EA] bg-[#F8FBFE] px-4 py-4">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div><div className="text-sm font-semibold text-slate-900">{data.condition}</div><div className="mt-1 text-[12px] leading-5 text-slate-600">Risiko sendiri: {DEDUCTIBLE_TEXT}</div></div>
+                        <div className="text-sm font-bold text-[#0A4D82]">Rate {formatRate(quote?.rate)}</div>
+                      </div>
+                    </div>
+                    <div className="mt-3 text-[12px] leading-5 text-slate-500">Ketentuan lengkap mengikuti wording polis Asuransi Pengangkutan dan dokumen final yang diterbitkan setelah pembayaran berhasil.</div>
+                  </OfferSummarySection>
+                  <OfferSummarySection title="Ringkasan Pembayaran">
+                    <PremiumPriceHero label="Total Pembayaran" value={formatRupiah(quote?.totalPremium)} />
+                    <PremiumBreakdown>
+                      <ProposalRow label="Premi" value={formatRupiah(quote?.basePremium)} />
+                      <ProposalRow label="Biaya Meterai" value={formatRupiah(quote?.stampDuty)} />
+                    </PremiumBreakdown>
+                  </OfferSummarySection>
                 </div>
-                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                  <div><dt className="text-slate-500">Tertanggung</dt><dd className="mt-1 font-bold">{data.customer?.name}</dd></div>
-                  <div><dt className="text-slate-500">Rute</dt><dd className="mt-1 font-bold">{data.origin} → {data.destination}</dd></div>
-                  <div><dt className="text-slate-500">Barang</dt><dd className="mt-1 font-bold">{data.cargoType}</dd></div>
-                  <div><dt className="text-slate-500">Total premi</dt><dd className="mt-1 font-extrabold text-[#005e9e]">{formatRupiah(quote?.totalPremium)}</dd></div>
-                </dl>
               </div>
-              <div className="mx-auto mt-6 flex max-w-3xl flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-                <button type="button" onClick={resetFlow} className="inline-flex h-[50px] items-center justify-center gap-2 rounded-[12px] border border-[#D5DDE6] bg-white px-5 text-sm font-bold uppercase tracking-wide text-[#0A4D82] transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/10"><PackageCheck size={18} aria-hidden="true" />Buat Polis Baru</button>
-                <button type="button" onClick={() => window.print()} className="inline-flex h-[50px] items-center justify-center gap-2 rounded-[12px] bg-[#0A4D82] px-5 text-sm font-bold uppercase tracking-wide text-white transition hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/15"><Printer size={18} aria-hidden="true" />Cetak Ringkasan</button>
+            </SectionCard>
+
+            <SectionCard title="Detail Pengangkutan">
+              <div className="grid gap-3 md:grid-cols-2">
+                <OfferSummaryKeyValue label="Nama Kapal / Nomor Kendaraan" value={data.transportIdentity} />
+                <OfferSummaryKeyValue label="Nomor Invoice / PO / Packing List" value={data.documentNumber} />
+                <OfferSummaryKeyValue label="Pengemasan" value={data.packing} />
+                <OfferSummaryKeyValue label="Riwayat Klaim" value={data.claimHistory === "nihil" ? "Tidak Ada" : "Ada"} />
+                <div className="md:col-span-2"><OfferSummaryKeyValue label="Uraian Barang" value={data.cargoDescription} /></div>
               </div>
-            </div>
-          </section>
+            </SectionCard>
+
+            <SectionCard title="Kode Promo" description="Masukkan kode promo yang tersedia untuk penawaran ini.">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input type="text" value={promoCode} onChange={(event) => { setPromoCode(event.target.value); setPromoStatus(""); }} placeholder="Masukkan kode promo yang tersedia" className="h-11 min-w-0 flex-1 rounded-[6px] border border-[#D5DDE6] px-3 text-[13px] outline-none placeholder:text-slate-400 focus:border-[#0A4D82] focus:ring-4 focus:ring-[#0A4D82]/10" />
+                <button type="button" onClick={() => setPromoStatus(promoCode.trim() ? "Kode promo belum tersedia untuk simulasi ini." : "Masukkan kode promo terlebih dahulu.")} className="h-11 rounded-[6px] bg-[#F5A623] px-4 text-[13px] font-bold text-white">Cek Promo</button>
+              </div>
+              {promoStatus ? <div className="mt-3 text-[12px] text-slate-500">{promoStatus}</div> : null}
+            </SectionCard>
+
+            <SectionCard title="Pilih Metode Pembayaran" description="Pilih metode pembayaran yang ingin digunakan untuk melanjutkan penerbitan polis.">
+              <div className="grid gap-3 md:grid-cols-3">
+                {PAYMENT_OPTIONS.map((item) => (
+                  <button key={item} type="button" onClick={() => setPaymentMethod(item)} className={`rounded-xl border px-4 py-4 text-left text-sm font-bold ${paymentMethod === item ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>{item}</button>
+                ))}
+              </div>
+            </SectionCard>
+
+            <SectionCard title="Lanjutkan Pembayaran" description="Selesaikan persetujuan atas SPAU elektronik ini, lalu lanjutkan pembayaran dan penerbitan polis.">
+              <div className="rounded-2xl border border-[#D8E1EA] bg-white px-4 py-4">
+                <div className="flex items-start gap-3">
+                  <button type="button" onClick={() => (consentApproved ? setConsentApproved(false) : setShowConsentModal(true))} className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${consentApproved ? "border-[#0A4D82] bg-[#0A4D82] text-white" : "border-[#B7C7D8] bg-white text-transparent hover:border-[#0A4D82]"}`} aria-label="Setujui SPAU elektronik"><Check className="h-3.5 w-3.5" /></button>
+                  <div className="min-w-0 text-sm leading-6 text-slate-700">Saya telah membaca dan menyetujui <button type="button" onClick={() => setShowConsentModal(true)} className="font-medium text-[#0A4D82] underline underline-offset-2 hover:text-[#0D5B98]">Syarat dan Ketentuan Persetujuan</button> atas SPAU elektronik ini.</div>
+                </div>
+              </div>
+              {paymentPendingItems.length ? <div className="mt-4"><PendingItems items={paymentPendingItems} /></div> : null}
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <button type="button" onClick={() => { setStep(2); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-sm font-semibold text-[#0A4D82] shadow-sm hover:bg-[#F8FBFE]">Kembali ke Data</button>
+                <button type="button" disabled={!canPay} onClick={proceedWithPayment} className={`flex h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-sm font-semibold uppercase text-white shadow-sm transition ${canPay ? "bg-[#F5A623] hover:brightness-105" : "cursor-not-allowed bg-slate-400"}`}>Pembayaran</button>
+              </div>
+            </SectionCard>
+            <ConsentModal open={showConsentModal} agreed={consentApproved} onClose={() => setShowConsentModal(false)} onAgree={() => { setConsentApproved(true); setShowConsentModal(false); }} />
+          </div>
         ) : null}
             </div>
           </div>

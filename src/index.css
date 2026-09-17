@@ -2016,6 +2016,20 @@ video {
   min-width: 0;
 }
 
+.cargo-form-page {
+  min-height: calc(100vh - 74px);
+  background:
+    linear-gradient(180deg, rgba(0, 75, 120, 0.28) 0%, rgba(0, 75, 120, 0.12) 34%, rgba(0, 44, 78, 0.42) 100%),
+    url("/production-assets/cargo-form-bg.webp") center bottom / cover no-repeat;
+  background-attachment: fixed;
+  zoom: 1.35;
+}
+
+.cargo-form-hero {
+  background: transparent !important;
+  padding-bottom: 62px !important;
+}
+
 .property-par-form-page {
   min-height: calc(100vh - 74px);
   background:
@@ -2146,6 +2160,12 @@ video {
     zoom: 1;
   }
 
+  .cargo-form-page {
+    background-attachment: scroll;
+    background-position: 48% bottom;
+    zoom: 1;
+  }
+
   .vehicle-motor-tlo-form-page {
     background-attachment: scroll;
     background-position: 38% bottom;
@@ -2166,6 +2186,10 @@ video {
   }
 
   .property-par-form-hero {
+    padding-bottom: 46px !important;
+  }
+
+  .cargo-form-hero {
     padding-bottom: 46px !important;
   }
 
