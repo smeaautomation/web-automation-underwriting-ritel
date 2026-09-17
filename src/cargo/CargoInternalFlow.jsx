@@ -5,7 +5,6 @@ import {
   Calculator,
   Check,
   CircleAlert,
-  CreditCard,
   FileCheck2,
   FileText,
   Mail,
@@ -80,7 +79,7 @@ function Stepper({ current, canOpenDetails, onStepChange }) {
     <EsppaStepperBox className="mb-5">
       <StepNode step="LANGKAH 1" title="Simulasi Premi" subtitle={current === 1 ? "Dalam proses" : "Selesai"} active={current === 1} done={current > 1} variant="esppa" icon={<Calculator className="h-[15px] w-[15px]" />} onClick={() => onStepChange(1)} />
       <StepNode step="LANGKAH 2" title="Isi Data" subtitle={current === 2 ? "Dalam proses" : current > 2 ? "Selesai" : "Tertunda"} active={current === 2} done={current > 2} variant="esppa" icon={<FileText className="h-[15px] w-[15px]" />} onClick={canOpenDetails ? () => onStepChange(2) : null} />
-      <StepNode step="LANGKAH 3" title="Pembayaran" subtitle={current === 3 ? "Selesai" : "Tertunda"} active={current === 3} done={false} variant="esppa" icon={<CreditCard className="h-[15px] w-[15px]" />} />
+      <StepNode step="LANGKAH 3" title="Penerbitan" subtitle={current === 3 ? "Selesai" : "Tertunda"} active={current === 3} done={false} variant="esppa" icon={<BadgeCheck className="h-[15px] w-[15px]" />} />
     </EsppaStepperBox>
   );
 }
@@ -106,8 +105,8 @@ function QuoteSummary({ quote, data }) {
         </div>
       </SectionCard>
 
-      <SectionCard title="Ringkasan Pembayaran">
-        <PremiumPriceHero label="Total Pembayaran" value={formatRupiah(quote.totalPremium)} />
+      <SectionCard title="Ringkasan Premi">
+        <PremiumPriceHero label="Total Premi" value={formatRupiah(quote.totalPremium)} />
         <PremiumBreakdown>
           <ProposalRow label="Premi" value={formatRupiah(quote.basePremium)} strong />
           <ProposalRow label="Biaya Meterai" value={formatRupiah(quote.stampDuty)} strong />
@@ -307,7 +306,7 @@ export default function CargoInternalFlow({
     },
     2: {
       title: "Data Lanjutan",
-      description: "Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum pembayaran dan penerbitan polis.",
+      description: "Data lanjutan ini disusun sebagai bagian dari SPAU (Surat Permohonan Asuransi Umum) elektronik yang Anda isi dan lengkapi, serta menjadi dasar ringkasan final sebelum penerbitan polis.",
     },
     3: {
       title: "Polis Terbit",
@@ -324,7 +323,7 @@ export default function CargoInternalFlow({
         onSelectRole={onSelectRole || (() => {})}
         onGuestLogin={() => {}}
         onOpenJourney={(target) => target === "internal-workspace" ? onOpenWorkspace?.() : target === "review-internal" ? onOpenQueue?.() : null}
-        onSimulate={fillDemoForCurrentStep}
+        onSimulate={step === 1 ? fillDemoForCurrentStep : null}
       />
 
       <div className="property-fire-form-page pb-12">
@@ -479,7 +478,7 @@ export default function CargoInternalFlow({
 
         {step === 2 ? (
           <form className="space-y-0" onSubmit={issuePolicy} noValidate>
-            <SectionCard icon={Box} title="Ringkasan Simulasi" description={`${data.customer?.name || "-"} · ${data.origin} ke ${data.destination}`} aside={<button type="button" onClick={() => setStep(1)} className="min-h-11 rounded-lg px-3 text-sm font-bold text-[#006bb2] hover:bg-blue-50">Ubah</button>}>
+            <SectionCard icon={Box} title="Ringkasan Premi" description={`${data.customer?.name || "-"} · ${data.origin} ke ${data.destination}`} aside={<button type="button" onClick={() => setStep(1)} className="min-h-11 rounded-lg px-3 text-sm font-bold text-[#006bb2] hover:bg-blue-50">Ubah</button>}>
               <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div><span className="block text-xs text-slate-500">Jenis barang</span><strong>{data.cargoType}</strong></div>
                 <div><span className="block text-xs text-slate-500">Alat angkut</span><strong>{data.conveyance}</strong></div>
@@ -518,7 +517,7 @@ export default function CargoInternalFlow({
             </SectionCard>
 
             <div className="grid gap-3 border-t border-dotted border-[#C9D5E3] pt-6 md:grid-cols-2">
-              <button type="button" onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold uppercase text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE] focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/10">Kembali ke Simulasi Premi</button>
+              <button type="button" onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#D5DEEA] bg-white px-5 text-center text-sm font-semibold uppercase text-[#0A4D82] shadow-sm transition hover:bg-[#F8FBFE] focus:outline-none focus:ring-4 focus:ring-[#0A4D82]/10">Kembali ke Perhitungan Premi</button>
               <button type="submit" className="flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#F5A623] px-5 text-center text-sm font-semibold uppercase text-white shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-[#F5A623]/20">Terbitkan Polis</button>
             </div>
           </form>
